@@ -157,6 +157,7 @@ export default function ProductPage() {
                 <div className="card flex flex-col h-full">
                   <div className="card-img h-48 bg-gray-100 overflow-hidden">
                     <img src={`/${p.images[0]}`} alt={p.description} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+               
                   </div>
                   <div className="p-4 flex flex-col flex-grow">
                     <h3 className="text-gray-800 font-semibold mb-2 line-clamp-2 text-sm">{p.description.split("|")[0]}</h3>
