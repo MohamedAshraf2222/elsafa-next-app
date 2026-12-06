@@ -1,0 +1,742 @@
+[
+  {
+    "id": 24,
+    "original_id": 484,
+    "date": "2026-11-11T07:19:17",
+    "category": "مفرش قطيفه",
+    "description": "مفرش قطيفة كبير بابلز  4ق  | السعر 1350",
+    "price": "1350",
+    "images": [
+      "photos/photo_92@11-11-2026_07-19-17.jpg",
+      "photos/photo_93@11-11-2026_07-19-17.jpg",
+      "photos/photo_94@11-11-2026_07-19-17.jpg",
+      "photos/photo_95@11-11-2026_07-19-17.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 23,
+    "original_id": 480,
+    "date": "2026-11-11T07:18:55",
+    "category": "مفرش قطيفه",
+    "description": "مفرش قطيفة بابلز أطفال 6 ق  | السعر 1750",
+    "price": "1750",
+    "images": [
+      "photos/photo_88@11-11-2026_07-18-55.jpg",
+      "photos/photo_89@11-11-2026_07-18-55.jpg",
+      "photos/photo_90@11-11-2026_07-18-55.jpg",
+      "photos/photo_91@11-11-2026_07-18-55.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 194,
+    "original_id": 27,
+    "date": "2026-09-13T05:16:13",
+    "category": "بطانيه",
+    "description": "بطانيه نانا لندن 2 ك  | السعر 420",
+    "price": "420",
+    "images": [
+      "photos/photo_14@13-09-2026_05-16-13.jpg",
+      "photos/photo_15@13-09-2026_05-16-13.jpg",
+      "photos/photo_16@13-09-2026_05-16-13.jpg",
+      "photos/photo_17@13-09-2026_05-16-13.jpg"
+    ],
+    "quantity": 2
+  },
+  {
+    "id": 191,
+    "original_id": 14,
+    "date": "2026-09-13T05:16:12",
+    "category": "بطانيه",
+    "description": "بطانيه نانا لندن 6 ك  | السعر 1100",
+    "price": "1100",
+    "images": [
+      "photos/photo_1@13-09-2026_05-16-12.jpg",
+      "photos/photo_2@13-09-2026_05-16-12.jpg",
+      "photos/photo_3@13-09-2026_05-16-12.jpg",
+      "photos/photo_4@13-09-2026_05-16-12.jpg",
+      "photos/photo_5@13-09-2026_05-16-12.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 196,
+    "original_id": 35,
+    "date": "2026-09-13T05:16:13",
+    "category": "بطانيه",
+    "description": "بطانيه اطفال نانا دريمز  | السعر 1210",
+    "price": "1210",
+    "images": [
+      "photos/photo_22@13-09-2026_05-16-13.jpg",
+      "photos/photo_23@13-09-2026_05-16-13.jpg",
+      "photos/photo_24@13-09-2026_05-16-13.jpg",
+      "photos/photo_25@13-09-2026_05-16-13.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 205,
+    "original_id": 71,
+    "date": "2026-10-09T20:01:00",
+    "category": "بطانيه",
+    "description": "بطانيه أصلان كلاود وش مشجر حفر ووش بابلز زجزاج  | السعر 1200",
+    "price": "1200",
+    "images": [
+      "photos/photo_58@09-10-2026_20-01-00.jpg",
+      "photos/photo_59@09-10-2026_20-01-00.jpg",
+      "photos/photo_60@09-10-2026_20-01-00.jpg",
+      "photos/photo_61@09-10-2026_20-01-00.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 221,
+    "original_id": 147,
+    "date": "2026-11-06T03:54:26",
+    "category": "بطانيه",
+    "description": "بطانيه رمسيس 8 ك  | السعر  1505",
+    "price": "1505",
+    "images": ["photos/photo_122@06-11-2026_03-54-26.jpg"],
+    "quantity": 1
+  },
+  {
+    "id": 222,
+    "original_id": 148,
+    "date": "2026-11-06T03:58:24",
+    "category": "بطانيه",
+    "description": "بطانيه رمسيس 7 ك  | السعر 1355",
+    "price": "1355",
+    "images": ["photos/photo_123@06-11-2026_03-58-24.jpg"],
+    "quantity": 1
+  },
+  {
+    "id": 234,
+    "original_id": 118,
+    "date": "2025-07-08T03:33:39",
+    "category": "طقم مطبوع",
+    "description": "طقم مطبوع اطفال 6 ق استك  | السعر 420",
+    "price": "420",
+    "images": [
+      "photos/photo_22@08-07-2025_03-33-39.jpg",
+      "photos/photo_23@08-07-2025_03-33-40.jpg",
+      "photos/photo_24@08-07-2025_03-33-40.jpg",
+      "photos/photo_25@08-07-2025_03-33-40.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 235,
+    "original_id": 122,
+    "date": "2025-07-08T03:34:18",
+    "category": "طقم مطبوع",
+    "description": "طقم مطبوع كبير 4 ق استك  | السعر 285",
+    "price": "285",
+    "images": [
+      "photos/photo_26@08-07-2025_03-34-18.jpg",
+      "photos/photo_27@08-07-2025_03-34-18.jpg",
+      "photos/photo_28@08-07-2025_03-34-18.jpg",
+      "photos/photo_29@08-07-2025_03-34-18.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 242,
+    "original_id": 210,
+    "date": "2026-01-05T01:30:20",
+    "category": "طقم مطبوع",
+    "description": "طقم مطبوع كبير ٤ ق  | السعر 285",
+    "price": "285",
+    "images": [
+      "photos/photo_51@05-01-2026_01-30-20.jpg",
+      "photos/photo_52@05-01-2026_01-30-20.jpg",
+      "photos/photo_53@05-01-2026_01-30-20.jpg",
+      "photos/photo_54@05-01-2026_01-30-20.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 246,
+    "original_id": 259,
+    "date": "2026-05-10T23:18:33",
+    "category": "طقم مطبوع",
+    "description": "كفر مرتبه ١٢٠  | السعر 150",
+    "price": "150",
+    "images": [
+      "photos/photo_67@10-05-2026_23-18-33.jpg",
+      "photos/photo_68@10-05-2026_23-18-33.jpg",
+      "photos/photo_69@10-05-2026_23-18-33.jpg",
+      "photos/photo_70@10-05-2026_23-18-33.jpg"
+    ],
+    "quantity": 2
+  },
+  {
+    "id": 245,
+    "original_id": 255,
+    "date": "2026-05-10T23:18:32",
+    "category": "طقم مطبوع",
+    "description": "كفر مرتبه ١٦٠  | السعر 190",
+    "price": "190",
+    "images": [
+      "photos/photo_63@10-05-2026_23-18-32.jpg",
+      "photos/photo_64@10-05-2026_23-18-32.jpg",
+      "photos/photo_65@10-05-2026_23-18-32.jpg",
+      "photos/photo_66@10-05-2026_23-18-33.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 286,
+    "original_id": 328,
+    "date": "2026-09-17T02:06:36",
+    "category": "برنس وبشكير",
+    "description": "برنس قطيفه  | السعر 650",
+    "price": "650",
+    "images": [
+      "photos/photo_112@17-09-2026_02-06-36.jpg",
+      "photos/photo_113@17-09-2026_02-06-36.jpg",
+      "photos/photo_114@17-09-2026_02-06-36.jpg",
+      "photos/photo_115@17-09-2026_02-06-36.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 73,
+    "original_id": 1207,
+    "date": "2026-02-18T15:23:35",
+    "category": "طقم سرير",
+    "description": "طقم سرير ٤ ق كبير  | السعر 380",
+    "price": "380",
+    "images": [
+      "photos/photo_165@18-02-2026_15-23-35.jpg",
+      "photos/photo_166@18-02-2026_15-23-35.jpg",
+      "photos/photo_167@18-02-2026_15-23-35.jpg",
+      "photos/photo_168@18-02-2026_15-23-35.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 72,
+    "original_id": 1179,
+    "date": "2026-02-02T11:51:20",
+    "category": "طقم سرير",
+    "description": "طقم سرير كبير 4 ق  | السعر 450",
+    "price": "450",
+    "images": [
+      "photos/photo_161@02-02-2026_11-51-20.jpg",
+      "photos/photo_162@02-02-2026_11-51-21.jpg",
+      "photos/photo_163@02-02-2026_11-51-21.jpg",
+      "photos/photo_164@02-02-2026_11-51-21.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 79,
+    "original_id": 1342,
+    "date": "2026-04-16T20:17:55",
+    "category": "طقم سرير",
+    "description": "طقم سرير كبير 4 ق  | السعر 330",
+    "price": "330",
+    "images": [
+      "photos/photo_189@16-04-2026_20-17-55.jpg",
+      "photos/photo_190@16-04-2026_20-17-55.jpg",
+      "photos/photo_191@16-04-2026_20-17-55.jpg",
+      "photos/photo_192@16-04-2026_20-17-55.jpg"
+    ],
+    "quantity": 3
+  },
+  {
+    "id": 89,
+    "original_id": 1394,
+    "date": "2026-05-09T14:00:22",
+    "category": "طقم سرير",
+    "description": "طقم سرير قلوب كرانيش ٤ ق  | السعر 390",
+    "price": "390",
+    "images": [
+      "photos/photo_229@09-05-2026_14-00-22.jpg",
+      "photos/photo_230@09-05-2026_14-00-22.jpg",
+      "photos/photo_231@09-05-2026_14-00-22.jpg",
+      "photos/photo_232@09-05-2026_14-00-22.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 106,
+    "original_id": 1501,
+    "date": "2026-06-09T08:58:21",
+    "category": "طقم سرير",
+    "description": "طقم سرير كبير ٤ ق  | السعر  450",
+    "price": "450",
+    "images": [
+      "photos/photo_297@09-06-2026_08-58-21.jpg",
+      "photos/photo_298@09-06-2026_08-58-22.jpg",
+      "photos/photo_299@09-06-2026_08-58-22.jpg",
+      "photos/photo_300@09-06-2026_08-58-22.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 117,
+    "original_id": 1577,
+    "date": "2026-07-16T19:33:00",
+    "category": "طقم سرير",
+    "description": "طقم سرير كبير 4 ق  | السعر 565",
+    "price": "565",
+    "images": [
+      "photos/photo_341@16-07-2026_19-33-00.jpg",
+      "photos/photo_342@16-07-2026_19-33-00.jpg",
+      "photos/photo_343@16-07-2026_19-33-00.jpg",
+      "photos/photo_344@16-07-2026_19-33-00.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 125,
+    "original_id": 1613,
+    "date": "2026-07-28T19:57:18",
+    "category": "طقم سرير",
+    "description": "طقم كبير ٤ ق قطن  | السعر  585",
+    "price": "585",
+    "images": [
+      "photos/photo_373@28-07-2026_19-57-18.jpg",
+      "photos/photo_374@28-07-2026_19-57-19.jpg",
+      "photos/photo_375@28-07-2026_19-57-19.jpg",
+      "photos/photo_376@28-07-2026_19-57-19.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 124,
+    "original_id": 1609,
+    "date": "2026-07-28T19:56:48",
+    "category": "طقم سرير",
+    "description": "طقم كبير ٤ ق قطن  | السعر 380",
+    "price": "380",
+    "images": [
+      "photos/photo_369@28-07-2026_19-56-48.jpg",
+      "photos/photo_370@28-07-2026_19-56-48.jpg",
+      "photos/photo_371@28-07-2026_19-56-48.jpg",
+      "photos/photo_372@28-07-2026_19-56-48.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 127,
+    "original_id": 1621,
+    "date": "2026-07-28T19:58:13",
+    "category": "طقم سرير",
+    "description": "طقم أطفال ٦ ق قطن  | السعر 635",
+    "price": "635",
+    "images": [
+      "photos/photo_381@28-07-2026_19-58-13.jpg",
+      "photos/photo_382@28-07-2026_19-58-13.jpg",
+      "photos/photo_383@28-07-2026_19-58-13.jpg",
+      "photos/photo_384@28-07-2026_19-58-13.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 133,
+    "original_id": 1649,
+    "date": "2026-08-10T18:52:57",
+    "category": "طقم سرير",
+    "description": "طقم سرير أطفال شبابي 6 ق  | السعر 485",
+    "price": "485",
+    "images": [
+      "photos/photo_405@10-08-2026_18-52-57.jpg",
+      "photos/photo_406@10-08-2026_18-52-57.jpg",
+      "photos/photo_407@10-08-2026_18-52-57.jpg",
+      "photos/photo_408@10-08-2026_18-52-57.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 145,
+    "original_id": 1714,
+    "date": "2026-09-17T12:59:02",
+    "category": "طقم سرير",
+    "description": "طقم سرير البشاير اطفال شبابي | السعر 450",
+    "price": "450",
+    "images": [
+      "photos/photo_453@17-09-2026_12-59-02.jpg",
+      "photos/photo_454@17-09-2026_12-59-02.jpg",
+      "photos/photo_455@17-09-2026_12-59-02.jpg",
+      "photos/photo_456@17-09-2026_12-59-02.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 166,
+    "original_id": 1815,
+    "date": "2026-10-12T16:50:39",
+    "category": "طقم سرير",
+    "description": "طقم سرير أطفال ٦ ق  | السعر 480",
+    "price": "480",
+    "images": [
+      "photos/photo_537@12-10-2026_16-50-39.jpg",
+      "photos/photo_538@12-10-2026_16-50-39.jpg",
+      "photos/photo_539@12-10-2026_16-50-39.jpg",
+      "photos/photo_540@12-10-2026_16-50-39.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 120,
+    "original_id": 1589,
+    "date": "2026-07-19T13:46:17",
+    "category": "طقم سرير",
+    "description": "طقم سرير أطفال مجسمات  | السعر 365",
+    "price": "365",
+    "images": [
+      "photos/photo_353@19-07-2026_13-46-17.jpg",
+      "photos/photo_354@19-07-2026_13-46-18.jpg",
+      "photos/photo_355@19-07-2026_13-46-18.jpg",
+      "photos/photo_356@19-07-2026_13-46-18.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 787,
+    "original_id": 147,
+    "date": "2025-07-13T03:54:00",
+    "category": "كوفرته فايبر",
+    "description": "كوفرته كبير ٣ ق كرانيش  | السعر 550",
+    "price": "550",
+    "images": [
+      "photos/photo_9@13-07-2025_03-54-00.jpg",
+      "photos/photo_10@13-07-2025_03-54-01.jpg",
+      "photos/photo_11@13-07-2025_03-54-01.jpg",
+      "photos/photo_12@13-07-2025_03-54-01.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 810,
+    "original_id": 495,
+    "date": "2025-12-11T14:18:09",
+    "category": "كوفرته فايبر",
+    "description": "كوفرته العالميه الأصلي قطيفه ٣ق  | السعر   1765",
+    "price": "1765",
+    "images": [
+      "photos/photo_100@11-12-2025_14-18-09.jpg",
+      "photos/photo_101@11-12-2025_14-18-09.jpg",
+      "photos/photo_102@11-12-2025_14-18-09.jpg",
+      "photos/photo_103@11-12-2025_14-18-09.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 816,
+    "original_id": 562,
+    "date": "2026-04-13T13:25:06",
+    "category": "كوفرته فايبر",
+    "description": "كوفرته هاند ميد قطيفه ٣ ق  | السعر 985",
+    "price": "985",
+    "images": [
+      "photos/photo_122@13-04-2026_13-25-06.jpg",
+      "photos/photo_123@13-04-2026_13-25-06.jpg",
+      "photos/photo_124@13-04-2026_13-25-06.jpg",
+      "photos/photo_125@13-04-2026_13-25-06.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 818,
+    "original_id": 583,
+    "date": "2026-05-14T14:55:01",
+    "category": "كوفرته فايبر",
+    "description": "كوفرته اطفال هاند ميد ٤ ق  | السعر 1250",
+    "price": "1250",
+    "images": [
+      "photos/photo_130@14-05-2026_14-55-01.jpg",
+      "photos/photo_131@14-05-2026_14-55-01.jpg",
+      "photos/photo_132@14-05-2026_14-55-02.jpg",
+      "photos/photo_133@14-05-2026_14-55-02.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 742,
+    "original_id": 761,
+    "date": "2026-05-09T18:57:57",
+    "category": "لحاف",
+    "description": "لحاف كبير ٣ ق مضلع  | السعر 1290",
+    "price": "1290",
+    "images": [
+      "photos/photo_73@09-05-2026_18-57-57.jpg",
+      "photos/photo_74@09-05-2026_18-57-57.jpg",
+      "photos/photo_75@09-05-2026_18-57-57.jpg",
+      "photos/photo_76@09-05-2026_18-57-57.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 765,
+    "original_id": 945,
+    "date": "2026-09-03T04:52:32",
+    "category": "لحاف",
+    "description": "لحاف أطفال 6 ق  | السعر 1750",
+    "price": "1750",
+    "images": [
+      "photos/photo_165@03-09-2026_04-52-32.jpg",
+      "photos/photo_166@03-09-2026_04-52-32.jpg",
+      "photos/photo_167@03-09-2026_04-52-32.jpg",
+      "photos/photo_168@03-09-2026_04-52-32.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 708,
+    "original_id": 59,
+    "date": "2026-09-13T05:17:23",
+    "category": "بشكير",
+    "description": "بشكير قطن هاند ميد  | السعر 370",
+    "price": "370",
+    "images": [
+      "photos/photo_37@13-09-2026_05-17-23.jpg",
+      "photos/photo_38@13-09-2026_05-17-23.jpg",
+      "photos/photo_39@13-09-2026_05-17-23.jpg",
+      "photos/photo_40@13-09-2026_05-17-23.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 698,
+    "original_id": 152,
+    "date": "2026-09-20T22:56:03",
+    "category": "مفرش سوفت",
+    "description": "مفرش سوفت قطيفه اطفال ٤ ق  | السعر 550",
+    "price": "550",
+    "images": ["photos/photo_81@20-09-2026_22-56-03.jpg"],
+    "quantity": 1
+  },
+  {
+    "id": 697,
+    "original_id": 151,
+    "date": "2026-09-20T22:55:01",
+    "category": "مفرش سوفت",
+    "description": "مفرش سوفت قطيفه كبير ٣ ق  | السعر 450",
+    "price": "450",
+    "images": ["photos/photo_80@20-09-2026_22-55-01.jpg"],
+    "quantity": 1
+  },
+  {
+    "id": 635,
+    "original_id": 75,
+    "date": "2026-05-05T02:45:16",
+    "category": "كوفرته بيكا",
+    "description": "كوفرته بيكا كبير  | السعر 495",
+    "price": "495",
+    "images": [
+      "photos/photo_60@05-05-2026_02-45-16.jpg",
+      "photos/photo_61@05-05-2026_02-45-16.jpg",
+      "photos/photo_62@05-05-2026_02-45-16.jpg",
+      "photos/photo_63@05-05-2026_02-45-16.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 619,
+    "original_id": 971,
+    "date": "2026-11-10T05:59:12",
+    "category": "دفايه",
+    "description": "دفايه كبيره لف ساده  | مقاس 220240  | السعر 210",
+    "price": "210",
+    "images": [
+      "photos/photo_308@10-11-2026_05-59-12.jpg",
+      "photos/photo_309@10-11-2026_05-59-12.jpg",
+      "photos/photo_310@10-11-2026_05-59-12.jpg",
+      "photos/photo_311@10-11-2026_05-59-12.jpg"
+    ],
+    "quantity": 2
+  },
+  {
+    "id": 580,
+    "original_id": 792,
+    "date": "2026-09-28T16:10:30",
+    "category": "دفايه",
+    "description": "دفايه قلوب ١ ق لف  | السعر 170",
+    "price": "170",
+    "images": [
+      "photos/photo_152@28-09-2026_16-10-30.jpg",
+      "photos/photo_153@28-09-2026_16-10-30.jpg",
+      "photos/photo_154@28-09-2026_16-10-30.jpg",
+      "photos/photo_155@28-09-2026_16-10-31.jpg"
+    ],
+    "quantity": 2
+  },
+  {
+    "id": 567,
+    "original_id": 732,
+    "date": "2026-09-07T02:46:33",
+    "category": "دفايه",
+    "description": "دفايه مورانو بابلز لاش  | السعر 625",
+    "price": "625",
+    "images": [
+      "photos/photo_103@07-09-2026_02-46-33.jpg",
+      "photos/photo_104@07-09-2026_02-46-33.jpg",
+      "photos/photo_105@07-09-2026_02-46-33.jpg",
+      "photos/photo_106@07-09-2026_02-46-33.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 510,
+    "original_id": 18,
+    "date": "2026-05-05T02:32:47",
+    "category": "فوطه تواليت ومطبخ",
+    "description": "فوطه تواليت ٦ ق قطن  | السعر 160",
+    "price": "160",
+    "images": [
+      "photos/photo_11@05-05-2026_02-32-47.jpg",
+      "photos/photo_12@05-05-2026_02-32-47.jpg",
+      "photos/photo_13@05-05-2026_02-32-47.jpg",
+      "photos/photo_14@05-05-2026_02-32-47.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 512,
+    "original_id": 26,
+    "date": "2026-05-05T02:32:47",
+    "category": "فوطه تواليت ومطبخ",
+    "description": "فوطه تواليت ٦ق قطن  | السعر 199",
+    "price": "199",
+    "images": [
+      "photos/photo_19@05-05-2026_02-32-47.jpg",
+      "photos/photo_20@05-05-2026_02-32-47.jpg",
+      "photos/photo_21@05-05-2026_02-32-47.jpg",
+      "photos/photo_22@05-05-2026_02-32-47.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 513,
+    "original_id": 30,
+    "date": "2026-05-05T02:32:47",
+    "category": "فوطه تواليت ومطبخ",
+    "description": "فوطه مطبخ ١٢ ق  | السعر 135",
+    "price": "135",
+    "images": [
+      "photos/photo_23@05-05-2026_02-32-47.jpg",
+      "photos/photo_24@05-05-2026_02-32-48.jpg",
+      "photos/photo_25@05-05-2026_02-32-48.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 492,
+    "original_id": 1929,
+    "date": "2026-10-30T17:42:34",
+    "category": "فوطه",
+    "description": "فوطه قطيفه ضفاير ٣ ق  | السعر 240",
+    "price": "240",
+    "images": [
+      "photos/photo_781@30-10-2026_17-42-34.jpg",
+      "photos/photo_782@30-10-2026_17-42-34.jpg",
+      "photos/photo_783@30-10-2026_17-42-34.jpg",
+      "photos/photo_784@30-10-2026_17-42-34.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 483,
+    "original_id": 1893,
+    "date": "2026-10-17T11:47:23",
+    "category": "فوطه",
+    "description": "فوطه ٣ ق تطريز قلوب قطن  | السعر 480",
+    "price": "480",
+    "images": [
+      "photos/photo_745@17-10-2026_11-47-23.jpg",
+      "photos/photo_746@17-10-2026_11-47-23.jpg",
+      "photos/photo_747@17-10-2026_11-47-23.jpg",
+      "photos/photo_748@17-10-2026_11-47-23.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 460,
+    "original_id": 1792,
+    "date": "2026-09-13T05:32:16",
+    "category": "فوطه",
+    "description": "فوطه ٤ ق قطن ديجراديه  | السعر 410",
+    "price": "410",
+    "images": [
+      "photos/photo_651@13-09-2026_05-32-16.jpg",
+      "photos/photo_652@13-09-2026_05-32-16.jpg",
+      "photos/photo_653@13-09-2026_05-32-16.jpg",
+      "photos/photo_654@13-09-2026_05-32-16.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 413,
+    "original_id": 1600,
+    "date": "2026-05-27T04:59:48",
+    "category": "فوطه",
+    "description": "فوطه ٤ ق بورد قطن  | السعر 550",
+    "price": "550",
+    "images": ["photos/photo_466@27-05-2026_04-59-48.jpg"],
+    "quantity": 1
+  },
+  {
+    "id": 408,
+    "original_id": 1571,
+    "date": "2026-05-27T04:59:01",
+    "category": "فوطه",
+    "description": "فوطه ٤ ق بورد قطن  | السعر 550",
+    "price": "550",
+    "images": [
+      "photos/photo_446@27-05-2026_04-59-01.jpg",
+      "photos/photo_447@27-05-2026_04-59-01.jpg",
+      "photos/photo_448@27-05-2026_04-59-01.jpg",
+      "photos/photo_449@27-05-2026_04-59-01.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 400,
+    "original_id": 1534,
+    "date": "2026-05-19T18:48:00",
+    "category": "فوطه",
+    "description": "فوطه ٤ ق قطن السروجي  | السعر  599",
+    "price": "599",
+    "images": [
+      "photos/photo_414@19-05-2026_18-48-00.jpg",
+      "photos/photo_415@19-05-2026_18-48-00.jpg",
+      "photos/photo_416@19-05-2026_18-48-00.jpg",
+      "photos/photo_417@19-05-2026_18-48-01.jpg"
+    ],
+    "quantity": 2
+  },
+  {
+    "id": 361,
+    "original_id": 1377,
+    "date": "2026-05-10T20:06:48",
+    "category": "فوطه",
+    "description": "فوطه اطفال قطن ٣ ق + دبدوب  | السعر 285",
+    "price": "285",
+    "images": [
+      "photos/photo_258@10-05-2026_20-06-48.jpg",
+      "photos/photo_259@10-05-2026_20-06-49.jpg",
+      "photos/photo_260@10-05-2026_20-06-49.jpg",
+      "photos/photo_261@10-05-2026_20-06-49.jpg"
+    ],
+    "quantity": 1
+  },
+  {
+    "id": 343,
+    "original_id": 1251,
+    "date": "2026-03-02T19:18:25",
+    "category": "فوطه",
+    "description": "فوطه ٤ ق قطن جوبير  | السعر495",
+    "price": "495",
+    "images": [
+      "photos/photo_186@02-03-2026_19-18-25.jpg",
+      "photos/photo_187@02-03-2026_19-18-25.jpg",
+      "photos/photo_188@02-03-2026_19-18-25.jpg",
+      "photos/photo_189@02-03-2026_19-18-25.jpg"
+    ],
+    "quantity": 1
+  }
+]

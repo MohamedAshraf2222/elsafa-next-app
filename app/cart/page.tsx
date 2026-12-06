@@ -1,0 +1,83 @@
+"use client";
+import { useCart } from "../context/CartContext";
+import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
+import Link from "next/link";
+
+export default function CartPage() {
+  const { cart, updateQuantity, removeFromCart, totalPrice } = useCart();
+
+  if (cart.length === 0) {
+    return (
+      <div className="rise text-center py-20">
+        <h2 className="text-2xl font-bold text-gray-700 mb-4">سلة المشتريات فارغة</h2>
+        <p className="text-gray-500 mb-8">لم تقم بإضافة أي منتجات حتى الآن.</p>
+        <Link href="/" className="btn-primary px-6 py-3 inline-flex items-center gap-2">
+          <ArrowRight size={20} />
+          تصفح المنتجات
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <h1 className="text-2xl font-extrabold text-gray-800 mb-6">سلة المشتريات</h1>
+
+      <div className="card">
+        <div className="divide-y divide-[color:var(--line)]">
+          {cart.map((item, i) => (
+            <div
+              key={item.id}
+              className="rise p-4 flex flex-col sm:flex-row items-center gap-4"
+              style={{ "--i": Math.min(i, 8) } as React.CSSProperties}
+            >
+              <img
+                src={`/${item.image}`}
+                alt={item.description}
+                loading="lazy"
+                decoding="async"
+                className="w-24 h-24 object-cover rounded-lg bg-gray-100"
+              />
+
+              <div className="flex-grow text-center sm:text-right">
+                <h3 className="font-semibold text-gray-800 line-clamp-1">{item.description.split("|")[0]}</h3>
+                <p className="font-bold mt-1 price">{item.price} ج.م</p>
+              </div>
+
+              <div className="flex items-center gap-3 bg-[color:var(--stone)] rounded-lg p-1 border border-[color:var(--line)]">
+                <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 hover:bg-white rounded text-gray-600 transition-colors" aria-label="زيادة">
+                  <Plus size={18} />
+                </button>
+                <span key={item.quantity} className="pop w-8 text-center font-semibold">{item.quantity}</span>
+                <button
+                  onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                  className="p-1 hover:bg-white rounded text-gray-600 transition-colors disabled:opacity-40"
+                  disabled={item.quantity <= 1}
+                  aria-label="تقليل"
+                >
+                  <Minus size={18} />
+                </button>
+              </div>
+
+              <button onClick={() => removeFromCart(item.id)} className="text-red-500 hover:text-red-700 p-2" title="حذف من السلة">
+                <Trash2 size={20} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card mt-6 p-6">
+        <div className="flex justify-between items-center mb-4">
+          <span className="text-gray-600">المجموع الفرعي:</span>
+          <span className="font-semibold">{totalPrice.toLocaleString()} ج.م</span>
+        </div>
+        <div className="flex justify-between items-center mb-6 pt-4 border-t border-[color:var(--line)]">
+          <span className="text-xl font-bold text-gray-800">الإجمالي:</span>
+          <span key={totalPrice} className="pop text-2xl font-extrabold price">{totalPrice.toLocaleString()} ج.م</span>
+        </div>
+        <Link href="/checkout" className="btn-accent w-full py-3 text-lg block text-center">إتمام الطلب</Link>
+      </div>
+    </div>
+  );
+}
