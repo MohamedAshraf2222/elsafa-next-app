@@ -24,8 +24,8 @@ export default function Navbar() {
       <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
           <span className="w-10 h-10 rounded-xl flex items-center justify-center text-xl font-extrabold text-white" style={{ background: "var(--forest)" }}>
-            {/* <span style={{ color: "var(--brass)" }}>ص</span> */}
-            <img src={logo} alt={SITE.name} width={32} height={32} className="rounded-xl" />
+            <span style={{ color: "var(--brass)" }}>ص</span>
+            {/* <img src={logo} alt={SITE.name} width={32} height={32} className="rounded-xl" /> */}
           </span>
           <span className="leading-tight">
             <span className="block text-lg font-extrabold" style={{ color: "var(--forest)" }}>{SITE.name}</span>
