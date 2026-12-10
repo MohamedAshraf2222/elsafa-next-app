@@ -1,8 +1,8 @@
 "use server";
 import { cookies } from "next/headers";
 import { updateTag } from "next/cache";
-import { ADMIN_COOKIE, adminToken, checkPassword, isAdmin } from "../lib/auth";
-import { adminClient, BUCKET } from "../lib/supabase/server";
+import { ADMIN_COOKIE, adminToken, checkPassword, isAdmin } from "../lib/admin-auth";
+import { adminClient, BUCKET } from "../lib/supabase-server";
 import { parsePrice } from "../lib/utils";
 
 export async function login(password: string) {
