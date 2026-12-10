@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { login } from "../actions/actions";
+import { login } from "./actions";
 import { useToast } from "../components/Toast";
 
 export default function AdminLogin() {

@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect } from "react";
 import { useToast } from "../components/Toast";
+import { playSuccess, preloadSound } from "../lib/sound";
 
 type CartItem = { id: number; description: string; price: number; image: string; quantity: number };
 
@@ -26,6 +27,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const toast = useToast();
 
   useEffect(() => {
+    preloadSound();
     try {
       const saved = localStorage.getItem("safa_cart");
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -44,6 +46,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (existing) return prev.map((i) => (i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i));
       return [...prev, { ...product, quantity: 1 }];
     });
+    playSuccess();
     toast(`تمت إضافة «${shortName(product.description)}» إلى السلة`);
   };
 

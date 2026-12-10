@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { isAdmin } from "../lib/auth";
-import { adminClient, adminConfigured } from "../lib/supabase/server";
+import { isAdmin } from "../lib/admin-auth";
+import { adminClient, adminConfigured } from "../lib/supabase-server";
 import { fetchAllRows } from "../lib/products";
 import AdminLogin from "./AdminLogin";
 import AdminPanel from "./AdminPanel";

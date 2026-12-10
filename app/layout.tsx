@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Cairo } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "./components/Toast";
 import { CartProvider } from "./context/CartContext";
 import Navbar from "./components/Navbar";
+import AdminNav from "./components/AdminNav";
 import Footer from "./components/Footer";
-import FloatingContact from "./components/floatingContact";
+import FloatingContact from "./components/FloatingContact";
 
 const cairo = Cairo({ subsets: ["arabic"], display: "swap" });
 
@@ -21,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${cairo.className} min-h-screen antialiased`}>
         <ToastProvider>
           <CartProvider>
-            <Navbar />
+            <Navbar adminSlot={<Suspense fallback={null}><AdminNav /></Suspense>} />
             <main className="container mx-auto px-4 py-8">{children}</main>
             <Footer />
             <FloatingContact />

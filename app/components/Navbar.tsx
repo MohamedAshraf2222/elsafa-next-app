@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, Phone } from "lucide-react";
 import CartIcon from "./cartIcon";
-import Logo from "./logo";
+import Logo from "./Logo";
 import { SITE, telLink } from "../lib/utils";
 
 const links = [
@@ -13,7 +13,7 @@ const links = [
   { href: "/contact", label: "تواصل معنا" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ adminSlot }: { adminSlot?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
@@ -47,6 +47,7 @@ export default function Navbar() {
           <a href={telLink} className="hidden lg:flex items-center gap-2 text-sm font-bold btn-primary px-4 py-2.5" dir="ltr">
             <Phone size={16} /> {SITE.phoneLocal}
           </a>
+          {adminSlot}
           <CartIcon />
           <button className="md:hidden p-2 text-gray-700" onClick={() => setOpen((o) => !o)} aria-label="القائمة">
             {open ? <X size={24} /> : <Menu size={24} />}

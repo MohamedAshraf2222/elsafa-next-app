@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import localProducts from "../../public/data/all-products.json"; // احتياطي لحد ما تضبط Supabase، وتقدر تمسحه بعدها
-import { publicClient, supabaseConfigured } from "./supabase/server";
+import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
 
 type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null };

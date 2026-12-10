@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Phone, MapPin, MessageCircle } from "lucide-react";
 import { SITE, telLink, waLink, mapsLink } from "../lib/utils";
-import Logo from "./logo";
+import Logo from "./Logo";
 
 export default function Footer() {
   return (

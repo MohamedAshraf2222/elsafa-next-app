@@ -2,17 +2,17 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Pencil, Trash2, ImagePlus, X, LogOut, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, ImagePlus, X, LogOut, Loader2, Tag } from "lucide-react";
 import type { Product } from "../lib/types";
 import { norm, imgSrc, formatDate } from "../lib/utils";
-import { browserClient } from "../lib/supabase/client";
+import { browserClient } from "../lib/supabase-browser";
 import { useToast } from "../components/Toast";
-import { createUploadUrls, saveProduct, deleteProduct, logout } from "../actions/actions";
+import { createUploadUrls, saveProduct, deleteProduct, logout, addToOffers } from "./actions";
 
 const BUCKET = "product-images";
 type NewFile = { file: File; preview: string };
-type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[] };
-const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [] };
+type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; toOffers: boolean };
+const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], toOffers: false };
 
 // تصغير الصورة قبل الرفع (أقصى 1200px) عشان الموقع يفضل سريع والمساحة متخلصش
 async function compress(file: File, max = 1200, quality = 0.82): Promise<Blob> {
@@ -41,7 +41,7 @@ export default function AdminPanel({ products }: { products: Product[] }) {
   }, [products, q, cat]);
 
   const openNew = () => setDraft({ ...emptyDraft, category: cat });
-  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [] });
+  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], toOffers: false });
   const close = () => { draft?.newFiles.forEach((f) => URL.revokeObjectURL(f.preview)); setDraft(null); };
 
   const addFiles = (files: FileList | null) => {
@@ -67,7 +67,7 @@ export default function AdminPanel({ products }: { products: Product[] }) {
           uploaded.push(targets[i].publicUrl);
         }
       }
-      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded] });
+      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], addToOffers: draft.toOffers });
       if (!res.ok) { toast(res.error, "error"); return; }
       toast(draft.id ? "تم حفظ التعديلات" : "تمت إضافة المنتج");
       close();
@@ -116,6 +116,7 @@ export default function AdminPanel({ products }: { products: Product[] }) {
               <p className="text-xs text-gray-500">{p.category}{p.created_at ? ` · ${formatDate(p.created_at)}` : ""}</p>
             </div>
             <span className="font-bold price shrink-0">{p.price} ج.م</span>
+            <button onClick={async () => { const r = await addToOffers(p.id); if (r.ok) toast("تمت الإضافة لصفحة العروض"); else toast(r.error, "error"); }} aria-label="إضافة للعروض" title="إضافة للعروض" className="p-2 text-gray-500 hover:text-[color:var(--brass)]"><Tag size={18} /></button>
             <button onClick={() => openEdit(p)} aria-label="تعديل" className="p-2 text-gray-500 hover:text-[color:var(--forest)]"><Pencil size={18} /></button>
             <button onClick={() => remove(p)} aria-label="حذف" className="p-2 text-red-500 hover:text-red-700"><Trash2 size={18} /></button>
           </div>
@@ -169,6 +170,13 @@ export default function AdminPanel({ products }: { products: Product[] }) {
                   </label>
                 </div>
               </div>
+
+              {!draft.id && (
+                <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
+                  <input type="checkbox" checked={draft.toOffers} onChange={(e) => setDraft({ ...draft, toOffers: e.target.checked })} className="w-4 h-4" />
+                  أضفه كمان لصفحة العروض
+                </label>
+              )}
 
               <button disabled={busy} className="btn-primary w-full py-3.5 text-lg flex items-center justify-center gap-2 disabled:opacity-60">
                 {busy ? <><Loader2 size={20} className="animate-spin" /> جاري الحفظ...</> : "حفظ"}
