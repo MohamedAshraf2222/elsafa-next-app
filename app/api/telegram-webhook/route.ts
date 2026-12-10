@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
       await fs.mkdir(dirPath, { recursive: true });
 
       // 2. قراءة الملف بطريقة آمنة (لو مش موجود أو فاضي، بنعتبره مصفوفة فاضية)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let posts: any[] = [];
       try {
         const fileData = await fs.readFile(filePath, 'utf8');

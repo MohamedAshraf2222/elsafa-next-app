@@ -34,3 +34,16 @@ export function parsePrice(v: string | number): number {
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : NaN;
 }
+
+export const LOGO_SRC = "/photos/logo.png";
+
+// الصور القديمة مساراتها نسبية (photos/x.jpg)، والجديدة روابط كاملة من Supabase
+export const imgSrc = (p: string) => (/^https?:\/\//.test(p) ? p : `/${p}`);
+
+// تاريخ بالعربي بتوقيت القاهرة (ثابت عشان مفيش فرق بين السيرفر والمتصفح)
+export function formatDate(iso?: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" });
+}

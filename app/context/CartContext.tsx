@@ -1,69 +1,69 @@
 "use client";
 import { createContext, useContext, useState, useEffect } from "react";
+import { useToast } from "../components/Toast";
 
-type CartItem = {
-  id: number;
-  description: string;
-  price: number;
-  image: string;
-  quantity: number;
-};
+type CartItem = { id: number; description: string; price: number; image: string; quantity: number };
 
 type CartContextType = {
   cart: CartItem[];
   addToCart: (item: Omit<CartItem, "quantity">) => void;
   removeFromCart: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
+  clearCart: () => void;
   totalPrice: number;
   totalItems: number;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+const shortName = (d: string) => {
+  const n = d.split("|")[0].trim();
+  return n.length > 38 ? n.slice(0, 38) + "…" : n;
+};
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const toast = useToast();
 
-  // تحميل السلة من الـ Local Storage عشان متضيعش لما نعمل Refresh
   useEffect(() => {
-    const savedCart = localStorage.getItem("safa_cart");
-    if (savedCart) setCart(JSON.parse(savedCart));
+    try {
+      const saved = localStorage.getItem("safa_cart");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved) setCart(JSON.parse(saved));
+    } catch {}
     setIsLoaded(true);
   }, []);
 
-  // حفظ السلة في الـ Local Storage
   useEffect(() => {
     if (isLoaded) localStorage.setItem("safa_cart", JSON.stringify(cart));
   }, [cart, isLoaded]);
 
   const addToCart = (product: Omit<CartItem, "quantity">) => {
     setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
+      const existing = prev.find((i) => i.id === product.id);
+      if (existing) return prev.map((i) => (i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i));
       return [...prev, { ...product, quantity: 1 }];
     });
+    toast(`تمت إضافة «${shortName(product.description)}» إلى السلة`);
   };
 
   const removeFromCart = (id: number) => {
-    setCart((prev) => prev.filter((item) => item.id !== id));
+    setCart((prev) => prev.filter((i) => i.id !== id));
+    toast("تم حذف المنتج من السلة", "info");
   };
 
   const updateQuantity = (id: number, quantity: number) => {
     if (quantity < 1) return;
-    setCart((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, quantity } : item))
-    );
+    setCart((prev) => prev.map((i) => (i.id === id ? { ...i, quantity } : i)));
   };
 
-  const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const clearCart = () => setCart([]);
+
+  const totalPrice = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, totalPrice, totalItems }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, totalPrice, totalItems }}>
       {children}
     </CartContext.Provider>
   );

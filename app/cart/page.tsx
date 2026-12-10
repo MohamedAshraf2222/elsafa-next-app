@@ -2,6 +2,7 @@
 import { useCart } from "../context/CartContext";
 import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { imgSrc } from "../lib/utils";
 
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart, totalPrice } = useCart();
@@ -32,7 +33,7 @@ export default function CartPage() {
               style={{ "--i": Math.min(i, 8) } as React.CSSProperties}
             >
               <img
-                src={`/${item.image}`}
+                src={imgSrc(item.image)}
                 alt={item.description}
                 loading="lazy"
                 decoding="async"

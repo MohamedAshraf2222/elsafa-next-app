@@ -1,9 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight, Share2, Download, MessageCircle, X, Loader2 } from "lucide-react";
 import { useCart } from "../context/CartContext";
-import { waLink } from "../lib/utils";
+import { useToast } from "../components/Toast";
+import Invoice, { type InvoiceData } from "../components/Invoice";
+import { SITE, waLink } from "../lib/utils";
 
 const governorates = [
   "القاهرة","الجيزة","الإسكندرية","القليوبية","الغربية","الدقهلية","الشرقية","المنوفية","كفر الشيخ","البحيرة",
@@ -12,12 +14,16 @@ const governorates = [
 ];
 
 export default function CheckoutPage() {
-  const { cart, totalPrice } = useCart();
+  const { cart, totalPrice, clearCart } = useCart();
+  const toast = useToast();
   const [form, setForm] = useState({ name: "", phone: "", gov: "الغربية", address: "", notes: "" });
+  const [order, setOrder] = useState<InvoiceData | null>(null);
+  const [busy, setBusy] = useState(false);
+  const invoiceRef = useRef<HTMLDivElement>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  if (cart.length === 0) {
+  if (cart.length === 0 && !order) {
     return (
       <div className="rise text-center py-20">
         <h2 className="text-2xl font-bold text-gray-700 mb-4">السلة فارغة</h2>
@@ -26,16 +32,74 @@ export default function CheckoutPage() {
     );
   }
 
+  const makeOrder = (): InvoiceData => {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, "0");
+    return {
+      number: `ALS-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}-${Math.floor(1000 + Math.random() * 9000)}`,
+      dateLabel: d.toLocaleString("ar-EG-u-nu-latn", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Cairo" }),
+      customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address },
+      items: cart.map((i) => ({ id: i.id, name: i.description.split("|")[0].trim(), code: `elsafa-${i.id}`, qty: i.quantity, price: i.price, image: i.image })),
+      total: totalPrice,
+    };
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const lines = cart.map((i) => `• ${i.description.split("|")[0]} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString()} ج.م`);
-    const text =
-      `طلب جديد من الموقع\n` +
-      `الاسم: ${form.name}\nالتليفون: ${form.phone}\nالمحافظة: ${form.gov}\nالعنوان: ${form.address}\n\n` +
-      `المنتجات:\n${lines.join("\n")}\n\nالإجمالي: ${totalPrice.toLocaleString()} ج.م` +
-      (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
-    window.open(waLink(text), "_blank");
+    setOrder(makeOrder());
+    toast("تم تجهيز الفاتورة");
   };
+
+  const textMessage = (o: InvoiceData) =>
+    `طلب جديد من الموقع\nرقم الفاتورة: ${o.number}\nالاسم: ${o.customer.name}\nالتليفون: ${o.customer.phone}\nالمحافظة: ${o.customer.gov}\nالعنوان: ${o.customer.address}\n\nالمنتجات:\n` +
+    o.items.map((i) => `• ${i.name} × ${i.qty} = ${(i.price * i.qty).toLocaleString()} ج.م`).join("\n") +
+    `\n\nالإجمالي: ${o.total.toLocaleString()} ج.م` + (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
+
+  // الصورة بتتعمل من الفاتورة الظاهرة، والمكتبة بتتحمل وقت الاستخدام بس (مش بتتقل الموقع)
+  const makeBlob = async () => {
+    const { toBlob } = await import("html-to-image");
+    const blob = await toBlob(invoiceRef.current!, { pixelRatio: 2, cacheBust: true, backgroundColor: "#ffffff" });
+    if (!blob) throw new Error("no blob");
+    return blob;
+  };
+
+  const download = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
+  const onDownload = async () => {
+    if (!order) return;
+    setBusy(true);
+    try { download(await makeBlob(), `${order.number}.png`); toast("تم تنزيل صورة الفاتورة"); }
+    catch { toast("تعذر إنشاء صورة الفاتورة", "error"); }
+    finally { setBusy(false); }
+  };
+
+  const onShare = async () => {
+    if (!order) return;
+    setBusy(true);
+    try {
+      const blob = await makeBlob();
+      const file = new File([blob], `${order.number}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `فاتورة ${order.number}`, text: `فاتورة طلب رقم ${order.number} - ${SITE.name}` });
+      } else {
+        // الكمبيوتر مبيدعمش مشاركة الصور: ننزّلها ونفتح واتساب
+        download(blob, `${order.number}.png`);
+        window.open(waLink(`مرحباً، دي فاتورة طلبي رقم ${order.number}`), "_blank");
+        toast("اتنزلت الصورة، ابعتها في محادثة واتساب", "info");
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") toast("تعذر مشاركة الصورة", "error");
+    } finally { setBusy(false); }
+  };
+
+  const onWhatsApp = () => order && window.open(waLink(textMessage(order)), "_blank");
+
+  const finish = () => { clearCart(); setOrder(null); toast("تم تفريغ السلة، شكراً لك"); };
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -50,10 +114,8 @@ export default function CheckoutPage() {
           </select>
           <input className="field" required value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" />
           <textarea className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" />
-          <button type="submit" className="btn-accent w-full py-3.5 text-lg flex items-center justify-center gap-2">
-            <MessageCircle size={22} /> إرسال الطلب عبر واتساب
-          </button>
-          <p className="text-sm text-gray-500">هيتفتح واتساب برسالة جاهزة فيها تفاصيل طلبك، وبنأكد معاك بعد ما توصلنا.</p>
+          <button type="submit" className="btn-accent w-full py-3.5 text-lg">إنشاء الفاتورة</button>
+          <p className="text-sm text-gray-500">هتظهر فاتورة بصورة، وتقدر تبعتها على واتساب أو تنزّلها.</p>
         </form>
 
         <aside className="rise card p-6 md:col-span-2" style={{ "--i": 2 } as React.CSSProperties}>
@@ -73,6 +135,35 @@ export default function CheckoutPage() {
           <Link href="/cart" className="block text-center mt-4 text-sm font-semibold hover:underline" style={{ color: "var(--brass)" }}>تعديل السلة</Link>
         </aside>
       </div>
+
+      {/* نافذة الفاتورة */}
+      {order && (
+        <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
+          <div className="min-h-full flex items-start justify-center p-4">
+            <div className="rise bg-white rounded-3xl p-4 w-full max-w-md relative my-4">
+              <button onClick={() => setOrder(null)} aria-label="إغلاق" className="absolute top-3 left-3 p-2 text-gray-500 hover:text-gray-800"><X size={22} /></button>
+              <h2 className="font-extrabold text-lg text-gray-800 text-center mb-3">فاتورة الطلب</h2>
+
+              <div className="overflow-x-auto flex justify-center">
+                <Invoice ref={invoiceRef} data={order} />
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <button onClick={onShare} disabled={busy} className="w-full rounded-full py-3.5 font-bold text-white flex items-center justify-center gap-2 disabled:opacity-60" style={{ background: "#1c1f1d" }}>
+                  {busy ? <Loader2 size={20} className="animate-spin" /> : <Share2 size={20} />} مشاركة الصورة (واتساب)
+                </button>
+                <button onClick={onDownload} disabled={busy} className="w-full rounded-full py-3.5 font-bold text-white flex items-center justify-center gap-2 disabled:opacity-60 btn-accent">
+                  <Download size={20} /> تنزيل صورة الفاتورة
+                </button>
+                <button onClick={onWhatsApp} className="w-full rounded-full py-3.5 font-bold text-white flex items-center justify-center gap-2" style={{ background: "#128c6a" }}>
+                  <MessageCircle size={20} /> إرسال الطلب على واتساب
+                </button>
+                <button onClick={finish} className="w-full text-sm font-semibold text-gray-500 hover:text-gray-800 pt-1">تم الإرسال، أفرّغ السلة</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
