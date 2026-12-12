@@ -1,0 +1,140 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { Check, Gift, MessageCircle, Phone } from "lucide-react";
+import { getBundles } from "../lib/bundles";
+import { getProducts } from "../lib/products";
+import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
+import { discountPercent } from "../lib/collections";
+
+export const metadata = {
+  title: "عروض العروسة | مصنع الصفا للمفروشات",
+  description: "عروض جهاز العروسة من مصنع الصفا بأسعار الجملة، وشحن لكل المحافظات.",
+};
+
+async function List() {
+  const [bundles, products] = await Promise.all([getBundles(), getProducts()]);
+  const byId = new Map(products.map((p) => [p.id, p]));
+
+  if (bundles.length === 0) {
+    return (
+      <div className="card text-center py-16 px-6">
+        <h2 className="text-xl font-bold text-gray-700 mb-2">مفيش عروض متاحة حالياً</h2>
+        <p className="text-gray-500 mb-6">كلمنا ونجهّزلك عرض على حسب طلبك.</p>
+        <a href={waLink("أريد الاستفسار عن عرض العروسة")} target="_blank" rel="noopener noreferrer" className="btn-accent px-6 py-3 inline-flex items-center gap-2">
+          <MessageCircle size={20} /> كلمنا على واتساب
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-10">
+      {bundles.map((b, i) => {
+        const comps = b.product_items.flatMap((it) => {
+          const p = byId.get(it.id);
+          return p ? [{ p, qty: it.qty, unit: parsePrice(p.price) || 0 }] : [];
+        });
+        const sum = comps.reduce((s, c) => s + c.unit * c.qty, 0);
+        const pieces = comps.reduce((s, c) => s + c.qty, 0);
+        const price = parsePrice(b.price);
+        const compare = Number(b.old_price) > 0 ? Number(b.old_price) : sum;
+        const disc = discountPercent(price, compare);
+        const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
+        const msg =
+          `أريد طلب عرض العروسة: ${b.title}\n` +
+          comps.map((c) => `• ${c.p.description.split("|")[0].trim()} × ${c.qty}`).join("\n") +
+          (price > 0 ? `\nسعر العرض: ${price.toLocaleString()} ج.م` : "");
+
+        return (
+          <article key={b.id} className="rise card" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
+            {/* الهيدر: صور المنتجات + العنوان */}
+            <div className="grid md:grid-cols-5">
+              <div className="md:col-span-2 p-4">
+                {covers.length > 0 ? (
+                  <div className={`grid gap-2 ${covers.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+                    {covers.map((c, j) => (
+                      <img key={j} src={imgSrc(c)} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async"
+                        className={`w-full object-cover rounded-2xl ${covers.length > 1 ? "h-36" : "h-72"}`} />
+                    ))}
+                  </div>
+                ) : <div className="w-full h-72 rounded-2xl bg-gray-100" />}
+              </div>
+
+              <div className="md:col-span-3 p-6 flex flex-col">
+                {disc > 0 && (
+                  <span className="w-fit rounded-full px-3 py-1 text-sm font-extrabold text-white mb-3" style={{ background: "#c2410c" }}>
+                    وفّر {(compare - price).toLocaleString()} ج.م ({disc}%)
+                  </span>
+                )}
+                <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{b.title}</h2>
+                {b.description && <p className="text-gray-600 leading-relaxed mb-4 whitespace-pre-line">{b.description}</p>}
+                <p className="text-sm text-gray-500 mb-2">{comps.length} صنف · {pieces} قطعة</p>
+
+                <div className="mt-auto pt-4 border-t border-[color:var(--line)] flex flex-wrap items-end justify-between gap-4">
+                  <div className="leading-tight">
+                    {compare > price && price > 0 && <span className="block text-gray-400 line-through">{compare.toLocaleString()} ج.م</span>}
+                    <span className="text-3xl font-extrabold price">{price > 0 ? price.toLocaleString() : b.price} <span className="text-base text-gray-500 font-normal">ج.م</span></span>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent px-5 py-3 inline-flex items-center gap-2"><MessageCircle size={20} /> اطلب العرض</a>
+                    <a href={telLink} className="btn-primary px-5 py-3 inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* تفاصيل المنتجات اللي في العرض */}
+            {comps.length > 0 && (
+              <div className="border-t border-[color:var(--line)] p-4 md:p-6">
+                <h3 className="font-extrabold text-gray-800 mb-3">محتويات العرض</h3>
+                <div className="divide-y divide-[color:var(--line)]">
+                  {comps.map((c) => (
+                    <Link key={c.p.id} href={`/product/${c.p.id}`} className="py-3 flex items-center gap-3 hover:bg-[color:var(--stone)] rounded-xl px-2 -mx-2 transition-colors">
+                      {c.p.images[0] ? <img src={imgSrc(c.p.images[0])} alt="" loading="lazy" decoding="async" className="w-16 h-16 rounded-xl object-cover bg-gray-100" /> : <span className="w-16 h-16 rounded-xl bg-gray-100" />}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-800 line-clamp-2 text-sm">{c.p.description.split("|")[0]}</p>
+                        <p className="text-xs text-gray-500">{c.p.category}</p>
+                      </div>
+                      <div className="text-left shrink-0 text-sm">
+                        <p className="font-bold text-gray-800">× {c.qty}</p>
+                        {c.unit > 0 && <p className="text-xs text-gray-500">{c.unit.toLocaleString()} ج.م للقطعة</p>}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+                {sum > 0 && (
+                  <p className="text-sm text-gray-600 mt-3">قيمة المنتجات منفصلة: <b>{sum.toLocaleString()}</b> ج.م</p>
+                )}
+                {b.items.length > 0 && (
+                  <ul className="mt-3 space-y-1">
+                    {b.items.map((it, k) => (
+                      <li key={k} className="flex items-center gap-2 text-gray-700 text-sm"><Check size={16} style={{ color: "var(--forest)" }} /> {it}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function BridePage() {
+  return (
+    <div className="max-w-5xl mx-auto">
+      <section className="hero-weave rise rounded-3xl px-6 py-12 md:px-12 md:py-14 text-white mb-10">
+        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold mb-4" style={{ background: "var(--brass)" }}><Gift size={16} /> جهاز العروسة</span>
+        <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-3">عروض العروسة</h1>
+        <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من منتجات مصنع الصفا بسعر أقل من سعرها منفصلة، وشحن لكل المحافظات. اضغط على أي منتج تشوف تفاصيله.</p>
+      </section>
+
+      <Suspense fallback={<div className="animate-pulse h-80 rounded-2xl bg-gray-200" />}>
+        <List />
+      </Suspense>
+
+      <p className="text-center mt-10"><Link href="/" className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>العودة للكتالوج</Link></p>
+    </div>
+  );
+}

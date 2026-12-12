@@ -1,5 +1,5 @@
 @import "tailwindcss";
-
+/* ===== استبدل الجزء اللي ضفته قبل كده في آخر app/globals.css بالكود دا (سيب سطور @tailwind) ===== */
 :root {
   --ink: #16231f;
   --forest: #14352e;
@@ -8,7 +8,7 @@
   --stone: #f2f3f0;
   --line: #e2e5df;
 }
-body { background: var(--stone); color: var(--ink); }
+body { background: var(--stone); color: vَََar(--ink); }
 
 .nav-glass { background: rgba(255,255,255,.85); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 

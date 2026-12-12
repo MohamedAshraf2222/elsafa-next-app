@@ -56,7 +56,7 @@ for (const [i, p] of products.entries()) {
   rows.push({
     category: (p.category || "غير مصنف").trim(),
     description: p.description,
-    price: parsePrice(p.price),
+    price: Number.isFinite(parsePrice(p.price)) ? parsePrice(p.price) : 0, // "غير محدد" بتتسجل 0
     images,
     created_at: null,
   });

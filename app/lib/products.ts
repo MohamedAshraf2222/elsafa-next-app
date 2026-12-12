@@ -4,7 +4,7 @@ import localProducts from "../../public/data/all-products.json"; // احتياط
 import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
 
-type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null };
+type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null; old_price?: number | null; tags?: string[] | null };
 
 export function mapRow(r: Row): Product {
   return {
@@ -14,6 +14,8 @@ export function mapRow(r: Row): Product {
     price: String(r.price),
     images: r.images ?? [],
     created_at: r.created_at,
+    old_price: r.old_price ?? null,
+    tags: r.tags ?? [],
   };
 }
 

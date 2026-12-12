@@ -6,6 +6,7 @@ const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export const supabaseConfigured = Boolean(url && anon);
+export const serviceConfigured = Boolean(url && service);
 export const adminConfigured = Boolean(url && service && process.env.ADMIN_PASSWORD);
 
 // للقراءة العامة (محمي بـ RLS: قراءة فقط)

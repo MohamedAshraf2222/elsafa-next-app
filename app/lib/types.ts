@@ -5,4 +5,23 @@ export type Product = {
   price: string;
   images: string[];
   created_at?: string | null; // تاريخ الإضافة (المنتجات القديمة ممكن تكون null)
+  old_price?: number | null; // السعر قبل التخفيض
+  tags?: string[]; // الأقسام اللي بيظهر فيها في الرئيسية: sale / bestseller / clearance / new
 };
+
+// عرض العروسة (باقة منتجات بسعر واحد)
+export type Bundle = {
+  id: number;
+  title: string;
+  description: string;
+  price: string;
+  old_price: number | null;
+  images: string[];
+  items: string[]; // ملاحظات/إضافات نصية اختيارية
+  product_items: { id: number; qty: number }[]; // منتجات العرض (من الكتالوج) والكمية
+  active: boolean;
+  created_at: string | null;
+};
+
+// نسخة خفيفة من المنتج لقوائم الاختيار في الأدمن
+export type SlimProduct = { id: number; category: string; description: string; price: string; image: string };

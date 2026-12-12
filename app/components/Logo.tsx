@@ -19,7 +19,7 @@ export default function Logo({ size = 44, className = "" }: { size?: number; cla
       width={size}
       height={size}
       onError={() => setFailed(true)}
-      className={`rounded-full object-contain bg-white shrink-0 ${className}`}
+      className={`rounded-lg object-contain bg-white shrink-0 ${className}`}
       style={{ width: size, height: size }}
     />
   );

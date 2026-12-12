@@ -8,4 +8,5 @@ create table if not exists offers (
 );
 
 alter table offers enable row level security;
+grant all on table offers to service_role; -- السيرفر لازم يكون له صلاحية على الجدول
 -- مفيش policy للقراءة العامة: العروض بيقراها السيرفر بالمفتاح السري للأدمن بس

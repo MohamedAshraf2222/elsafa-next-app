@@ -24,3 +24,4 @@ create table if not exists offers (
   created_at timestamptz default now()
 );
 alter table offers enable row level security;
+grant all on table offers to service_role;

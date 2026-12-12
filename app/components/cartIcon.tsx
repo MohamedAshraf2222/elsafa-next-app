@@ -6,26 +6,14 @@ import { ShoppingCart } from "lucide-react";
 export default function CartIcon() {
   const { totalItems, totalPrice } = useCart();
   return (
-    <Link
-      href="/cart"
-      aria-label="السلة"
-      className="flex items-center gap-2 rounded-full border border-[color:var(--line)] bg-white px-3 py-2 text-gray-700 hover:border-[color:var(--forest)] transition-colors"
-    >
-      <span className="relative">
-        <ShoppingCart size={22} />
-        {totalItems > 0 && (
-          // الـ key بيخلي الأنيميشن يشتغل كل ما العدد يتغير
-          <span
-            key={totalItems}
-            className="pop absolute -top-2 -right-2 bg-[color:var(--brass)] text-white text-[11px] font-bold rounded-full h-5 min-w-5 px-1 flex items-center justify-center"
-          >
-            {totalItems}
-          </span>
-        )}
+    <Link href="/cart" aria-label={`السلة (${totalItems} منتج)`} className="btn-primary flex items-center gap-2 px-3.5 py-2 text-sm">
+      <ShoppingCart size={18} />
+      <span className="hidden sm:inline">السلة</span>
+      {/* key بيخلي حركة الـ pop تشتغل كل ما العدد يتغير */}
+      <span key={totalItems} className={`${totalItems > 0 ? "pop" : ""} inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-xs font-bold text-white tabular-nums`} style={{ background: "var(--brass)" }}>
+        {totalItems}
       </span>
-      {totalPrice > 0 && (
-        <span className="text-sm font-bold price">{totalPrice.toLocaleString()} ج.م</span>
-      )}
+      {totalPrice > 0 && <span className="hidden xl:inline text-xs text-white/80 tabular-nums">{totalPrice.toLocaleString()} ج.م</span>}
     </Link>
   );
 }

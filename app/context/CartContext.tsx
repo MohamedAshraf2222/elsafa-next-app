@@ -30,7 +30,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     preloadSound();
     try {
       const saved = localStorage.getItem("safa_cart");
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setCart(JSON.parse(saved));
     } catch {}
     setIsLoaded(true);

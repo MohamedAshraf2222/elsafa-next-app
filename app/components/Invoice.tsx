@@ -23,7 +23,7 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
     <div ref={ref} dir="rtl" style={{ width: 360, background: "#fff", color: "#1c1f1d", padding: 16, borderRadius: 14, borderTop: `4px solid ${ACCENT}`, fontSize: 12 }}>
       {/* الهيدر */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBottom: 10, borderBottom: "1px solid #e2e5df" }}>
-        <img src={LOGO_SRC} alt="" width={48} height={48} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }} />
+        <img src={LOGO_SRC} alt="" width={48} height={48} style={{ width: 48, height: 48, borderRadius: 8, objectFit: "contain", background: "#fff" }} />
         <div style={{ flex: 1, lineHeight: 1.5 }}>
           <div style={{ fontSize: 17, fontWeight: 800, color: ACCENT }}>{SITE.name} للمفروشات</div>
           <div style={{ color: "#6b7571", fontSize: 11 }}>{SITE.address} · جملة للتجار</div>

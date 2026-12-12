@@ -2,9 +2,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
-import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays } from "lucide-react";
+import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays, Flame } from "lucide-react";
 import Link from "next/link";
 import { parsePrice, waLink, imgSrc, formatDate } from "../../lib/utils";
+import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
 
 export default function ProductClient({ product, suggested }: { product: Product | null; suggested: Product[] }) {
@@ -30,6 +31,9 @@ export default function ProductClient({ product, suggested }: { product: Product
 
   const date = formatDate(product.created_at);
   const title = product.description.split("|")[0];
+  const badge = badgeFor(product);
+  const oldPrice = Number(product.old_price) || 0;
+  const disc = discountPercent(parsePrice(product.price), oldPrice);
 
   const handleAdd = () => {
     addToCart({ id: product.id, description: product.description, price: parsePrice(product.price) || 0, image: product.images[0] || "" });
@@ -65,12 +69,27 @@ export default function ProductClient({ product, suggested }: { product: Product
         </div>
 
         <div className="w-full md:w-1/2 flex flex-col justify-center">
-          <span className="w-fit px-3 py-1 rounded-full text-sm font-semibold mb-4 text-white" style={{ background: "var(--forest)" }}>{product.category}</span>
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <span className="w-fit px-3 py-1 rounded-full text-sm font-semibold text-white" style={{ background: "var(--forest)" }}>{product.category}</span>
+            {badge && (
+              <span className="flex items-center gap-1 rounded-full px-3 py-1 text-sm font-extrabold text-white shadow" style={{ background: badge.color }}>
+                <Flame size={14} /> {badge.label}
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 mb-3 leading-relaxed">{title}</h1>
           {date && <p className="flex items-center gap-2 text-sm text-gray-500 mb-4"><CalendarDays size={16} /> تاريخ الإضافة: {date}</p>}
 
-          <div className="text-3xl font-extrabold price mb-6 flex items-end gap-2">
-            {product.price} <span className="text-lg text-gray-500 font-normal mb-1">جنيه مصري</span>
+          <div className="mb-6">
+            {disc > 0 && (
+              <p className="flex items-center gap-3 mb-1">
+                <span className="text-lg text-gray-400 line-through">{oldPrice.toLocaleString()} ج.م</span>
+                <span className="text-sm font-bold text-white rounded-full px-2.5 py-0.5" style={{ background: "#c2410c" }}>وفّر {(oldPrice - parsePrice(product.price)).toLocaleString()} ج.م ({disc}%)</span>
+              </p>
+            )}
+            <div className="text-3xl font-extrabold price flex items-end gap-2">
+              {product.price} <span className="text-lg text-gray-500 font-normal mb-1">جنيه مصري</span>
+            </div>
           </div>
 
           <div className="flex flex-col gap-3 mb-8 text-gray-600 bg-[color:var(--stone)] p-4 rounded-xl">

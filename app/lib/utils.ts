@@ -36,6 +36,7 @@ export function parsePrice(v: string | number): number {
 }
 
 export const LOGO_SRC = "/photos/logo.png";
+export const HERO_SRC = "/photos/hero.jpg";
 
 // الصور القديمة مساراتها نسبية (photos/x.jpg)، والجديدة روابط كاملة من Supabase
 export const imgSrc = (p: string) => (/^https?:\/\//.test(p) ? p : `/${p}`);
