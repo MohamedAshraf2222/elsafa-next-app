@@ -138,6 +138,7 @@ export default function AdminPanel({ products }: { products: Product[] }) {
         <div className="flex gap-2">
           <button onClick={() => setPriceOpen(true)} className="chip flex items-center gap-1.5"><Percent size={16} /> تعديل الأسعار</button>
           <Link href="/admin/sections" className="chip flex items-center">أقسام الرئيسية</Link>
+          <Link href="/admin/telegram" className="chip flex items-center">منشورات تليجرام</Link>
           <Link href="/admin/bride" className="chip flex items-center">عرض العروسة</Link>
           <Link href="/offers" className="chip flex items-center">العروض</Link>
           <button onClick={openNew} className="btn-accent px-5 py-2.5 flex items-center gap-2"><Plus size={18} /> منتج جديد</button>

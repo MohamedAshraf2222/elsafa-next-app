@@ -25,6 +25,7 @@ async function Gate() {
   try {
     const [bundles, products] = await Promise.all([fetchAllBundles(sb), fetchAllRows(sb)]);
     const catalog: SlimProduct[] = products.map((p) => ({ id: p.id, category: p.category, description: p.description, price: p.price, image: p.images[0] ?? "" }));
+    // eslint-disable-next-line react-hooks/error-boundaries
     return <BundlesPanel bundles={bundles} catalog={catalog} />;
   } catch (e) {
     return <Notice title="لازم تشغّل ملف SQL الأول" text={`شغّل supabase-collections.sql في Supabase (SQL Editor) وبعدها حدّث الصفحة. (${(e as Error).message})`} />;

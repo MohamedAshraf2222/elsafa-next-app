@@ -5,6 +5,7 @@ import { getBundles } from "../lib/bundles";
 import { getProducts } from "../lib/products";
 import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
 import { discountPercent } from "../lib/collections";
+import BundleItems from "../components/BundleItems";
 
 export const metadata = {
   title: "عروض العروسة | مصنع الصفا للمفروشات",
@@ -87,23 +88,9 @@ async function List() {
             {comps.length > 0 && (
               <div className="border-t border-[color:var(--line)] p-4 md:p-6">
                 <h3 className="font-extrabold text-gray-800 mb-3">محتويات العرض</h3>
-                <div className="divide-y divide-[color:var(--line)]">
-                  {comps.map((c) => (
-                    <Link key={c.p.id} href={`/product/${c.p.id}`} className="py-3 flex items-center gap-3 hover:bg-[color:var(--stone)] rounded-xl px-2 -mx-2 transition-colors">
-                      {c.p.images[0] ? <img src={imgSrc(c.p.images[0])} alt="" loading="lazy" decoding="async" className="w-16 h-16 rounded-xl object-cover bg-gray-100" /> : <span className="w-16 h-16 rounded-xl bg-gray-100" />}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-800 line-clamp-2 text-sm">{c.p.description.split("|")[0]}</p>
-                        <p className="text-xs text-gray-500">{c.p.category}</p>
-                      </div>
-                      <div className="text-left shrink-0 text-sm">
-                        <p className="font-bold text-gray-800">× {c.qty}</p>
-                        {c.unit > 0 && <p className="text-xs text-gray-500">{c.unit.toLocaleString()} ج.م للقطعة</p>}
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <BundleItems items={comps.map((c) => ({ id: c.p.id, name: c.p.description.split("|")[0].trim(), category: c.p.category, qty: c.qty, unit: c.unit, images: c.p.images }))} />
                 {sum > 0 && (
-                  <p className="text-sm text-gray-600 mt-3">قيمة المنتجات منفصلة: <b>{sum.toLocaleString()}</b> ج.م</p>
+                  <p className="text-sm text-gray-600 mt-4">قيمة المنتجات منفصلة: <b>{sum.toLocaleString()}</b> ج.م</p>
                 )}
                 {b.items.length > 0 && (
                   <ul className="mt-3 space-y-1">
@@ -114,6 +101,21 @@ async function List() {
                 )}
               </div>
             )}
+
+            {/* زرار الطلب في آخر العرض: بعد ما العميل يخلص فرجة على كل المنتجات */}
+            <div className="border-t border-[color:var(--line)] bg-[color:var(--stone)] p-5 md:p-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="leading-tight">
+                <p className="font-extrabold text-gray-800 text-lg">عجبك العرض؟ اطلبه دلوقتي</p>
+                <p className="text-sm text-gray-600 mt-1">
+                  {comps.length} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString() : b.price} ج.م</b>
+                  {disc > 0 && <> (وفّرت {(compare - price).toLocaleString()} ج.م)</>}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent px-8 py-4 text-lg inline-flex items-center gap-2"><MessageCircle size={22} /> اطلب العرض على واتساب</a>
+                <a href={telLink} className="btn-primary px-6 py-4 inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
+              </div>
+            </div>
           </article>
         );
       })}
@@ -127,7 +129,7 @@ export default function BridePage() {
       <section className="hero-weave rise rounded-3xl px-6 py-12 md:px-12 md:py-14 text-white mb-10">
         <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold mb-4" style={{ background: "var(--brass)" }}><Gift size={16} /> جهاز العروسة</span>
         <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-3">عروض العروسة</h1>
-        <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من منتجات مصنع الصفا بسعر أقل من سعرها منفصلة، وشحن لكل المحافظات. اضغط على أي منتج تشوف تفاصيله.</p>
+        <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من منتجات مصنع الصفا بسعر أقل من سعرها منفصلة، وشحن لكل المحافظات. اضغط على صورة أي منتج تكبّرها وتشوف ألوانه.</p>
       </section>
 
       <Suspense fallback={<div className="animate-pulse h-80 rounded-2xl bg-gray-200" />}>

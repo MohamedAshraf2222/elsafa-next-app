@@ -202,7 +202,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
               className="flex items-center bg-white rounded-xl p-1.5 shadow-sm max-w-xl focus-within:ring-2 focus-within:ring-[color:var(--brass)]">
               <Search size={20} className="text-gray-400 mx-2.5 shrink-0" aria-hidden />
               <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" aria-label="بحث"
-                placeholder="ابحث باسم المنتج أو القسم أو السعر..." className="w-full bg-transparent text-gray-800 outline-none py-2 text-sm placeholder:text-gray-500" />
+                placeholder="ابحث باسم المنتج أو القسم أو السعر..." className="w-full bg-transparent text-gray-800 outline-none focus:outline-none focus-visible:outline-none !outline-none focus-visible:ring-0 py-2 text-sm placeholder:text-gray-500" />
               {query && <button type="button" onClick={() => setQuery("")} aria-label="مسح البحث" className="p-1 text-gray-400 hover:text-gray-700"><X size={18} /></button>}
               <button type="submit" className="btn-primary px-5 py-2 text-sm shrink-0 rounded-lg">بحث</button>
             </form>

@@ -1,0 +1,56 @@
+"use server";
+import { updateTag } from "next/cache";
+import { isAdmin } from "../../lib/admin-auth";
+import { adminClient, BUCKET } from "../../lib/supabase-server";
+import { cleanTitle, tgDownload } from "../../lib/telegram";
+import { parsePrice } from "../../lib/utils";
+
+type Approve = { ids: number[]; dropIds?: number[]; category?: string; description?: string; price?: string };
+
+// الموافقة: بنحمّل الصور من تليجرام ونرفعها لـ Supabase، وننشئ المنتج، ونعلّم البوست إنه اتنشر
+export async function approvePost(input: Approve) {
+  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  const category = String(input.category ?? "").trim();
+  const description = cleanTitle(String(input.description ?? "")); // العنوان بيتنضف من الإيموشن حتى لو اتكتب بإيدك
+  const price = parsePrice(String(input.price ?? ""));
+  if (!category || category.length > 60) return { ok: false as const, error: "القسم مطلوب" };
+  if (!description || description.length > 2000) return { ok: false as const, error: "الاسم مطلوب" };
+  if (!Number.isFinite(price) || price < 0) return { ok: false as const, error: "السعر غير صحيح" };
+
+  const sb = adminClient();
+  const { data: rows, error: e0 } = await sb.from("tg_posts").select("id, file_id, message_id").in("id", input.ids.slice(0, 10)).eq("status", "pending").order("message_id");
+  if (e0) return { ok: false as const, error: e0.message };
+  if (!rows?.length) return { ok: false as const, error: "المنشور ده اتعالج قبل كده" };
+
+  const paths: string[] = [];
+  try {
+    const urls = await Promise.all(
+      rows.map(async (r, i) => {
+        const img = await tgDownload(r.file_id);
+        const path = `products/tg-${Date.now()}-${i}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+        const { error } = await sb.storage.from(BUCKET).upload(path, img.data, { contentType: img.type, cacheControl: "31536000" });
+        if (error) throw new Error(error.message);
+        paths.push(path);
+        return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      })
+    );
+    const { data: prod, error } = await sb.from("products").insert({ category, description, price, images: urls, tags: [] }).select("id").single();
+    if (error || !prod) throw new Error(error?.message ?? "فشل الحفظ");
+    // المنتج اتحفظ في جدول products، فنمسح المنشور (وأي صور استبعدتها) من tg_posts
+    const drop = (input.dropIds ?? []).filter((n) => Number.isInteger(n)).slice(0, 10);
+    const all = [...rows.map((r) => r.id), ...drop];
+    const { error: delErr } = await sb.from("tg_posts").delete().in("id", all);
+    if (delErr) await sb.from("tg_posts").update({ status: "approved", product_id: prod.id }).in("id", all); // احتياط: لو المسح فشل منظهرهوش تاني
+    updateTag("products"); // الموقع يتحدث فوراً
+    return { ok: true as const };
+  } catch (e) {
+    if (paths.length) await sb.storage.from(BUCKET).remove(paths); // نمسح اللي اترفع لو حصل خطأ
+    return { ok: false as const, error: (e as Error).message };
+  }
+}
+
+export async function rejectPost(ids: number[]) {
+  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  const { error } = await adminClient().from("tg_posts").delete().in("id", ids.slice(0, 10)).eq("status", "pending"); // الرفض = مسح نهائي من الجدول
+  return error ? { ok: false as const, error: error.message } : { ok: true as const };
+}
