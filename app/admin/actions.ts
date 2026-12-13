@@ -147,7 +147,7 @@ export async function saveBundle(input: BundleInput) {
   if (!Number.isFinite(price) || price < 0) return { ok: false as const, error: "السعر غير صحيح" };
   const product_items = (input.productItems ?? [])
     .filter((x) => Number.isInteger(x.id) && x.id > 0)
-    .slice(0, 40)
+    .slice(0, 300)
     .map((x) => ({ id: x.id, qty: Math.min(99, Math.max(1, Math.floor(Number(x.qty) || 1))) }));
   const items = (input.notes ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 20);
   if (product_items.length === 0) return { ok: false as const, error: "اختار منتج واحد على الأقل للعرض" };
