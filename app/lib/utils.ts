@@ -35,11 +35,20 @@ export function parsePrice(v: string | number): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
+// صور المنتجات بتتقرأ من Supabase Storage (البكت product-images). الصور القديمة مساراتها نسبية (photos/x.jpg)
+// وبتتحوّل هنا لرابط Supabase، والجديدة روابطها كاملة أصلاً. لو Supabase مش متضبط بنرجع للمسار المحلي.
+const SB_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
+const STORAGE_BASE = SB_URL ? `${SB_URL}/storage/v1/object/public/product-images` : "";
+export const imgSrc = (p: string) => {
+  if (!p) return "";
+  if (/^(https?:)?\/\//.test(p) || p.startsWith("data:") || p.startsWith("blob:")) return p;
+  const clean = p.replace(/^\/+/, "");
+  return STORAGE_BASE ? `${STORAGE_BASE}/${clean.split("/").map(encodeURIComponent).join("/")}` : `/${clean}`;
+};
+
+// اللوجو والهيرو بس فاضلين محليين في public/photos (logo.png و logo.jpg و hero.jpg)، وكل باقي الصور من Supabase
 export const LOGO_SRC = "/photos/logo.png";
 export const HERO_SRC = "/photos/hero.jpg";
-
-// الصور القديمة مساراتها نسبية (photos/x.jpg)، والجديدة روابط كاملة من Supabase
-export const imgSrc = (p: string) => (/^https?:\/\//.test(p) ? p : `/${p}`);
 
 // تاريخ بالعربي بتوقيت القاهرة (ثابت عشان مفيش فرق بين السيرفر والمتصفح)
 export function formatDate(iso?: string | null) {

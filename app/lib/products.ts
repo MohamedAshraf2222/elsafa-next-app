@@ -1,6 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import localProducts from "../../public/data/all-products.json"; // احتياطي لحد ما تضبط Supabase، وتقدر تمسحه بعدها
 import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
 
@@ -41,6 +40,6 @@ export async function getProducts(): Promise<Product[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("products");
-  if (!supabaseConfigured) return (localProducts as unknown as Product[]).map((p) => ({ ...p, created_at: null }));
+  if (!supabaseConfigured) return []; // كل البيانات من Supabase بس، لو المتغيرات مش متضبطة الموقع بيظهر فاضي بدل ما يقع
   return fetchAllRows(publicClient());
 }
