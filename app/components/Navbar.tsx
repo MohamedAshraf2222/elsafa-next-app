@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Phone } from "lucide-react";
+import { Menu, X, Phone, ChevronDown } from "lucide-react";
 import CartIcon from "./cartIcon";
 import Logo from "./Logo";
 import { SITE, telLink } from "../lib/utils";
@@ -13,9 +13,19 @@ const baseLinks = [
   { href: "/contact", label: "تواصل معنا" },
 ];
 
-export default function Navbar({ adminSlot, showBridal }: { adminSlot?: React.ReactNode; showBridal?: boolean }) {
+type Cat = { slug: string; label: string; count: number };
+
+export default function Navbar({ adminSlot, showBridal, categories = [] }: { adminSlot?: React.ReactNode; showBridal?: boolean; categories?: Cat[] }) {
   const [open, setOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+  const catRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  useEffect(() => { setCatOpen(false); setOpen(false); }, [pathname]);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (catRef.current && !catRef.current.contains(e.target as Node)) setCatOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
   // رابط عرض العروسة بيظهر بس لو فيه عروض شغالة
   const links = showBridal ? [baseLinks[0], { href: "/bride", label: "عرض العروسة" }, ...baseLinks.slice(1)] : baseLinks;
   // لو إنت أصلاً في الرئيسية (مثلاً جوه قسم)، بنصفّر الفلاتر ونطلع لفوق
@@ -53,6 +63,21 @@ export default function Navbar({ adminSlot, showBridal }: { adminSlot?: React.Re
               {l.label}
             </Link>
           ))}
+          {categories.length > 0 && (
+            <div ref={catRef} className="relative">
+              <button onClick={() => setCatOpen((o) => !o)} aria-expanded={catOpen}
+                className={`py-1 font-semibold border-b-2 transition-colors inline-flex items-center gap-1 ${pathname.startsWith("/category") ? "border-[color:var(--brass)] text-[color:var(--forest)]" : "border-transparent text-gray-600 hover:text-[color:var(--forest)]"}`}>
+                الأقسام <ChevronDown size={16} className={`transition-transform ${catOpen ? "rotate-180" : ""}`} />
+              </button>
+              <div className={`${catOpen ? "block" : "hidden"} absolute top-full mt-3 right-0 w-64 bg-white border border-[color:var(--line)] rounded-2xl shadow-lg p-2 max-h-[70vh] overflow-auto`}>
+                {categories.map((c) => (
+                  <Link key={c.slug} href={`/category/${c.slug}`} className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 text-sm font-semibold text-gray-700">
+                    <span>{c.label}</span><span className="text-xs text-gray-400 tabular-nums">{c.count}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -79,6 +104,14 @@ export default function Navbar({ adminSlot, showBridal }: { adminSlot?: React.Re
               {l.label}
             </Link>
           ))}
+          {categories.length > 0 && (
+            <div className="py-3 border-b border-[color:var(--line)]">
+              <p className="text-xs font-bold text-gray-400 mb-2">الأقسام</p>
+              <div className="flex flex-wrap gap-2">
+                {categories.map((c) => <Link key={c.slug} href={`/category/${c.slug}`} onClick={() => setOpen(false)} className="px-3 py-1.5 rounded-full border border-[color:var(--line)] text-sm font-semibold text-gray-700">{c.label}</Link>)}
+              </div>
+            </div>
+          )}
           <a href={telLink} className="btn-primary mt-3 py-3 flex items-center justify-center gap-2" dir="ltr">
             <Phone size={18} /> {SITE.phoneLocal}
           </a>

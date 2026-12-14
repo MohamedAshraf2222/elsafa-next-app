@@ -12,6 +12,7 @@ import type { Product, Bundle } from "../lib/types";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
 import QuickPills, { type Pill } from "./QuickPills";
+import SmartImg from "./SmartImg";
 
 type Indexed = Product & { _text: string; _price: number; _old: number };
 type CategoryInfo = { name: string; count: number; cover: string };
@@ -38,7 +39,7 @@ const ProductCard = memo(function ProductCard({
       <article className="h-full flex flex-col bg-white border border-[color:var(--line)] rounded-2xl overflow-hidden transition-shadow duration-150 hover:shadow-md">
         <div className="relative aspect-square bg-gray-100 overflow-hidden">
           {product.images?.[0] ? (
-            <img src={imgSrc(product.images[0])} alt={product.description} loading={index < 4 ? "eager" : "lazy"} decoding="async"
+            <SmartImg src={imgSrc(product.images[0])} alt={product.description} loading={index < 4 ? "eager" : "lazy"} decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>

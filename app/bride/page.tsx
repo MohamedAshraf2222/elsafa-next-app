@@ -6,6 +6,7 @@ import { getProducts } from "../lib/products";
 import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
 import { discountPercent } from "../lib/collections";
 import BundleItems from "../components/BundleItems";
+import SmartImg from "../components/SmartImg";
 
 export const metadata = {
   title: "عروض العروسة | مصنع الصفا للمفروشات",
@@ -54,7 +55,7 @@ async function List() {
                 {covers.length > 0 ? (
                   <div className={`grid gap-2 ${covers.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                     {covers.map((c, j) => (
-                      <img key={j} src={imgSrc(c)} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async"
+                      <SmartImg key={j} src={imgSrc(c)} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async"
                         className={`w-full object-cover rounded-2xl ${covers.length > 1 ? "h-36" : "h-72"}`} />
                     ))}
                   </div>

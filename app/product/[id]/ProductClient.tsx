@@ -7,6 +7,7 @@ import Link from "next/link";
 import { parsePrice, waLink, imgSrc, formatDate } from "../../lib/utils";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
+import SmartImg from "../../components/SmartImg";
 
 export default function ProductClient({ product, suggested }: { product: Product | null; suggested: Product[] }) {
   const router = useRouter();
@@ -51,7 +52,7 @@ export default function ProductClient({ product, suggested }: { product: Product
         <div className="w-full md:w-1/2 flex flex-col gap-4">
           <div className="w-full aspect-square bg-gray-50 rounded-xl overflow-hidden border border-[color:var(--line)]">
             {mainImage ? (
-              <img key={mainImage} src={imgSrc(mainImage)} alt={product.description} decoding="async" className="rise w-full h-full object-contain" />
+              <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} decoding="async" className="w-full h-full object-contain" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
             )}
@@ -61,7 +62,7 @@ export default function ProductClient({ product, suggested }: { product: Product
               {product.images.map((img, index) => (
                 <button key={index} onClick={() => setMainImage(img)}
                   className={`w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                  <img src={imgSrc(img)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                  <SmartImg src={imgSrc(img)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -119,7 +120,7 @@ export default function ProductClient({ product, suggested }: { product: Product
               <Link href={`/product/${p.id}`} key={p.id} className="rise group" style={{ "--i": i } as React.CSSProperties}>
                 <div className="card flex flex-col h-full">
                   <div className="card-img h-48 bg-gray-100 overflow-hidden">
-                    {p.images[0] && <img src={imgSrc(p.images[0])} alt={p.description} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                    {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </div>
                   <div className="p-4 flex flex-col flex-grow">
                     <h3 className="text-gray-800 font-semibold mb-2 line-clamp-2 text-sm">{p.description.split("|")[0]}</h3>

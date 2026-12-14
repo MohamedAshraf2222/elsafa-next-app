@@ -35,8 +35,8 @@ export function parsePrice(v: string | number): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
-// صور المنتجات بتتقرأ من Supabase Storage (البكت product-images). الصور القديمة مساراتها نسبية (photos/x.jpg)
-// وبتتحوّل هنا لرابط Supabase، والجديدة روابطها كاملة أصلاً. لو Supabase مش متضبط بنرجع للمسار المحلي.
+// صور المنتجات كلها بتتقرأ من Supabase Storage (البكت product-images). المسارات القديمة (photos/x.jpg)
+// بتتحوّل هنا لرابط Supabase، والجديدة روابطها كاملة أصلاً. لو متغير Supabase مش متضبط بنرجع للمسار المحلي.
 const SB_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
 const STORAGE_BASE = SB_URL ? `${SB_URL}/storage/v1/object/public/product-images` : "";
 export const imgSrc = (p: string) => {

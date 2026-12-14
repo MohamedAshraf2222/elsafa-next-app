@@ -2,11 +2,14 @@ import Link from "next/link";
 import { Phone, MapPin, MessageCircle } from "lucide-react";
 import { SITE, telLink, waLink, mapsLink } from "../lib/utils";
 import Logo from "./Logo";
+import { getProducts } from "../lib/products";
+import { categoriesOf } from "../lib/categories";
 
-export default function Footer() {
+export default async function Footer() {
+  const cats = categoriesOf(await getProducts());
   return (
     <footer className="hero-weave text-white mt-16 pb-6">
-      <div className="container mx-auto px-4 pt-12 grid gap-10 md:grid-cols-3">
+      <div className="container mx-auto px-4 pt-12 grid gap-10 md:grid-cols-4">
         <div>
           <Logo size={56} className="mb-3" />
           <h3 className="text-2xl font-extrabold mb-2">{SITE.name}</h3>
@@ -22,6 +25,13 @@ export default function Footer() {
             <li><Link href="/about" className="hover:text-white">من نحن</Link></li>
             <li><Link href="/contact" className="hover:text-white">تواصل معنا</Link></li>
             <li><Link href="/cart" className="hover:text-white">السلة</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 className="font-bold mb-3" style={{ color: "var(--brass)" }}>أقسام المصنع</h4>
+          <ul className="space-y-2 text-white/80">
+            {cats.map((c) => <li key={c.slug}><Link href={`/category/${c.slug}`} className="hover:text-white">{c.label}</Link></li>)}
           </ul>
         </div>
 

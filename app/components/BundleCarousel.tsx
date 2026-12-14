@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { imgSrc } from "../lib/utils";
+import SmartImg from "./SmartImg";
 
 export type BundleSlide = {
   id: number;
@@ -66,7 +67,7 @@ export default function BundleCarousel({ slides }: { slides: BundleSlide[] }) {
               {/* الصورة (يمين في العربي) */}
               <div className="md:col-span-5 rounded-xl overflow-hidden bg-white/50">
                 {s.covers[0] ? (
-                  <img src={imgSrc(s.covers[0])} alt={s.title} loading={idx === 0 ? "eager" : "lazy"} decoding="async" className="w-full h-44 md:h-52 object-cover" />
+                  <SmartImg src={imgSrc(s.covers[0])} alt={s.title} loading={idx === 0 ? "eager" : "lazy"} decoding="async" className="w-full h-44 md:h-52 object-cover" />
                 ) : (
                   <div className="w-full h-44 md:h-52" />
                 )}

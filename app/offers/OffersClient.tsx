@@ -5,6 +5,7 @@ import { Plus, Minus, Trash2, ShoppingBag, ArrowRight, Search, X } from "lucide-
 import { parsePrice, waLink, imgSrc, norm } from "../lib/utils";
 import { useToast } from "../components/Toast";
 import { addToOffers, setOfferQuantity, removeFromOffers } from "../admin/actions";
+import SmartImg from "../components/SmartImg";
 
 export type OfferProduct = { id: number; category: string; description: string; price: string; images: string[] };
 export type OfferItem = { quantity: number; product: OfferProduct };
@@ -73,7 +74,7 @@ export default function OffersClient({ initial, catalog }: { initial: OfferItem[
                 {p.images.length === 0 && <div className="bg-gray-100 rounded-lg h-32" />}
                 {p.images.map((img, idx) => (
                   <div key={idx} className={`bg-gray-50 rounded-lg overflow-hidden ${p.images.length > 1 ? "h-32" : "h-48"}`}>
-                    <img src={imgSrc(img)} alt={`${p.description} - ${idx}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <SmartImg src={imgSrc(img)} alt={`${p.description} - ${idx}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </div>
                 ))}
               </div>
@@ -134,7 +135,7 @@ export default function OffersClient({ initial, catalog }: { initial: OfferItem[
                   const added = inOffers.has(p.id);
                   return (
                     <div key={p.id} className="py-3 flex items-center gap-3">
-                      {p.images[0] ? <img src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="w-14 h-14 rounded-lg object-cover bg-gray-100" /> : <span className="w-14 h-14 rounded-lg bg-gray-100" />}
+                      {p.images[0] ? <SmartImg src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="w-14 h-14 rounded-lg object-cover bg-gray-100" /> : <span className="w-14 h-14 rounded-lg bg-gray-100" />}
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sm text-gray-800 truncate">{p.description.split("|")[0]}</p>
                         <p className="text-xs text-gray-500">{p.category} · {p.price} ج.م</p>

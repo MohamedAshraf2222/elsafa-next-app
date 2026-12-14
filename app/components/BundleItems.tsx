@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { imgSrc } from "../lib/utils";
+import SmartImg from "./SmartImg";
 
 // عدد القطع بالعربي: قطعة واحدة / قطعتين / 3 قطع ...
 const qtyLabel = (n: number) => (n === 1 ? "قطعة واحدة" : n === 2 ? "قطعتين" : n <= 10 ? `${n} قطع` : `${n} قطعة`);
@@ -49,7 +50,7 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
             <div key={it.id} className="rounded-2xl border border-[color:var(--line)] bg-white overflow-hidden flex flex-col">
               {/* الصورة: مربع ثابت، والصورة بتملاه بالكامل (من غير ما تكبّر الكارت) */}
               <div className="relative aspect-square bg-gray-100 overflow-hidden">
-                {main && <img src={imgSrc(main)} alt={it.name} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
+                {main && <SmartImg src={imgSrc(main)} alt={it.name} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
                 {main && (
                   <button type="button" onClick={() => setBox({ item: idx, img: sel })} className="absolute inset-0 w-full h-full cursor-zoom-in group" aria-label={`تكبير صورة ${it.name}`}>
                     <span className="absolute bottom-2 left-2 rounded-full bg-white/90 p-2 text-gray-700 shadow group-hover:bg-white"><ZoomIn size={18} /></span>
@@ -66,7 +67,7 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
                   {it.images.slice(0, 8).map((im, k) => (
                     <button key={k} type="button" onClick={() => setPicked((p) => ({ ...p, [it.id]: k }))} aria-label={`اللون ${k + 1}`}
                       className={`shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 ${k === sel ? "border-[color:var(--brass)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                      <img src={imgSrc(im)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                      <SmartImg src={imgSrc(im)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

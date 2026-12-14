@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { imgSrc } from "../lib/utils";
+import { categoryInfo, categorySlug } from "../lib/categories";
 
 type Cat = { name: string; count: number; cover: string };
 
@@ -34,7 +36,7 @@ export default function CategoryRow({
   // dir = -1: باقي الأقسام (شمال) ، dir = 1: رجوع (يمين)
   const slide = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.85, behavior: "smooth" });
 
-  const tile = "group relative h-36 shrink-0 grow-0 snap-start rounded-2xl overflow-hidden text-right basis-[calc((100%-1rem)/2)] sm:basis-[calc((100%-2rem)/3)] lg:basis-[calc((100%-5rem)/6)]";
+  const tile = "group relative block h-36 shrink-0 grow-0 snap-start rounded-2xl overflow-hidden text-right basis-[calc((100%-1rem)/2)] sm:basis-[calc((100%-2rem)/3)] lg:basis-[calc((100%-5rem)/6)]";
   const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white shadow-md border border-[color:var(--line)] flex items-center justify-center text-gray-700 hover:bg-gray-50";
 
   return (
@@ -50,14 +52,14 @@ export default function CategoryRow({
         </button>
 
         {items.map((c) => (
-          <button key={c.name} onClick={() => onPick(c.name)} className={tile} style={{ background: "var(--forest)" }}>
+          <Link key={c.name} href={`/category/${categorySlug(c.name)}`} className={tile} style={{ background: "var(--forest)" }}>
             {c.cover && <img src={imgSrc(c.cover)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
             <span className="absolute inset-0 bg-gradient-to-t from-[#001E17] via-[#001E17]/40 to-transparent" />
             <span className="absolute bottom-3 inset-x-3 text-white">
-              <span className="block font-bold leading-snug line-clamp-1">{c.name}</span>
+              <span className="block font-bold leading-snug line-clamp-1">{categoryInfo(c.name).label}</span>
               <span className="block text-[13px] text-white/75 tabular-nums">{c.count} منتج</span>
             </span>
-          </button>
+          </Link>
         ))}
       </div>
 

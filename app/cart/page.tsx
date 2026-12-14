@@ -3,6 +3,7 @@ import { useCart } from "../context/CartContext";
 import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { imgSrc } from "../lib/utils";
+import SmartImg from "../components/SmartImg";
 
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart, totalPrice } = useCart();
@@ -32,7 +33,7 @@ export default function CartPage() {
               className="rise p-4 flex flex-col sm:flex-row items-center gap-4"
               style={{ "--i": Math.min(i, 8) } as React.CSSProperties}
             >
-              <img
+              <SmartImg
                 src={imgSrc(item.image)}
                 alt={item.description}
                 loading="lazy"
