@@ -1,5 +1,6 @@
-@import "tailwindcss";
-/* ===== استبدل الجزء اللي ضفته قبل كده في آخر app/globals.css بالكود دا (سيب سطور @tailwind) ===== */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;/* ===== استبدل الجزء اللي ضفته قبل كده في آخر app/globals.css بالكود دا (سيب سطور @tailwind) ===== */
 :root {
   --ink: #16231f;
   --forest: #14352e;
