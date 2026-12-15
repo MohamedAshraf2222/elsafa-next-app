@@ -61,21 +61,21 @@ export default function CategoryGrid({ items }: { items: GridItem[] }) {
       <p className="text-sm text-gray-500 mb-4">{results.length} منتج</p>
 
       {results.length === 0 ? (
-        <div className="card p-10 text-center">
+        <div className="shop-card p-10 text-center">
           <p className="text-gray-600 mb-4">مفيش منتجات مطابقة.</p>
-          <button onClick={() => setF(INITIAL)} className="btn-primary px-5 py-2.5">مسح الفلاتر</button>
+          <button onClick={() => setF(INITIAL)} className="btn-primary btn-md">مسح الفلاتر</button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
           {results.slice(0, f.n).map((p, i) => (
             <Link key={p.id} href={`/product/${p.id}`} className="group block h-full">
-              <article className="h-full flex flex-col bg-white border border-[color:var(--line)] rounded-2xl overflow-hidden transition-shadow duration-150 hover:shadow-md">
-                <div className="aspect-square bg-gray-100 overflow-hidden">
-                  {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} loading={i < 4 ? "eager" : "lazy"} decoding="async" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
+              <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
+                <div className="relative aspect-square bg-gray-100 overflow-hidden">
+                  {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 4} sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                 </div>
                 <div className="p-4 flex flex-col gap-1.5 flex-1">
                   <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base">{p.title}</h2>
-                  <span className="text-xl font-extrabold price mt-auto">{p.price} <span className="text-sm text-gray-500 font-normal">ج.م</span></span>
+                  <span className="price-card mt-auto">{p.price} <span className="cur">ج.م</span></span>
                 </div>
               </article>
             </Link>
@@ -85,7 +85,7 @@ export default function CategoryGrid({ items }: { items: GridItem[] }) {
 
       {f.n < results.length && (
         <div className="text-center mt-8">
-          <button onClick={() => setF((p) => ({ ...p, n: p.n + PAGE_SIZE }))} className="btn-primary px-8 py-3">عرض المزيد ({results.length - f.n})</button>
+          <button onClick={() => setF((p) => ({ ...p, n: p.n + PAGE_SIZE }))} className="btn-primary btn-md px-8">عرض المزيد ({results.length - f.n})</button>
         </div>
       )}
     </div>

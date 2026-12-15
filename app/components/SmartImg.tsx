@@ -1,8 +1,13 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from "react";
 
 // صورة بتظهر مكانها لمعة رمادية هادية لحد ما تتحمّل، وبعدين تظهر بنعومة.
 // لو الصورة فشلت بتحاول مرة تانية، ولو فشلت برضه بتظهر أيقونة رمادية بدل المربع الأبيض/الصورة المكسورة.
+//
+// لو اتبعتلها sizes، بترسم بـ next/image: بيتصغّر على المقاس اللي محتاجه فعلاً (WebP/AVIF)
+// وبيتكاش على حدود Vercel. في الحالة دي الأب لازم يكون position: relative وعنده ارتفاع.
+// من غير sizes، بترسم <img> عادي زي الأول بالظبط.
 const FALLBACK =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
@@ -11,7 +16,12 @@ const FALLBACK =
 
 type State = "ld" | "ok" | "done" | "err";
 
-export default function SmartImg({ src, alt = "", className = "", ...rest }: ImgHTMLAttributes<HTMLImageElement>) {
+type Props = ImgHTMLAttributes<HTMLImageElement> & {
+  sizes?: string;
+  priority?: boolean;
+};
+
+export default function SmartImg({ src, alt = "", className = "", sizes, priority, ...rest }: Props) {
   const ref = useRef<HTMLImageElement>(null);
   const [st, setSt] = useState<State>("ld");
   const [tries, setTries] = useState(0);
@@ -31,5 +41,22 @@ export default function SmartImg({ src, alt = "", className = "", ...rest }: Img
 
   if (st === "err") return <img {...rest} src={FALLBACK} alt={alt} className={className} />;
   const cls = `${className} ${st === "ld" ? "img-ld" : st === "ok" ? "img-in" : ""}`.trim();
+
+  // next/image: بياخد المقاس من الأب (fill)، والـ className فيه object-cover/contain زي ما هو
+  if (sizes && typeof url === "string" && url) {
+    return (
+      <Image
+        src={url}
+        alt={alt}
+        fill
+        sizes={sizes}
+        priority={priority}
+        className={cls}
+        onLoad={() => setSt((s) => (s === "ld" ? "ok" : s))}
+        onError={onError}
+      />
+    );
+  }
+
   return <img {...rest} ref={ref} src={url} alt={alt} className={cls} onLoad={() => setSt((s) => (s === "ld" ? "ok" : s))} onError={onError} />;
 }

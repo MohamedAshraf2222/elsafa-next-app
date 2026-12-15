@@ -1,9 +1,10 @@
 import { Suspense } from "react";
-import { isAdmin } from "../lib/admin-auth";
+import { can, getSession } from "../lib/admin-auth";
 import { adminClient, adminConfigured } from "../lib/supabase-server";
 import { fetchAllRows } from "../lib/products";
 import AdminLogin from "./AdminLogin";
 import AdminPanel from "./AdminPanel";
+import NoAccess from "./NoAccess";
 
 export const metadata = { title: "لوحة التحكم", robots: { index: false, follow: false } };
 
@@ -16,9 +17,11 @@ async function Gate() {
       </div>
     );
   }
-  if (!(await isAdmin())) return <AdminLogin />;
+  const session = await getSession();
+  if (!session) return <AdminLogin />;
+  if (!can(session, "products")) return <NoAccess />;
   const products = await fetchAllRows(adminClient()); // بيانات طازجة دايماً، مش من الكاش
-  return <AdminPanel products={products} />;
+  return <AdminPanel products={products} role={session.role} />;
 }
 
 export default function AdminPage() {

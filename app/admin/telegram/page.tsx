@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { isAdmin } from "../../lib/admin-auth";
+import { can, getSession } from "../../lib/admin-auth";
 import { adminClient, adminConfigured } from "../../lib/supabase-server";
 import { fetchAllRows } from "../../lib/products";
 import { norm } from "../../lib/utils";
 import { parseCaption, telegramConfigured } from "../../lib/telegram";
 import AdminLogin from "../AdminLogin";
+import NoAccess from "../NoAccess";
 import TelegramPanel, { type PendingPost } from "./TelegramPanel";
 
 export const metadata = { title: "منشورات تليجرام - لوحة التحكم", robots: { index: false, follow: false } };
@@ -23,8 +24,10 @@ type Row = { id: number; chat_id: number; message_id: number; media_group_id: st
 
 async function Gate() {
   if (!adminConfigured) return <Notice title="لوحة التحكم مش متفعّلة" text="ضيف متغيرات Supabase و ADMIN_PASSWORD في Vercel وبعدها اعمل Redeploy." />;
-  if (!(await isAdmin())) return <AdminLogin />;
-  if (!telegramConfigured()) return <Notice title="تليجرام مش متفعّل" text="ضيف TELEGRAM_BOT_TOKEN و TELEGRAM_WEBHOOK_SECRET في Vercel، اعمل Redeploy، وبعدين افتح /api/telegram/setup مرة واحدة." />;
+  const session = await getSession();
+  if (!session) return <AdminLogin />;
+  if (!can(session, "owner")) return <NoAccess />;
+  if (!telegramConfigured()) return <Notice title="تليجرام مش متفعّل" text="ضيف TELEGRAM_BOT_TOKEN و TELEGRAM_WEBHOOK_SECRET و TELEGRAM_ALLOWED_CHATS (رقم القناة) في Vercel، اعمل Redeploy، وبعدين افتح /api/telegram/setup مرة واحدة." />;
 
   const sb = adminClient();
   const { data, error } = await sb.from("tg_posts").select("id, chat_id, message_id, media_group_id, caption, channel_title, posted_at").eq("status", "pending").order("posted_at", { ascending: false }).limit(300);

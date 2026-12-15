@@ -1,7 +1,14 @@
 import { parsePrice } from "./utils";
 
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN ?? "";
-export const telegramConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_WEBHOOK_SECRET);
+
+// القنوات المسموحة (أرقام مفصولة بفاصلة). لازم تكون متظبطة: من غيرها الويب هوك بيرفض أي منشور،
+// عشان محدش يضيف البوت لقناته ويبعت منتجات للمراجعة.
+export const allowedChats = () =>
+  (process.env.TELEGRAM_ALLOWED_CHATS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+
+export const telegramConfigured = () =>
+  Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_WEBHOOK_SECRET && allowedChats().length);
 
 export async function tgCall<T = unknown>(method: string, body?: Record<string, unknown>): Promise<{ ok: boolean; result?: T; description?: string }> {
   const res = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, {

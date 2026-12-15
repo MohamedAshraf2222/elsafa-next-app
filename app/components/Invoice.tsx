@@ -1,5 +1,5 @@
 import { LOGO_SRC, SITE, imgSrc } from "../lib/utils";
-import { SHIPPING_NOTE } from "../lib/order";
+import { SHIPPING_PENDING_NOTE } from "../lib/shop-config";
 
 // ألوان الفاتورة: غيّرهم هنا لو عايزها حمرا زي القديمة (ACCENT = "#c40000")
 const ACCENT = "#14352e";
@@ -12,8 +12,11 @@ export type InvoiceData = {
   dateLabel: string;
   customer: { name: string; phone: string; gov: string; address: string };
   items: InvoiceItem[];
+  subtotal?: number;
+  shipping?: number | null; // null = بيتحسب بعد التأكيد
+  paymentLabel?: string;
+  paymentNote?: string;
   total: number;
-  payment: string;
 };
 
 const money = (n: number) => `${n.toLocaleString("en-US")} جنيه`;
@@ -63,15 +66,24 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
         </div>
       ))}
 
-      <div style={{ padding: "10px 10px 0", lineHeight: 1.9 }}>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><span>إجمالي المنتجات</span><b>{money(data.total)}</b></div>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><span>الشحن</span><b>{SHIPPING_NOTE}</b></div>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><span>طريقة الدفع</span><b>{data.payment}</b></div>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, padding: "10px 10px", background: SOFT, borderRadius: 8 }}>
-        <b style={{ fontSize: 15, color: ACCENT }}>الإجمالي قبل الشحن: {money(data.total)}</b>
-        <span style={{ color: "#6b7571", fontSize: 11 }}>الأصناف: {data.items.length} · القطع: {pieces}</span>
+      <div style={{ marginTop: 10, padding: "8px 10px", background: SOFT, borderRadius: 8, lineHeight: 1.9 }}>
+        {data.subtotal !== undefined && (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span>إجمالي المنتجات</span><b>{money(data.subtotal)}</b></div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>الشحن</span>
+              <b>{data.shipping == null ? SHIPPING_PENDING_NOTE : data.shipping === 0 ? "مجاني" : money(data.shipping)}</b>
+            </div>
+          </>
+        )}
+        {data.paymentLabel && (
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>طريقة الدفع</span><b style={{ textAlign: "left" }}>{data.paymentLabel}</b></div>
+        )}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, paddingTop: 6, borderTop: "1px dashed #c9cec8" }}>
+          <b style={{ fontSize: 15, color: ACCENT }}>{data.shipping == null && data.subtotal !== undefined ? "الإجمالي (غير شامل الشحن)" : "الإجمالي"}: {money(data.total)}</b>
+          <span style={{ color: "#6b7571", fontSize: 11 }}>الأصناف: {data.items.length} · القطع: {pieces}</span>
+        </div>
+        {data.paymentNote && <div style={{ color: "#6b7571", fontSize: 11, marginTop: 2 }}>{data.paymentNote}</div>}
       </div>
 
       <div style={{ textAlign: "center", marginTop: 12, paddingTop: 10, borderTop: "1px solid #e2e5df", lineHeight: 1.7 }}>

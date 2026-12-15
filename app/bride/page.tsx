@@ -17,10 +17,10 @@ async function List() {
 
   if (bundles.length === 0) {
     return (
-      <div className="card text-center py-16 px-6">
+      <div className="shop-card text-center py-16 px-6">
         <h2 className="text-xl font-bold text-gray-700 mb-2">مفيش عروض متاحة حالياً</h2>
         <p className="text-gray-500 mb-6">كلمنا ونجهّزلك عرض على حسب طلبك.</p>
-        <a href={waLink("أريد الاستفسار عن عرض العروسة")} target="_blank" rel="noopener noreferrer" className="btn-accent px-6 py-3 inline-flex items-center gap-2">
+        <a href={waLink("أريد الاستفسار عن عرض العروسة")} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2">
           <MessageCircle size={20} /> كلمنا على واتساب
         </a>
       </div>
@@ -46,7 +46,7 @@ async function List() {
           (price > 0 ? `\nسعر العرض: ${price.toLocaleString()} ج.م` : "");
 
         return (
-          <article key={b.id} className="rise card" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
+          <article key={b.id} className="rise shop-card" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
             {/* الهيدر: صور المنتجات + العنوان */}
             <div className="grid md:grid-cols-5">
               <div className="md:col-span-2 p-4">
@@ -62,7 +62,7 @@ async function List() {
 
               <div className="md:col-span-3 p-6 flex flex-col">
                 {disc > 0 && (
-                  <span className="w-fit rounded-full px-3 py-1 text-sm font-extrabold text-white mb-3" style={{ background: "#c2410c" }}>
+                  <span className="shop-badge w-fit text-white mb-3" style={{ background: "#c2410c" }}>
                     وفّر {(compare - price).toLocaleString()} ج.م ({disc}%)
                   </span>
                 )}
@@ -72,12 +72,12 @@ async function List() {
 
                 <div className="mt-auto pt-4 border-t border-[color:var(--line)] flex flex-wrap items-end justify-between gap-4">
                   <div className="leading-tight">
-                    {compare > price && price > 0 && <span className="block text-gray-400 line-through">{compare.toLocaleString()} ج.م</span>}
-                    <span className="text-3xl font-extrabold price">{price > 0 ? price.toLocaleString() : b.price} <span className="text-base text-gray-500 font-normal">ج.م</span></span>
+                    {compare > price && price > 0 && <span className="price-old block">{compare.toLocaleString()} ج.م</span>}
+                    <span className="price-main">{price > 0 ? price.toLocaleString() : b.price} <span className="cur">ج.م</span></span>
                   </div>
                   <div className="flex flex-wrap gap-3">
-                    <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent px-5 py-3 inline-flex items-center gap-2"><MessageCircle size={20} /> اطلب العرض</a>
-                    <a href={telLink} className="btn-primary px-5 py-3 inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
+                    <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={20} /> اطلب العرض</a>
+                    <a href={telLink} className="btn-primary btn-md inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
                   </div>
                 </div>
               </div>
@@ -111,8 +111,8 @@ async function List() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent px-8 py-4 text-lg inline-flex items-center gap-2"><MessageCircle size={22} /> اطلب العرض على واتساب</a>
-                <a href={telLink} className="btn-primary px-6 py-4 inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
+                <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-lg inline-flex items-center gap-2"><MessageCircle size={22} /> اطلب العرض على واتساب</a>
+                <a href={telLink} className="btn-primary btn-lg inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
               </div>
             </div>
           </article>

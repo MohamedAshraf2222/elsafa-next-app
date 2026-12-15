@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { isAdmin } from "../../lib/admin-auth";
+import { can, getSession } from "../../lib/admin-auth";
 import { adminClient, adminConfigured } from "../../lib/supabase-server";
 import { fetchAllBundles } from "../../lib/bundles";
 import { fetchAllRows } from "../../lib/products";
 import type { SlimProduct } from "../../lib/types";
 import AdminLogin from "../AdminLogin";
+import NoAccess from "../NoAccess";
 import BundlesPanel from "./BundlesPanel";
 
 export const metadata = { title: "عروض العروسة - لوحة التحكم", robots: { index: false, follow: false } };
@@ -20,7 +21,9 @@ function Notice({ title, text }: { title: string; text: string }) {
 
 async function Gate() {
   if (!adminConfigured) return <Notice title="لوحة التحكم مش متفعّلة" text="ضيف متغيرات Supabase و ADMIN_PASSWORD في Vercel وبعدها اعمل Redeploy." />;
-  if (!(await isAdmin())) return <AdminLogin />;
+  const session = await getSession();
+  if (!session) return <AdminLogin />;
+  if (!can(session, "owner")) return <NoAccess />;
   const sb = adminClient();
   try {
     const [bundles, products] = await Promise.all([fetchAllBundles(sb), fetchAllRows(sb)]);

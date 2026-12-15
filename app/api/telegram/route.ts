@@ -1,7 +1,7 @@
 // Webhook تليجرام: كل بوست جديد في القنوات (والبوت أدمن فيها) بييجي هنا ويتسجل "في انتظار الموافقة".
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient, serviceConfigured } from "../../lib/supabase-server";
-import { tgCall } from "../../lib/telegram";
+import { allowedChats, tgCall } from "../../lib/telegram";
 
 // export const runtime = "nodejs";
 // export const dynamic = "force-dynamic";
@@ -24,11 +24,18 @@ export async function POST(req: NextRequest) {
   if (!secret || req.headers.get("x-telegram-bot-api-secret-token") !== secret) return new NextResponse("Forbidden", { status: 403 });
   if (!serviceConfigured) return NextResponse.json({ ok: true });
 
+  // من غير قائمة قنوات مسموحة بنرفض كل حاجة: محدش يضيف البوت لقناته ويبعت منتجات للمراجعة.
+  // (الرقم بيظهر في /admin/telegram لو المنشورات مش واصلة، أو في جدول tg_posts عمود chat_id)
+  const allowed = allowedChats();
+  if (!allowed.length) {
+    console.error("TELEGRAM_ALLOWED_CHATS مش متظبط: الويب هوك بيرفض كل المنشورات. ضيف رقم القناة في Vercel.");
+    return NextResponse.json({ ok: true });
+  }
+
   try {
     const update = await req.json();
     const sb = adminClient();
-    const allowed = (process.env.TELEGRAM_ALLOWED_CHATS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    const okChat = (p: Post) => allowed.length === 0 || allowed.includes(String(p.chat.id));
+    const okChat = (p: Post) => allowed.includes(String(p.chat.id));
 
     const post: Post | undefined = update.channel_post;
     if (post && okChat(post)) {

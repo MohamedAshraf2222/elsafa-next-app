@@ -78,3 +78,114 @@ body { background: var(--stone); color: var(--ink); }
 @keyframes imgShimmer { to { background-position: -200% 0; } }
 @keyframes imgFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .img-ld, .img-in { animation: none; } }
+
+
+/* ============================================================
+   لوحة التحكم: نظام تصميم موحّد (بيخص الأدمن بس، مش بيلمس المتجر)
+   القاعدة: كارت واحد، حدود واحد، سُمك خط واحد، ولون أكشن واحد.
+   ============================================================ */
+.adm-card { background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 1px 2px rgba(20,53,46,.06); }
+.adm-card-clip { overflow:hidden; }
+
+/* الأزرار: أخضر = أكشن أساسي، نحاسي = أكشن إضافة/تمييز، أبيض = ثانوي، أحمر = خطر */
+.adm-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; height:40px; padding:0 1rem;
+  border-radius:10px; border:1px solid transparent; font-size:13.5px; font-weight:700; white-space:nowrap;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease; }
+.adm-btn:disabled { opacity:.5; cursor:not-allowed; }
+.adm-btn-sm { height:34px; padding:0 .8rem; font-size:12.5px; }
+.adm-btn-lg { height:46px; padding:0 1.3rem; font-size:15px; }
+.adm-btn-primary { background:var(--forest); color:#fff; }
+.adm-btn-primary:hover:not(:disabled) { background:var(--forest-2); }
+.adm-btn-accent { background:var(--brass); color:#fff; }
+.adm-btn-accent:hover:not(:disabled) { filter:brightness(1.07); }
+.adm-btn-ghost { background:#fff; border-color:var(--line); color:#3d4a45; }
+.adm-btn-ghost:hover:not(:disabled) { border-color:var(--forest); color:var(--forest); }
+.adm-btn-danger { background:#fff; border-color:#f0d3d3; color:#b91c1c; }
+.adm-btn-danger:hover:not(:disabled) { background:#fef2f2; }
+
+.adm-icon-btn { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px;
+  border-radius:10px; color:#6b7571; transition: background .18s ease, color .18s ease; }
+.adm-icon-btn:hover { background:var(--stone); color:var(--forest); }
+.adm-icon-btn-danger:hover { background:#fef2f2; color:#b91c1c; }
+
+/* الحقول: نفس الارتفاع والحدود في كل الصفحات والنوافذ */
+.adm-field { width:100%; height:40px; background:#fff; border:1px solid var(--line); border-radius:10px;
+  padding:0 .85rem; font-size:13.5px; color:var(--ink); outline:none;
+  transition: border-color .18s ease, box-shadow .18s ease; }
+.adm-field:focus { border-color:var(--forest); box-shadow:0 0 0 3px rgba(20,53,46,.08); }
+.adm-field-sm { height:34px; padding:0 .6rem; font-size:12.5px; }
+textarea.adm-field { height:auto; padding:.6rem .85rem; line-height:1.65; }
+.adm-field-icon { padding-right:2.4rem; }
+.adm-field-num { width:7.5rem; }
+.adm-field-role { width:11rem; }
+.adm-num { text-align:left; font-variant-numeric:tabular-nums; }
+
+/* الصفوف: نفس الشبكة في المنتجات والعروض والأقسام والطلبات */
+.adm-row { display:flex; align-items:center; gap:.85rem; padding:.85rem 1.15rem; }
+.adm-thumb { width:44px; height:44px; flex-shrink:0; border-radius:10px; object-fit:cover; background:var(--stone); }
+
+.adm-chip { display:inline-flex; align-items:center; gap:.35rem; height:34px; padding:0 .9rem;
+  border-radius:999px; border:1px solid var(--line); background:#fff; color:#3d4a45;
+  font-size:12.5px; font-weight:700; white-space:nowrap; transition: border-color .18s ease, color .18s ease, background .18s ease; }
+.adm-chip:hover { border-color:var(--forest); }
+.adm-chip-on { background:var(--forest); border-color:var(--forest); color:#fff; }
+
+.adm-badge { display:inline-flex; align-items:center; gap:.25rem; border-radius:999px; padding:.2rem .55rem; font-size:11.5px; font-weight:800; }
+.adm-note { border-radius:10px; background:var(--stone); padding:.6rem 1rem; font-size:12px; color:#6b7571; }
+
+
+/* ============================================================
+   المتجر: عناصر مشتركة للصفحات العامة (كروت، أزرار بمقاسات، أسعار)
+   بتضاف بس، ومش بتلمس أي كلاس قديم.
+   ============================================================ */
+/* كارت ثابت للصفحات: نفس حدود المتجر لكن من غير رفعة عند المرور (الرفعة لكروت المنتجات بس) */
+.shop-card { background:#fff; border:1px solid var(--line); border-radius:16px; }
+.shop-tile { border-radius:12px; overflow:hidden; }
+
+/* مقاسات الأزرار: ٣ مقاسات بس، واللون من btn-primary / btn-accent زي ما هو */
+.btn-sm { padding:.5rem 1rem; font-size:.8125rem; border-radius:10px; }
+.btn-md { padding:.65rem 1.25rem; font-size:.875rem; border-radius:12px; }
+.btn-lg { padding:.9rem 1.5rem; font-size:1rem; border-radius:12px; }
+
+/* السعر: رقم كبير بلون المتجر والعملة صغيرة رمادية */
+.price-main { font-size:1.75rem; font-weight:800; color:var(--forest); line-height:1.2; font-variant-numeric:tabular-nums; }
+.price-main .cur { font-size:.9375rem; font-weight:600; color:#6b7571; margin-inline-start:.35rem; }
+.price-card { font-size:1.125rem; font-weight:800; color:var(--forest); font-variant-numeric:tabular-nums; }
+.price-card .cur { font-size:.75rem; font-weight:600; color:#8a938f; margin-inline-start:.2rem; }
+.price-old { font-size:.9375rem; color:#9ca3af; text-decoration:line-through; font-variant-numeric:tabular-nums; }
+
+/* شارة صغيرة على الكروت وصفحة المنتج */
+.shop-badge { display:inline-flex; align-items:center; gap:.3rem; border-radius:999px; padding:.3rem .7rem; font-size:.75rem; font-weight:700; line-height:1; }
+
+/* ============================================================
+   أزرار الاختيار (radio) والـ checkbox: لون المتجر الأخضر
+   المتصفح/نظام التشغيل بيلوّنها لوحده (عند ناس بيطلع أصفر/برتقالي)،
+   فبنرسمها هنا عشان تبقى أخضر وفي النص في كل المتصفحات.
+   ============================================================ */
+input[type="radio"], input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none;
+  width: 1.15rem; height: 1.15rem; flex: 0 0 auto; margin: 0;
+  display: inline-grid; place-content: center;
+  border: 1.5px solid #c3c9c4; background: #fff; border-radius: 999px;
+  accent-color: var(--forest); cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+  vertical-align: middle;
+}
+input[type="radio"]:hover, input[type="checkbox"]:hover { border-color: var(--forest); }
+input[type="radio"]::before {
+  content: ""; width: .55rem; height: .55rem; border-radius: 999px;
+  background: var(--forest); transform: scale(0); transition: transform .12s ease-in;
+}
+input[type="radio"]:checked { border-color: var(--forest); border-width: 1.5px; }
+input[type="radio"]:checked::before { transform: scale(1); }
+input[type="radio"]:focus-visible, input[type="checkbox"]:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+input[type="checkbox"] { border-radius: 5px; }
+input[type="checkbox"]::before {
+  content: ""; width: .3rem; height: .6rem; margin-top: -.15rem;
+  border: solid #fff; border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0); transition: transform .12s ease-in;
+}
+input[type="checkbox"]:checked { background: var(--forest); border-color: var(--forest); }
+input[type="checkbox"]:checked::before { transform: rotate(45deg) scale(1); }
+input[type="radio"]:disabled, input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }

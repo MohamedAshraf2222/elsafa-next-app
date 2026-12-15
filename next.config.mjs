@@ -1,7 +1,43 @@
 /** @type {import('next').NextConfig} */
+
+// هوست Supabase اللي next/image مسموح له يصغّر منه الصور.
+// بناخده من المتغير، وبنضيف المشروع الحالي كاحتياط لو المتغير مش متاح وقت قراءة الإعدادات.
+const SUPABASE_HOSTS = Array.from(
+  new Set(
+    [
+      (() => {
+        try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname; } catch { return ""; }
+      })(),
+      "cbupsiwbtahvqsjmvcfu.supabase.co",
+    ].filter(Boolean)
+  )
+);
+
+// هيدرز أمان على كل الردود. مفيش script-src هنا عن قصد:
+// مع cacheComponents والتحميل الثابت، أي CSP للسيناريو بيحتاج nonce وده بيحوّل الصفحات لديناميكية.
+// اللي تحت بيقفل النقر فوق الصفحة (clickjacking) واختطاف الفورمز من غير ما يأثر على التحميل.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+];
+
 const nextConfig = {
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: { agentFeedback: true },
+  images: {
+    unoptimized:true,
+    // صور المنتجات بتتصغّر وتتحوّل WebP/AVIF على حدود Vercel بدل ما تتبعت بالحجم الأصلي
+    remotePatterns: SUPABASE_HOSTS.map((hostname) => ({ protocol: "https", hostname, pathname: "/storage/v1/**" })),
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2678400, // 31 يوم
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
 };
 export default nextConfig;

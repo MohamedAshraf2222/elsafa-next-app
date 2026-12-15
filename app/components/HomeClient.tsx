@@ -6,7 +6,7 @@ import {
   LayoutGrid, SearchX, AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { norm, parsePrice, SITE, waLink, imgSrc, formatDate, HERO_SRC } from "../lib/utils";
+import { norm, parsePrice, SITE, waLink, imgSrc, formatDate, HERO_SRC, titleOf } from "../lib/utils";
 import { COLLECTIONS, badgeFor, discountPercent, inCollection } from "../lib/collections";
 import type { Product, Bundle } from "../lib/types";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
@@ -33,19 +33,20 @@ const ProductCard = memo(function ProductCard({
   const date = formatDate(product.created_at);
   const badge = badgeFor(product);
   const disc = discountPercent(product._price, product._old);
-  const title = product.description.split("|")[0];
+  const title = titleOf(product.description);
   return (
     <Link href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
-      <article className="h-full flex flex-col bg-white border border-[color:var(--line)] rounded-2xl overflow-hidden transition-shadow duration-150 hover:shadow-md">
+      <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
         <div className="relative aspect-square bg-gray-100 overflow-hidden">
           {product.images?.[0] ? (
-            <SmartImg src={imgSrc(product.images[0])} alt={product.description} loading={index < 4 ? "eager" : "lazy"} decoding="async"
+            <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
+              sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
           )}
           {badge && (
-            <span className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-white shadow-lg ring-2 ring-white/70" style={{ background: badge.color }}>
+            <span className="shop-badge absolute top-3 right-3 z-10 text-white shadow-lg ring-2 ring-white/70" style={{ background: badge.color }}>
               <Flame size={13} /> {badge.label}
             </span>
           )}
@@ -59,10 +60,10 @@ const ProductCard = memo(function ProductCard({
 
         <footer className="px-4 pb-4 pt-3 border-t border-[color:var(--line)] flex items-center justify-between gap-2">
           <div className="leading-tight">
-            {disc > 0 && <span className="block text-[13px] text-gray-400 line-through">{product._old.toLocaleString()} ج.م</span>}
-            <span className="text-xl font-extrabold price">{product.price} <span className="text-sm text-gray-500 font-normal">ج.م</span></span>
+            {disc > 0 && <span className="price-old block">{product._old.toLocaleString()} ج.م</span>}
+            <span className="price-card">{product.price} <span className="cur">ج.م</span></span>
           </div>
-          <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} px-3.5 py-2 flex items-center gap-1.5 text-sm`}>
+          <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm flex items-center gap-1.5`}>
             {added ? <Check size={18} /> : <ShoppingBag size={18} />}
             {added ? "تمت الإضافة" : "أضف"}
           </button>
@@ -117,7 +118,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
     return {
       id: b.id, title: b.title, description: b.description, price, compare, disc: discountPercent(price, compare),
       covers: comps.map((c) => c.p.images?.[0]).filter((x): x is string => Boolean(x)).slice(0, 3),
-      names: comps.map((c) => c.p.description.split("|")[0].trim()).slice(0, 3),
+      names: comps.map((c) => titleOf(c.p.description)).slice(0, 3),
       pieces: comps.reduce((t, c) => t + c.qty, 0),
     };
   }), [bundles, productById]);
@@ -176,7 +177,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   const pickCollection = (k: string) => { setCategory(null); setCollection(k); goToCatalog(); };
   const clearAll = () => { setQuery(""); setMinPrice(""); setMaxPrice(""); setSort("default"); setCategory(null); setCollection(null); };
 
-  const fieldCls = "bg-[color:var(--stone)] border border-[color:var(--line)] rounded-md px-3 py-1.5 text-sm outline-none focus:border-[color:var(--forest)] transition-colors tabular-nums";
+  const fieldCls = "bg-[color:var(--stone)] border border-[color:var(--line)] rounded-[10px] px-3 py-1.5 text-sm outline-none focus:border-[color:var(--forest)] transition-colors tabular-nums";
   const pills = isLanding ? categoryList.slice(0, 5) : categoryList;
   const quickPills: Pill[] = [
     { key: "__all", label: `كل المنتجات (${allProducts.length})`, active: category === null && collection === null, onClick: () => pickCategory(null) },
@@ -222,9 +223,15 @@ export default function HomeClient({ products, bundles }: { products: Product[];
           {heroSrc && (
             <div className="hidden lg:block lg:col-span-5">
               <div className="relative rounded-2xl overflow-hidden border border-white/20 shadow-md">
+                {/* ملف عادي من public/hero.webp: من غير next/image، من غير تحسين، ومن غير أي تغيير في الصيغة.
+                    width/height ثابتين عشان الصفحة متتحركش وهو بيتحمّل، وأولوية عالية لأنه أول حاجة بتظهر. */}
                 <img
                   src={heroSrc}
                   alt="تشكيلة مفروشات مصنع الصفا"
+                  width={1200}
+                  height={800}
+                  loading="eager"
+                  fetchPriority="high"
                   decoding="async"
                   onError={() => setHeroSrc(heroSrc === HERO_SRC && heroImage ? imgSrc(heroImage) : "")}
                   className="w-full h-80 object-cover"
@@ -328,7 +335,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
         )}
 
         {results.length === 0 ? (
-          <div className="bg-white border border-[color:var(--line)] rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+          <div className="shop-card p-10 text-center flex flex-col items-center gap-3">
             <span className="w-12 h-12 rounded-full flex items-center justify-center text-gray-500" style={{ background: "var(--stone)" }}><SearchX size={24} /></span>
             <h3 className="text-lg font-bold text-gray-900">لا توجد منتجات مطابقة لبحثك</h3>
             <p className="text-sm text-gray-500 max-w-md">جرّب تعديل نطاق السعر أو اختيار قسم آخر لعرض جميع المنتجات المتوفرة.</p>

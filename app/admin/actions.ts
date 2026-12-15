@@ -1,28 +1,74 @@
 "use server";
 import { cookies } from "next/headers";
 import { updateTag } from "next/cache";
-import { ADMIN_COOKIE, SESSION_SECONDS, adminToken, checkPassword, isAdmin } from "../lib/admin-auth";
+import { ADMIN_COOKIE, checkPassword, hashPassword, makeSessionValue, normId, requirePerm, sessionConfigured, verifyPassword, type Perm, type Session } from "../lib/admin-auth";
+import { blocked, clearHits, hit } from "../lib/rate-limit";
 import { allowAttempt, clearAttempts, clientIp } from "../lib/login-limit";
-import { adminClient, BUCKET } from "../lib/supabase-server";
+import { adminClient, BUCKET, serviceConfigured } from "../lib/supabase-server";
 import { parsePrice } from "../lib/utils";
 import { COLLECTIONS } from "../lib/collections";
 
-export async function login(password: string) {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const DUMMY_HASH = "scrypt$00000000000000000000000000000000$" + "0".repeat(128);
+
+// الدخول: سيب خانة البريد/الرقم فاضية لو أنت المالك (باسورد الموقع الرئيسي)، أو اكتب بريد/رقم المشرف وباسورده.
+// كل الجلسات بقت مربوطة بصف في admin_users، ومفيش أي حساب بيعدّي من غير صف مفعّل.
+export async function login(identifier: string, password: string) {
+  if (!sessionConfigured()) return { ok: false as const, error: "ADMIN_SESSION_SECRET مش متظبط في Vercel (32 حرف على الأقل)." };
+
   const ip = await clientIp();
-  if (!(await allowAttempt(ip))) return { ok: false as const, error: "محاولات كتير، جرّب بعد ربع ساعة" };
-  if (!checkPassword(password)) {
-    await new Promise((r) => setTimeout(r, 800)); // تبطيء المحاولات الغلط
-    return { ok: false as const, error: "الباسورد غلط" };
+  const id = normId(identifier ?? "");
+  const idKey = `login|${id || "owner"}`;
+  // طبقتين: حد دايم لكل IP في قاعدة البيانات، وحد لكل حساب في نفس السيرفر (بيغطي المحاولات من IPs مختلفة)
+  if (blocked(idKey, 5)) return { ok: false as const, error: "محاولات غلط كتير. جرّب تاني بعد 15 دقيقة." };
+  if (!(await allowAttempt(ip))) return { ok: false as const, error: "محاولات كتير من الشبكة دي. جرّب تاني بعد 15 دقيقة." };
+
+  let sess: Omit<Session, "exp"> | null = null;
+  const sb = serviceConfigured ? adminClient() : null;
+
+  if (!id) {
+    // باسورد المالك اللي في متغيرات البيئة: بيدخل على حساب المالك المفعّل في قاعدة البيانات،
+    // ولو جدول المشرفين فاضي خالص بيعمل حساب المالك أول مرة (عشان مايتقفلش بره لوحة التحكم).
+    if (sb && checkPassword(password ?? "")) {
+      const { count, error } = await sb.from("admin_users").select("id", { count: "exact", head: true });
+      if (error) return { ok: false as const, error: "جدول المشرفين مش جاهز. شغّل supabase-orders.sql في Supabase الأول." };
+      if (!count) {
+        const { data: created } = await sb
+          .from("admin_users")
+          .insert({ identifier: "owner", name: "المالك", role: "owner", password_hash: hashPassword(password) })
+          .select("id, name")
+          .single();
+        if (created) sess = { uid: String(created.id), role: "owner", name: String(created.name) };
+      }
+      if (!sess) {
+        const { data: owner } = await sb.from("admin_users").select("id, name").eq("role", "owner").eq("active", true).limit(1).maybeSingle();
+        if (owner) sess = { uid: String(owner.id), role: "owner", name: String(owner.name) };
+      }
+    }
+  } else if (sb) {
+    const { data } = await sb.from("admin_users").select("id, name, role, active, password_hash").eq("identifier", id).maybeSingle();
+    const ok = verifyPassword(password ?? "", data?.password_hash ?? DUMMY_HASH);
+    if (data && data.active && ok) {
+      sess = { uid: data.id as string, role: data.role as "owner" | "editor", name: data.name as string };
+      await sb.from("admin_users").update({ last_login_at: new Date().toISOString() }).eq("id", data.id);
+    }
   }
+
+  if (!sess) {
+    hit(idKey, 15 * 60_000);
+    await sleep(800);
+    return { ok: false as const, error: "البيانات غلط" };
+  }
+  clearHits(idKey);
   await clearAttempts(ip);
-  (await cookies()).set(ADMIN_COOKIE, adminToken(), {
+  (await cookies()).set(ADMIN_COOKIE, makeSessionValue(sess), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
-    maxAge: SESSION_SECONDS,
+    maxAge: 60 * 60 * 24 * 7,
   });
-  return { ok: true as const };
+  return { ok: true as const, role: sess.role };
 }
 
 export async function logout() {
@@ -31,7 +77,7 @@ export async function logout() {
 
 // تصريحات مؤقتة عشان المتصفح يرفع الصور مباشرة لـ Supabase (من غير ما تعدّي على سيرفر Vercel)
 export async function createUploadUrls(count: number) {
-  if (!(await isAdmin())) throw new Error("unauthorized");
+  if (!(await requirePerm("products"))) throw new Error("unauthorized");
   const sb = adminClient();
   const out: { path: string; token: string; publicUrl: string }[] = [];
   for (let i = 0; i < Math.min(count, 10); i++) {
@@ -43,10 +89,10 @@ export async function createUploadUrls(count: number) {
   return out;
 }
 
-type Input = { id?: number; category: string; description: string; price: string; images: string[]; addToOffers?: boolean; oldPrice?: string; tags?: string[] };
+type Input = { id?: number; category: string; description: string; price: string; images: string[]; oldPrice?: string; tags?: string[] };
 
 export async function saveProduct(input: Input) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("products"))) return { ok: false as const, error: "غير مصرح" };
   const category = input.category.trim();
   const description = input.description.trim();
   const price = parsePrice(input.price);
@@ -70,16 +116,13 @@ export async function saveProduct(input: Input) {
   } else {
     const { data, error } = await sb.from("products").insert(row).select("id").single();
     if (error || !data) return { ok: false as const, error: (error?.message ?? "فشل الحفظ") + hint };
-    if (input.addToOffers) {
-      await sb.from("offers").upsert({ product_id: data.id }, { onConflict: "product_id", ignoreDuplicates: true });
-    }
   }
   updateTag("products"); // الموقع يتحدث فوراً
   return { ok: true as const };
 }
 
 export async function deleteProduct(id: number) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("products"))) return { ok: false as const, error: "غير مصرح" };
   const sb = adminClient();
   const { data } = await sb.from("products").select("images").eq("id", id).single();
   // نمسح الصور المرفوعة على Supabase بس (الصور اللي في public مش بنلمسها)
@@ -94,31 +137,9 @@ export async function deleteProduct(id: number) {
   return { ok: true as const };
 }
 
-// ---------- صفحة العروض (للأدمن بس، متخزنة في جدول offers) ----------
-export async function addToOffers(productId: number) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
-  const { error } = await adminClient()
-    .from("offers")
-    .upsert({ product_id: productId }, { onConflict: "product_id", ignoreDuplicates: true });
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
-}
-
-export async function setOfferQuantity(productId: number, quantity: number) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
-  const q = Math.min(9999, Math.max(1, Math.floor(quantity)));
-  const { error } = await adminClient().from("offers").update({ quantity: q }).eq("product_id", productId);
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
-}
-
-export async function removeFromOffers(productId: number) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
-  const { error } = await adminClient().from("offers").delete().eq("product_id", productId);
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
-}
-
 // ---------- تعديل كل الأسعار بنسبة (بدالة SQL في Supabase، مع نسخة احتياطية للتراجع) ----------
 export async function adjustPrices(pct: number, roundTo: number) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   if (!Number.isFinite(pct) || pct <= -90 || pct > 500) return { ok: false as const, error: "النسبة غير صحيحة" };
   const round_to = [1, 5, 10].includes(roundTo) ? roundTo : 1;
   const { data, error } = await adminClient().rpc("adjust_prices", { pct, round_to }).abortSignal(AbortSignal.timeout(30000));
@@ -128,7 +149,7 @@ export async function adjustPrices(pct: number, roundTo: number) {
 }
 
 export async function undoPriceChange() {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   const { data, error } = await adminClient().rpc("undo_last_price_change").abortSignal(AbortSignal.timeout(30000));
   if (error) return { ok: false as const, error: error.message };
   updateTag("products");
@@ -142,7 +163,7 @@ type BundleInput = {
 };
 
 export async function saveBundle(input: BundleInput) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   const title = input.title.trim();
   const description = input.description.trim();
   const price = parsePrice(input.price);
@@ -165,7 +186,7 @@ export async function saveBundle(input: BundleInput) {
 }
 
 export async function deleteBundle(id: number) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   const { error } = await adminClient().from("bundles").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   updateTag("bundles");
@@ -174,7 +195,7 @@ export async function deleteBundle(id: number) {
 
 // ---------- أقسام الرئيسية: إضافة/إزالة منتج من قسم ----------
 export async function setSection(productId: number, key: string, on: boolean) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   const valid: string[] = COLLECTIONS.map((c) => c.key);
   if (!valid.includes(key)) return { ok: false as const, error: "قسم غير معروف" };
   const sb = adminClient();
@@ -191,7 +212,7 @@ export async function setSection(productId: number, key: string, on: boolean) {
 }
 
 export async function setOldPrice(productId: number, value: string) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   const raw = value.trim();
   const n = raw ? parsePrice(raw) : null;
   if (n !== null && (!Number.isFinite(n) || n <= 0)) return { ok: false as const, error: "السعر غير صحيح" };

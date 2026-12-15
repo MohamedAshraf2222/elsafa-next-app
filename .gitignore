@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 image-backup/
+# إعدادات تليجرام (فيها توكن البوت) - متتضافش للريبو
+env-telegram.txt
+
+# لوج صور قديم
+optimize-log.txt

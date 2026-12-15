@@ -5,12 +5,15 @@ import HomeClient from "./components/HomeClient";
 
 export const metadata = {
   alternates: { canonical: "/" },
-  openGraph: { type: "website" as const, locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", url: "/", title: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", description: "مفروشات بسعر المصنع وشحن لكل المحافظات.", images: [{ url: "/photos/hero.jpg" }] },
+  openGraph: { type: "website" as const, locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", url: "/", title: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", description: "مفروشات بسعر المصنع وشحن لكل المحافظات.", images: [{ url: "/og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "مصنع الصفا للمفروشات — مفروشات بسعر المصنع في المحلة الكبرى" }] },
 };
 
 async function Catalog() {
   const [products, bundles] = await Promise.all([getProducts(), getBundles()]);
-  return <HomeClient products={products} bundles={bundles} />;
+  // الرئيسية بتستخدم أول صورة بس من كل منتج، فمش محتاجين نبعت كل صور المنتج (وكمان اللي معاهم في السلة)
+  // للمتصفح: 837 منتج × 4 صور = حوالي نص ميجا في الـ HTML ببلاش.
+  const slim = products.map((p) => (p.images.length > 1 ? { ...p, images: p.images.slice(0, 1) } : p));
+  return <HomeClient products={slim} bundles={bundles} />;
 }
 
 // هيكل التحميل بنفس شكل الصفحة (هيرو + شريط + شبكة كروت)

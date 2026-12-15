@@ -14,7 +14,7 @@ export default function CartPage() {
       <div className="rise text-center py-20">
         <h2 className="text-2xl font-bold text-gray-700 mb-4">سلة المشتريات فارغة</h2>
         <p className="text-gray-500 mb-8">لم تقم بإضافة أي منتجات حتى الآن.</p>
-        <Link href="/" className="btn-primary px-6 py-3 inline-flex items-center gap-2">
+        <Link href="/" className="btn-primary btn-md inline-flex items-center gap-2">
           <ArrowRight size={20} />
           تصفح المنتجات
         </Link>
@@ -26,7 +26,7 @@ export default function CartPage() {
     <div className="max-w-4xl mx-auto">
       <h1 className="text-2xl font-extrabold text-gray-800 mb-6">سلة المشتريات</h1>
 
-      <div className="card">
+      <div className="shop-card">
         <div className="divide-y divide-[color:var(--line)]">
           {cart.map((item, i) => (
             <div
@@ -44,7 +44,7 @@ export default function CartPage() {
 
               <div className="flex-grow text-center sm:text-right">
                 <h3 className="font-semibold text-gray-800 line-clamp-1">{item.description.split("|")[0]}</h3>
-                <p className="font-bold mt-1 price">{item.price} ج.م</p>
+                <p className="price-card mt-1">{item.price} <span className="cur">ج.م</span></p>
               </div>
 
               <div className="flex items-center gap-3 bg-[color:var(--stone)] rounded-lg p-1 border border-[color:var(--line)]">
@@ -70,7 +70,7 @@ export default function CartPage() {
         </div>
       </div>
 
-      <div className="card mt-6 p-6">
+      <div className="shop-card mt-6 p-6">
         <div className="flex justify-between items-center mb-4">
           <span className="text-gray-600">المجموع الفرعي:</span>
           <span className="font-semibold">{totalPrice.toLocaleString()} ج.م</span>
@@ -81,9 +81,9 @@ export default function CartPage() {
         </div>
         <div className="flex justify-between items-center mb-6 pt-4 border-t border-[color:var(--line)]">
           <span className="text-xl font-bold text-gray-800">الإجمالي (قبل الشحن):</span>
-          <span key={totalPrice} className="pop text-2xl font-extrabold price">{totalPrice.toLocaleString()} ج.م</span>
+          <span key={totalPrice} className="pop price-main">{totalPrice.toLocaleString()} <span className="cur">ج.م</span></span>
         </div>
-        <Link href="/checkout" className="btn-accent w-full py-3 text-lg block text-center">إتمام الطلب</Link>
+        <Link href="/checkout" className="btn-accent btn-lg w-full block text-center">إتمام الطلب</Link>
       </div>
     </div>
   );

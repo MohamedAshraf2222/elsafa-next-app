@@ -26,6 +26,11 @@ export function norm(s: string) {
     .trim();
 }
 
+// عنوان المنتج = الجزء اللي قبل علامة | في الوصف. مستخدم في الكروت والبحث والفواتير وفي الـ SEO.
+export function titleOf(d: string) {
+  return (d ?? "").split("|")[0].trim();
+}
+
 // تحويل السعر لرقم سواء كان "1,250" أو "١٢٥٠" أو "1250 ج.م"
 // (Number("1,250") بيدّي NaN وده كان سبب الترتيب الغلط)
 export function parsePrice(v: string | number): number {
@@ -46,9 +51,10 @@ export const imgSrc = (p: string) => {
   return STORAGE_BASE ? `${STORAGE_BASE}/${clean.split("/").map(encodeURIComponent).join("/")}` : `/${clean}`;
 };
 
-// اللوجو والهيرو بس فاضلين محليين في public/photos (logo.png و logo.jpg و hero.jpg)، وكل باقي الصور من Supabase
+// اللوجو محلي في public/photos/logo.png، وصورة الهيرو ملف بيحطه صاحب المتجر بنفسه في public/hero.webp.
+// الهيرو بيتحمّل كملف عادي زي ما هو (من غير next/image ومن غير أي ضغط أو تحويل صيغة).
 export const LOGO_SRC = "/photos/logo.png";
-export const HERO_SRC = "/photos/hero.jpg";
+export const HERO_SRC = "/photos/hero.webp";
 
 // تاريخ بالعربي بتوقيت القاهرة (ثابت عشان مفيش فرق بين السيرفر والمتصفح)
 export function formatDate(iso?: string | null) {

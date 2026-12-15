@@ -1,8 +1,9 @@
 import { Suspense } from "react";
-import { isAdmin } from "../../lib/admin-auth";
+import { can, getSession } from "../../lib/admin-auth";
 import { adminClient, adminConfigured } from "../../lib/supabase-server";
 import { fetchAllRows } from "../../lib/products";
 import AdminLogin from "../AdminLogin";
+import NoAccess from "../NoAccess";
 import SectionsPanel from "./SectionsPanel";
 
 export const metadata = { title: "أقسام الرئيسية - لوحة التحكم", robots: { index: false, follow: false } };
@@ -18,7 +19,9 @@ function Notice({ title, text }: { title: string; text: string }) {
 
 async function Gate() {
   if (!adminConfigured) return <Notice title="لوحة التحكم مش متفعّلة" text="ضيف متغيرات Supabase و ADMIN_PASSWORD في Vercel وبعدها اعمل Redeploy." />;
-  if (!(await isAdmin())) return <AdminLogin />;
+  const session = await getSession();
+  if (!session) return <AdminLogin />;
+  if (!can(session, "owner")) return <NoAccess />;
   const sb = adminClient();
   const probe = await sb.from("products").select("tags, old_price").limit(1);
   if (probe.error) {

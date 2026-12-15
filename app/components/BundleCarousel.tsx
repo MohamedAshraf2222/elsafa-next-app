@@ -65,9 +65,9 @@ export default function BundleCarousel({ slides }: { slides: BundleSlide[] }) {
               className={`col-start-1 row-start-1 grid grid-cols-1 md:grid-cols-12 gap-6 items-center p-6 ${n > 1 ? "pb-10" : ""} transition-opacity duration-500 ${active ? "opacity-100" : "opacity-0 pointer-events-none"}`}
             >
               {/* الصورة (يمين في العربي) */}
-              <div className="md:col-span-5 rounded-xl overflow-hidden bg-white/50">
+              <div className="relative md:col-span-5 h-44 md:h-52 rounded-xl overflow-hidden bg-white/50">
                 {s.covers[0] ? (
-                  <SmartImg src={imgSrc(s.covers[0])} alt={s.title} loading={idx === 0 ? "eager" : "lazy"} decoding="async" className="w-full h-44 md:h-52 object-cover" />
+                  <SmartImg src={imgSrc(s.covers[0])} alt={s.title} priority={idx === 0} sizes="(min-width: 768px) 38vw, 90vw" className="object-cover" />
                 ) : (
                   <div className="w-full h-44 md:h-52" />
                 )}

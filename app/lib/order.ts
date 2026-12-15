@@ -1,3 +1,33 @@
 // إعدادات الطلب: عدّلها من هنا بس
+import type { PaymentKey } from "./shop-config";
+
 export const SHIPPING_NOTE = "يُحسب بعد التأكيد";
-export const PAYMENT_METHODS = ["كاش عند الاستلام", "إنستاباي", "فودافون كاش"];
+
+// صنف داخل الطلب. ده بالظبط الشكل اللي بيتخزن في orders.items
+export type OrderItem = { id: number; name: string; qty: number; price: number };
+
+// الطلب زي ما اتسجل في قاعدة البيانات (الأرقام والأسعار كلها من السيرفر، مش من المتصفح)
+export type PlacedOrder = {
+  id: number;
+  number: string;
+  createdAt: string;
+  customer: { name: string; phone: string; gov: string; address: string };
+  items: OrderItem[];
+  subtotal: number;
+  shipping: number | null; // null = لسه بيتحسب بعد التأكيد
+  total: number;
+  payment: PaymentKey;
+};
+
+// اللي المتصفح بيبعته للسيرفر: الكميات بس، والأسعار السيرفر بيقراها بنفسه
+export type CreateOrderInput = {
+  customer: { name: string; phone: string; gov: string; address: string };
+  notes: string;
+  payment: string;
+  items: { id: number; qty: number }[];
+  expectedSubtotal: number; // إجمالي المنتجات اللي العميل شايفه، عشان نرفض لو الأسعار اتغيرت
+};
+
+export type CreateOrderResult =
+  | { ok: true; order: PlacedOrder }
+  | { ok: false; error: string; code?: "total_changed" | "unavailable" };

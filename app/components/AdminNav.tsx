@@ -1,7 +1,8 @@
-import { isAdmin } from "../lib/admin-auth";
+import { getSession } from "../lib/admin-auth";
 import AdminNavButtons from "./AdminNavButtons";
 
-// بيظهر بس لو الأدمن مسجل دخول (بيتحقق من الكوكي على السيرفر)
+// بيظهر بس لو في مستخدم مسجّل دخول (بيتحقق من الكوكي على السيرفر)
 export default async function AdminNav() {
-  return (await isAdmin()) ? <AdminNavButtons /> : null;
+  const s = await getSession();
+  return s ? <AdminNavButtons role={s.role} /> : null;
 }

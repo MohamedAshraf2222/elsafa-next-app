@@ -1,15 +1,16 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Plus, Minus, Pencil, Trash2, X, Search, Loader2, ArrowRight } from "lucide-react";
+import { Gift, Loader2, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import type { Bundle, SlimProduct } from "../../lib/types";
 import { imgSrc, norm, parsePrice } from "../../lib/utils";
 import { useToast } from "../../components/Toast";
 import { saveBundle, deleteBundle } from "../actions";
+import { Badge, Empty, Modal, PageHeader } from "../ui";
 
 type Draft = { id?: number; title: string; description: string; price: string; notes: string; products: { id: number; qty: number }[]; active: boolean };
 const empty: Draft = { title: "", description: "", price: "", notes: "", products: [], active: true };
+const label = "text-[12.5px] font-semibold text-gray-600";
 
 export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; catalog: SlimProduct[] }) {
   const router = useRouter();
@@ -67,144 +68,165 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
-        <div className="flex items-center gap-3">
-          <Link href="/admin" aria-label="رجوع" className="text-gray-500 hover:text-[color:var(--forest)]"><ArrowRight size={24} /></Link>
-          <div>
-            <h1 className="text-2xl font-extrabold text-gray-800">عروض العروسة</h1>
-            <p className="text-sm text-gray-500">{bundles.length} عرض · بتتكوّن من منتجاتك، وبتظهر في صفحة العروض والرئيسية</p>
-          </div>
-        </div>
-        <button onClick={() => setDraft({ ...empty })} className="btn-accent px-5 py-2.5 flex items-center gap-2"><Plus size={18} /> عرض جديد</button>
-      </div>
+    <div className="mx-auto max-w-6xl">
+      <PageHeader
+        title="عروض العروسة"
+        sub={`${bundles.length} عرض · بتتكوّن من منتجاتك، وبتظهر في صفحة العروض والرئيسية`}
+        actions={<button onClick={() => setDraft({ ...empty })} className="adm-btn adm-btn-primary"><Plus size={17} /> عرض جديد</button>}
+      />
 
-      <div className="card divide-y divide-[color:var(--line)]">
-        {bundles.map((b) => {
-          const covers = b.product_items.map((it) => byId.get(it.id)?.image).filter(Boolean).slice(0, 3) as string[];
-          return (
-            <div key={b.id} className="p-3 flex items-center gap-3">
-              <div className="flex -space-x-3 rtl:space-x-reverse">
-                {covers.map((c, i) => <img key={i} src={imgSrc(c)} alt="" loading="lazy" decoding="async" className="w-12 h-12 rounded-lg object-cover bg-gray-100 border-2 border-white" />)}
-                {covers.length === 0 && <span className="w-12 h-12 rounded-lg bg-gray-100" />}
+      <div className="adm-card adm-card-clip">
+        <div className="divide-y divide-[color:var(--line)]">
+          {bundles.map((b) => {
+            const covers = b.product_items.map((it) => byId.get(it.id)?.image).filter(Boolean).slice(0, 3) as string[];
+            return (
+              <div key={b.id} className="adm-row">
+                <div className="flex -space-x-3 rtl:space-x-reverse">
+                  {covers.map((c, i) => <img key={i} src={imgSrc(c)} alt="" loading="lazy" decoding="async" className="adm-thumb !w-12 !h-12 border-2 border-white" />)}
+                  {covers.length === 0 && <span className="adm-thumb !w-12 !h-12 flex items-center justify-center text-gray-300"><Gift size={16} /></span>}
+                </div>
+
+                <div className="min-w-40 flex-1">
+                  <p className="truncate text-[13.5px] font-semibold text-gray-800">{b.title}</p>
+                  <p className="mt-0.5 flex items-center gap-2 text-xs text-gray-500">
+                    {b.product_items.length} منتج
+                    <Badge tone={b.active ? "positive" : "danger"}>{b.active ? "ظاهر" : "مخفي"}</Badge>
+                  </p>
+                </div>
+
+                <span className="shrink-0 whitespace-nowrap text-[13.5px] font-bold" style={{ color: "var(--forest)" }}>
+                  {b.price} <span className="text-[11.5px] font-semibold text-gray-400">ج.م</span>
+                </span>
+
+                <button onClick={() => openEdit(b)} aria-label="تعديل" title="تعديل" className="adm-icon-btn"><Pencil size={18} /></button>
+                <button onClick={() => remove(b)} aria-label="حذف" title="حذف" className="adm-icon-btn adm-icon-btn-danger"><Trash2 size={18} /></button>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-800 truncate">{b.title}</p>
-                <p className="text-xs text-gray-500">{b.product_items.length} منتج · <span className={b.active ? "text-green-700" : "text-red-600"}>{b.active ? "ظاهر" : "مخفي"}</span></p>
-              </div>
-              <span className="font-bold price shrink-0">{b.price} ج.م</span>
-              <button onClick={() => openEdit(b)} aria-label="تعديل" className="p-2 text-gray-500 hover:text-[color:var(--forest)]"><Pencil size={18} /></button>
-              <button onClick={() => remove(b)} aria-label="حذف" className="p-2 text-red-500 hover:text-red-700"><Trash2 size={18} /></button>
-            </div>
-          );
-        })}
-        {bundles.length === 0 && <p className="p-8 text-center text-gray-500">مفيش عروض لسه. اضغط «عرض جديد» واختار منتجاتك.</p>}
+            );
+          })}
+
+          {bundles.length === 0 && (
+            <Empty bare icon={Gift} text="مفيش عروض لسه." action={<button onClick={() => setDraft({ ...empty })} className="adm-btn adm-btn-ghost adm-btn-sm mt-1"><Plus size={16} /> عرض جديد</button>} />
+          )}
+        </div>
       </div>
 
       {draft && (
-        <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="min-h-full flex items-start justify-center p-4">
-            <form onSubmit={save} className="rise bg-white rounded-3xl p-6 w-full max-w-lg my-4 space-y-4 relative">
-              <button type="button" onClick={() => setDraft(null)} aria-label="إغلاق" className="absolute top-4 left-4 p-2 text-gray-500"><X size={22} /></button>
-              <h2 className="text-xl font-extrabold text-gray-800">{draft.id ? "تعديل عرض" : "عرض جديد"}</h2>
+        <Modal
+          title={draft.id ? "تعديل عرض" : "عرض جديد"}
+          onClose={() => setDraft(null)}
+          footer={
+            <button type="submit" form="bundleForm" disabled={busy} className="adm-btn adm-btn-primary adm-btn-lg w-full disabled:opacity-60">
+              {busy ? <><Loader2 size={18} className="animate-spin" /> جاري الحفظ...</> : "حفظ"}
+            </button>
+          }
+        >
+          <form id="bundleForm" onSubmit={save} className="space-y-4">
+            <div>
+              <label className={label} htmlFor="bTitle">اسم العرض</label>
+              <input id="bTitle" className="adm-field mt-1" required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: جهاز عروسة 12 قطعة" />
+            </div>
 
-              <div>
-                <label className="text-sm font-semibold text-gray-600">اسم العرض</label>
-                <input className="field mt-1" required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: جهاز عروسة 12 قطعة" />
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label className={label}>منتجات العرض ({draft.products.length})</label>
+                <button type="button" onClick={() => { setPicker(true); setQ(""); }} className="adm-btn adm-btn-ghost adm-btn-sm"><Plus size={15} /> اختيار منتجات</button>
               </div>
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-semibold text-gray-600">منتجات العرض ({draft.products.length})</label>
-                  <button type="button" onClick={() => { setPicker(true); setQ(""); }} className="btn-primary px-3 py-1.5 text-sm flex items-center gap-1"><Plus size={16} /> اختيار منتجات</button>
-                </div>
-                <div className="mt-2 divide-y divide-[color:var(--line)] border border-[color:var(--line)] rounded-xl">
-                  {draft.products.map((it) => {
-                    const p = byId.get(it.id);
-                    if (!p) return null;
-                    return (
-                      <div key={it.id} className="p-2 flex items-center gap-2">
-                        {p.image ? <img src={imgSrc(p.image)} alt="" className="w-12 h-12 rounded-lg object-cover bg-gray-100" /> : <span className="w-12 h-12 rounded-lg bg-gray-100" />}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-gray-800 truncate">{p.description.split("|")[0]}</p>
-                          <p className="text-xs text-gray-500">{p.price} ج.م للقطعة</p>
-                        </div>
-                        <div className="flex items-center gap-2 bg-[color:var(--stone)] rounded-lg p-1">
-                          <button type="button" onClick={() => setQty(it.id, 1)} className="p-1" aria-label="زيادة"><Plus size={16} /></button>
-                          <span className="w-6 text-center font-bold text-sm">{it.qty}</span>
-                          <button type="button" onClick={() => setQty(it.id, -1)} disabled={it.qty <= 1} className="p-1 disabled:opacity-40" aria-label="تقليل"><Minus size={16} /></button>
-                        </div>
-                        <button type="button" onClick={() => removeProduct(it.id)} aria-label="إزالة" className="p-1.5 text-red-500"><X size={18} /></button>
-                      </div>
-                    );
-                  })}
-                  {draft.products.length === 0 && <p className="p-4 text-center text-sm text-gray-500">لسه ما اخترتش منتجات.</p>}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-600">سعر العرض (جنيه)</label>
-                <div className="mt-1 flex gap-2">
-                  <input className="field" required inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
-                  {total > 0 && <button type="button" onClick={() => setDraft({ ...draft, price: String(total) })} className="chip shrink-0">استخدم الإجمالي</button>}
-                </div>
-                {total > 0 && (
-                  <p className="text-xs text-gray-600 mt-1">
-                    إجمالي المنتجات لو اتباعت منفصلة: <b>{total.toLocaleString()}</b> ج.م
-                    {Number.isFinite(priceNum) && priceNum > 0 && priceNum < total && <> · الزبون بيوفّر <b className="text-green-700">{(total - priceNum).toLocaleString()}</b> ج.م</>}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-600">وصف قصير (اختياري)</label>
-                <textarea className="field mt-1 min-h-20" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-gray-600">إضافات أخرى (اختياري، بند في كل سطر)</label>
-                <textarea className="field mt-1 min-h-20" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="مثال: هدية مجانية" />
-              </div>
-
-              <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
-                <input type="checkbox" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} className="w-4 h-4" />
-                ظاهر للزوار
-              </label>
-
-              <button disabled={busy} className="btn-primary w-full py-3.5 text-lg flex items-center justify-center gap-2 disabled:opacity-60">
-                {busy ? <><Loader2 size={20} className="animate-spin" /> جاري الحفظ...</> : "حفظ"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {draft && picker && (
-        <div className="fixed inset-0 z-[80] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="min-h-full flex items-start justify-center p-4">
-            <div className="rise bg-white rounded-3xl p-5 w-full max-w-lg my-4 relative">
-              <button onClick={() => setPicker(false)} aria-label="إغلاق" className="absolute top-4 left-4 p-2 text-gray-500"><X size={22} /></button>
-              <h2 className="text-xl font-extrabold text-gray-800 mb-4">اختيار منتجات للعرض</h2>
-              <div className="relative mb-4">
-                <Search size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                <input autoFocus className="field pr-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو القسم أو السعر" />
-              </div>
-              <div className="divide-y divide-[color:var(--line)] max-h-[60vh] overflow-y-auto">
-                {matches.map((p) => {
-                  const added = draft.products.some((x) => x.id === p.id);
+              <div className="mt-2 divide-y divide-[color:var(--line)] rounded-[10px] border border-[color:var(--line)]">
+                {draft.products.map((it) => {
+                  const p = byId.get(it.id);
+                  if (!p) return null;
                   return (
-                    <div key={p.id} className="py-3 flex items-center gap-3">
-                      {p.image ? <img src={imgSrc(p.image)} alt="" loading="lazy" decoding="async" className="w-14 h-14 rounded-lg object-cover bg-gray-100" /> : <span className="w-14 h-14 rounded-lg bg-gray-100" />}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-gray-800 truncate">{p.description.split("|")[0]}</p>
-                        <p className="text-xs text-gray-500">{p.category} · {p.price} ج.م</p>
+                    <div key={it.id} className="flex items-center gap-2 p-2">
+                      {p.image ? <img src={imgSrc(p.image)} alt="" className="adm-thumb !w-11 !h-11" /> : <span className="adm-thumb !w-11 !h-11" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
+                        <p className="text-xs text-gray-500">{p.price} ج.م للقطعة</p>
                       </div>
-                      <button type="button" onClick={() => addProduct(p.id)} disabled={added} className={`${added ? "chip" : "btn-primary"} px-4 py-2 text-sm disabled:opacity-60`}>{added ? "مضاف" : "إضافة"}</button>
+                      <div className="flex items-center gap-1 rounded-[10px] bg-[color:var(--stone)] p-1">
+                        <button type="button" onClick={() => setQty(it.id, 1)} className="adm-icon-btn !h-7 !w-7" aria-label="زيادة"><Plus size={15} /></button>
+                        <span className="w-6 text-center text-[13px] font-bold">{it.qty}</span>
+                        <button type="button" onClick={() => setQty(it.id, -1)} disabled={it.qty <= 1} className="adm-icon-btn !h-7 !w-7 disabled:opacity-40" aria-label="تقليل"><Minus size={15} /></button>
+                      </div>
+                      <button type="button" onClick={() => removeProduct(it.id)} aria-label="إزالة" className="adm-icon-btn adm-icon-btn-danger !h-8 !w-8"><X size={17} /></button>
                     </div>
                   );
                 })}
-                {matches.length === 0 && <p className="py-8 text-center text-gray-500">مفيش نتائج.</p>}
+                {draft.products.length === 0 && <p className="p-4 text-center text-[13px] text-gray-500">لسه ما اخترتش منتجات.</p>}
               </div>
-              <button type="button" onClick={() => setPicker(false)} className="btn-primary w-full py-3 mt-4">تم</button>
+            </div>
+
+            <div>
+              <label className={label} htmlFor="bPrice">سعر العرض (جنيه)</label>
+              <div className="mt-1 flex gap-2">
+                <input id="bPrice" className="adm-field adm-num" required inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
+                {total > 0 && <button type="button" onClick={() => setDraft({ ...draft, price: String(total) })} className="adm-chip shrink-0">استخدم الإجمالي</button>}
+              </div>
+              {total > 0 && (
+                <p className="mt-1 text-xs text-gray-600">
+                  إجمالي المنتجات لو اتباعت منفصلة: <b>{total.toLocaleString()}</b> ج.م
+                  {Number.isFinite(priceNum) && priceNum > 0 && priceNum < total && <> · الزبون بيوفّر <b className="text-emerald-700">{(total - priceNum).toLocaleString()}</b> ج.م</>}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className={label} htmlFor="bDesc">وصف قصير (اختياري)</label>
+              <textarea id="bDesc" className="adm-field mt-1 min-h-20" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+            </div>
+            <div>
+              <label className={label} htmlFor="bNotes">إضافات أخرى (اختياري، بند في كل سطر)</label>
+              <textarea id="bNotes" className="adm-field mt-1 min-h-20" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="مثال: هدية مجانية" />
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-gray-700">
+              <input type="checkbox" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} className="h-4 w-4" />
+              ظاهر للزوار
+            </label>
+          </form>
+        </Modal>
+      )}
+
+      {draft && picker && (
+        <div className="fixed inset-0 z-[80] overflow-y-auto bg-black/55" role="dialog" aria-modal="true">
+          <div className="flex min-h-full items-start justify-center p-4">
+            <div className="adm-card rise relative my-4 w-full max-w-lg">
+              <div className="flex items-start justify-between gap-3 border-b border-[color:var(--line)] px-5 py-4">
+                <div>
+                  <h2 className="text-[17px] font-extrabold leading-6 text-gray-800">اختيار منتجات للعرض</h2>
+                  <p className="mt-0.5 text-xs text-gray-500">اضغط «إضافة» على المنتج اللي عايزه في العرض.</p>
+                </div>
+                <button onClick={() => setPicker(false)} aria-label="إغلاق" className="adm-icon-btn"><X size={20} /></button>
+              </div>
+
+              <div className="p-4">
+                <div className="relative">
+                  <Search size={17} className="pointer-events-none absolute right-3 top-1/2 z-10 -translate-y-1/2 text-gray-400" />
+                  <input autoFocus className="adm-field adm-field-icon" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو القسم أو السعر" />
+                </div>
+              </div>
+
+              <div className="max-h-[55vh] divide-y divide-[color:var(--line)] overflow-y-auto border-y border-[color:var(--line)]">
+                {matches.map((p) => {
+                  const added = draft.products.some((x) => x.id === p.id);
+                  return (
+                    <div key={p.id} className="adm-row">
+                      {p.image ? <img src={imgSrc(p.image)} alt="" loading="lazy" decoding="async" className="adm-thumb" /> : <span className="adm-thumb" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13.5px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
+                        <p className="mt-0.5 text-xs text-gray-500">{p.category} · {p.price} ج.م</p>
+                      </div>
+                      {added
+                        ? <span className="adm-chip opacity-60">مضاف</span>
+                        : <button type="button" onClick={() => addProduct(p.id)} className="adm-btn adm-btn-primary adm-btn-sm">إضافة</button>}
+                    </div>
+                  );
+                })}
+                {matches.length === 0 && <Empty bare icon={Search} text="مفيش نتائج للبحث ده." />}
+              </div>
+
+              <div className="p-4">
+                <button type="button" onClick={() => setPicker(false)} className="adm-btn adm-btn-primary adm-btn-lg w-full">تم</button>
+              </div>
             </div>
           </div>
         </div>

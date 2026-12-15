@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", template: "%s | مصنع الصفا للمفروشات" },
   description: "مصنع الصفا للمفروشات وتجارة الجملة في المحلة الكبرى. أطقم سرير وبطاطين وكوفرتات ودفايات وفوط بسعر المصنع، وشحن لجميع المحافظات. تواصل على 01132877010",
-  openGraph: { type: "website", locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", title: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", description: "مفروشات بسعر المصنع وشحن لكل المحافظات.", images: [{ url: "/photos/hero.jpg" }] },
-  twitter: { card: "summary_large_image" },
+  openGraph: { type: "website", locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", title: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", description: "مفروشات بسعر المصنع وشحن لكل المحافظات.", images: [{ url: "/og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "مصنع الصفا للمفروشات — مفروشات بسعر المصنع في المحلة الكبرى" }] },
+  twitter: { card: "summary_large_image", title: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", description: "مفروشات بسعر المصنع وشحن لكل المحافظات.", images: ["/og.jpg"] },
   verification: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION } : undefined,
   icons: { icon: "/photos/logo.png", apple: "/photos/logo.png" },
 };

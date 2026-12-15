@@ -1,13 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight, Plus, Search, Trash2, X } from "lucide-react";
+import { ImageOff, Plus, Search, Trash2, X } from "lucide-react";
 import type { Product } from "../../lib/types";
 import { COLLECTIONS, discountPercent, inCollection } from "../../lib/collections";
 import { imgSrc, norm, parsePrice } from "../../lib/utils";
 import { useToast } from "../../components/Toast";
 import { setOldPrice, setSection } from "../actions";
+import { Empty, PageHeader } from "../ui";
 
 export default function SectionsPanel({ products }: { products: Product[] }) {
   const router = useRouter();
@@ -49,27 +49,33 @@ export default function SectionsPanel({ products }: { products: Product[] }) {
     return items.filter((p) => t.every((x) => norm(`${p.description} ${p.category} ${p.price}`).includes(x))).slice(0, 30);
   }, [items, q]);
 
-  return (
-    <div className="max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-2">
-        <Link href="/admin" aria-label="رجوع" className="text-gray-500 hover:text-[color:var(--forest)]"><ArrowRight size={24} /></Link>
-        <h1 className="text-2xl font-extrabold text-gray-800">أقسام الصفحة الرئيسية</h1>
-      </div>
-      <p className="text-gray-600 mb-8">اختار المنتجات اللي تظهر في كل قسم. القسم اللي مفيهوش منتجات <b>مبيظهرش</b> في الرئيسية خالص.</p>
+  const pickerTitle = COLLECTIONS.find((c) => c.key === picker)?.title;
 
-      <div className="space-y-6">
+  return (
+    <div className="mx-auto max-w-6xl">
+      <PageHeader
+        title="أقسام الصفحة الرئيسية"
+        sub="اختار المنتجات اللي تظهر في كل قسم. القسم اللي مفيهوش منتجات مبيظهرش في الرئيسية خالص."
+      />
+
+      <div className="space-y-5">
         {COLLECTIONS.map((c) => {
           const members = items.filter((p) => inCollection(p, c.key));
           return (
-            <section key={c.key} className="card">
-              <div className="p-4 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: `3px solid ${c.color}` }}>
-                <div>
-                  <h2 className="text-xl font-extrabold" style={{ color: c.color }}>{c.title}</h2>
-                  <p className="text-xs text-gray-500">
-                    {members.length > 0 ? `${members.length} منتج · ظاهر في الرئيسية` : "فاضي · مخفي من الرئيسية"}
-                  </p>
+            <section key={c.key} className="adm-card adm-card-clip">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line)] px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
+                  <div>
+                    <h2 className="text-[16px] font-extrabold leading-6" style={{ color: c.color }}>{c.title}</h2>
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      {members.length > 0 ? `${members.length} منتج · ظاهر في الرئيسية` : "فاضي · مخفي من الرئيسية"}
+                    </p>
+                  </div>
                 </div>
-                <button onClick={() => { setPicker(c.key); setQ(""); }} className="btn-primary px-4 py-2 flex items-center gap-2 text-sm"><Plus size={16} /> إضافة منتجات</button>
+                <button onClick={() => { setPicker(c.key); setQ(""); }} className="adm-btn adm-btn-ghost adm-btn-sm">
+                  <Plus size={16} /> إضافة منتجات
+                </button>
               </div>
 
               <div className="divide-y divide-[color:var(--line)]">
@@ -80,33 +86,48 @@ export default function SectionsPanel({ products }: { products: Product[] }) {
                   const shownOld = draft !== undefined ? draft : old ? String(old) : "";
                   const disc = discountPercent(price, parsePrice(shownOld) || 0);
                   return (
-                    <div key={p.id} className="p-3 flex items-center gap-3 flex-wrap">
-                      {p.images[0] ? <img src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="w-14 h-14 rounded-lg object-cover bg-gray-100" /> : <span className="w-14 h-14 rounded-lg bg-gray-100" />}
-                      <div className="flex-1 min-w-40">
-                        <p className="font-semibold text-sm text-gray-800 line-clamp-1">{p.description.split("|")[0]}</p>
-                        <p className="text-xs text-gray-500">{p.category} · السعر الحالي <b>{p.price}</b> ج.م</p>
+                    <div key={p.id} className="adm-row flex-wrap">
+                      {p.images[0]
+                        ? <img src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="adm-thumb" />
+                        : <span className="adm-thumb flex items-center justify-center text-gray-300"><ImageOff size={16} /></span>}
+
+                      <div className="min-w-40 flex-1">
+                        <p className="truncate text-[13.5px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
+                        <p className="mt-0.5 text-xs text-gray-500">{p.category} · السعر <b className="text-gray-700">{p.price}</b> ج.م</p>
                       </div>
 
                       {c.key === "sale" && (
                         <div className="flex items-center gap-2">
                           <input
-                            className="field !w-32 !py-2 text-sm" inputMode="decimal" placeholder="السعر قبل التخفيض"
+                            className="adm-field adm-field-sm adm-field-num adm-num" inputMode="decimal" placeholder="السعر قبل التخفيض"
+                            aria-label="السعر قبل التخفيض"
                             value={shownOld} onChange={(e) => setOldDraft((d) => ({ ...d, [p.id]: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === "Enter") saveOld(p); }}
                           />
-                          {draft !== undefined && <button onClick={() => saveOld(p)} className="btn-accent px-3 py-2 text-sm">حفظ</button>}
-                          {disc > 0 && <span className="text-xs font-bold text-white rounded-full px-2 py-1" style={{ background: c.color }}>{disc}%</span>}
+                          {draft !== undefined && <button onClick={() => saveOld(p)} className="adm-btn adm-btn-primary adm-btn-sm">حفظ</button>}
+                          {disc > 0 && <span className="adm-badge" style={{ background: `${c.color}14`, color: c.color }}>{disc}%</span>}
                         </div>
                       )}
 
-                      <button onClick={() => remove(p, c.key)} aria-label="إزالة من القسم" title="إزالة من القسم" className="p-2 text-red-500 hover:text-red-700"><Trash2 size={18} /></button>
+                      <button onClick={() => remove(p, c.key)} aria-label="إزالة من القسم" title="إزالة من القسم" className="adm-icon-btn adm-icon-btn-danger">
+                        <Trash2 size={18} />
+                      </button>
                     </div>
                   );
                 })}
-                {members.length === 0 && <p className="p-6 text-center text-gray-500 text-sm">لسه مفيش منتجات هنا. اضغط «إضافة منتجات».</p>}
+
+                {members.length === 0 && (
+                  <Empty
+                    bare icon={ImageOff} text="لسه مفيش منتجات في القسم ده."
+                    action={<button onClick={() => { setPicker(c.key); setQ(""); }} className="adm-btn adm-btn-ghost adm-btn-sm mt-1"><Plus size={16} /> إضافة منتجات</button>}
+                  />
+                )}
               </div>
+
               {c.key === "sale" && members.length > 0 && (
-                <p className="px-4 py-3 text-xs text-gray-500 bg-[color:var(--stone)]">اكتب «السعر قبل التخفيض» لكل منتج (لازم يكون أكبر من سعره الحالي) عشان تظهر نسبة الخصم والسعر المشطوب.</p>
+                <p className="adm-note m-3">
+                  اكتب «السعر قبل التخفيض» لكل منتج (لازم يكون أكبر من سعره الحالي) عشان تظهر نسبة الخصم والسعر المشطوب.
+                </p>
               )}
             </section>
           );
@@ -114,33 +135,50 @@ export default function SectionsPanel({ products }: { products: Product[] }) {
       </div>
 
       {picker && (
-        <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="min-h-full flex items-start justify-center p-4">
-            <div className="rise bg-white rounded-3xl p-5 w-full max-w-lg my-4 relative">
-              <button onClick={() => setPicker(null)} aria-label="إغلاق" className="absolute top-4 left-4 p-2 text-gray-500"><X size={22} /></button>
-              <h2 className="text-xl font-extrabold text-gray-800 mb-1">إضافة منتجات</h2>
-              <p className="text-sm text-gray-500 mb-4">قسم: {COLLECTIONS.find((c) => c.key === picker)?.title}</p>
-              <div className="relative mb-4">
-                <Search size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                <input autoFocus className="field pr-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو القسم أو السعر" />
+        <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/55" role="dialog" aria-modal="true">
+          <div className="flex min-h-full items-start justify-center p-4">
+            <div className="adm-card rise relative my-4 w-full max-w-lg">
+              <div className="flex items-start justify-between gap-3 border-b border-[color:var(--line)] px-5 py-4">
+                <div>
+                  <h2 className="text-[17px] font-extrabold leading-6 text-gray-800">إضافة منتجات</h2>
+                  <p className="mt-0.5 text-xs text-gray-500">قسم: {pickerTitle}</p>
+                </div>
+                <button onClick={() => setPicker(null)} aria-label="إغلاق" className="adm-icon-btn">
+                  <X size={20} />
+                </button>
               </div>
-              <div className="divide-y divide-[color:var(--line)] max-h-[60vh] overflow-y-auto">
+
+              <div className="p-4">
+                <div className="relative">
+                  <Search size={17} className="pointer-events-none absolute right-3 top-1/2 z-10 -translate-y-1/2 text-gray-400" />
+                  <input autoFocus className="adm-field adm-field-icon" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو القسم أو السعر" />
+                </div>
+              </div>
+
+              <div className="max-h-[55vh] divide-y divide-[color:var(--line)] overflow-y-auto border-y border-[color:var(--line)]">
                 {matches.map((p) => {
                   const added = inCollection(p, picker);
                   return (
-                    <div key={p.id} className="py-3 flex items-center gap-3">
-                      {p.images[0] ? <img src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="w-14 h-14 rounded-lg object-cover bg-gray-100" /> : <span className="w-14 h-14 rounded-lg bg-gray-100" />}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-gray-800 truncate">{p.description.split("|")[0]}</p>
-                        <p className="text-xs text-gray-500">{p.category} · {p.price} ج.م</p>
+                    <div key={p.id} className="adm-row">
+                      {p.images[0]
+                        ? <img src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="adm-thumb" />
+                        : <span className="adm-thumb flex items-center justify-center text-gray-300"><ImageOff size={16} /></span>}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13.5px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
+                        <p className="mt-0.5 text-xs text-gray-500">{p.category} · {p.price} ج.م</p>
                       </div>
-                      <button onClick={() => add(p, picker)} disabled={added} className={`${added ? "chip" : "btn-primary"} px-4 py-2 text-sm disabled:opacity-60`}>{added ? "مضاف" : "إضافة"}</button>
+                      {added
+                        ? <span className="adm-chip opacity-60">مضاف</span>
+                        : <button onClick={() => add(p, picker)} className="adm-btn adm-btn-primary adm-btn-sm">إضافة</button>}
                     </div>
                   );
                 })}
-                {matches.length === 0 && <p className="py-8 text-center text-gray-500">مفيش نتائج.</p>}
+                {matches.length === 0 && <Empty bare icon={Search} text="مفيش نتائج للبحث ده." />}
               </div>
-              <button onClick={() => setPicker(null)} className="btn-primary w-full py-3 mt-4">تم</button>
+
+              <div className="p-4">
+                <button onClick={() => setPicker(null)} className="adm-btn adm-btn-primary adm-btn-lg w-full">تم</button>
+              </div>
             </div>
           </div>
         </div>

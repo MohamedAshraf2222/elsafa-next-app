@@ -1,19 +1,19 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Plus, Pencil, Trash2, ImagePlus, X, LogOut, Loader2, Tag, Percent } from "lucide-react";
+import { ImageOff, ImagePlus, Loader2, Pencil, Percent, Plus, Search, Trash2, X } from "lucide-react";
 import type { Product } from "../lib/types";
 import { norm, imgSrc, formatDate, parsePrice } from "../lib/utils";
 import { COLLECTIONS } from "../lib/collections";
 import { browserClient } from "../lib/supabase-browser";
 import { useToast } from "../components/Toast";
-import { createUploadUrls, saveProduct, deleteProduct, logout, addToOffers, adjustPrices, undoPriceChange } from "./actions";
+import { createUploadUrls, saveProduct, deleteProduct, adjustPrices, undoPriceChange } from "./actions";
+import { Empty, Modal, PageHeader } from "./ui";
 
 const BUCKET = "product-images";
 type NewFile = { file: File; preview: string };
-type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; toOffers: boolean; oldPrice: string; tags: string[] };
-const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], toOffers: false, oldPrice: "", tags: [] };
+type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; oldPrice: string; tags: string[] };
+const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], oldPrice: "", tags: [] };
 
 // لو الطلب علّق (السيرفر وقف أو اتقطع) منفضلش على "جاري التطبيق" للأبد
 const withTimeout = <T,>(p: Promise<T>, ms = 45000) =>
@@ -30,7 +30,10 @@ async function compress(file: File, max = 1200, quality = 0.82): Promise<Blob> {
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("compress"))), "image/jpeg", quality));
 }
 
-export default function AdminPanel({ products }: { products: Product[] }) {
+const label = "text-[12.5px] font-semibold text-gray-600";
+
+export default function AdminPanel({ products, role = "owner" }: { products: Product[]; role?: "owner" | "editor" }) {
+  const isOwner = role === "owner";
   const router = useRouter();
   const toast = useToast();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -50,7 +53,7 @@ export default function AdminPanel({ products }: { products: Product[] }) {
   }, [products, q, cat]);
 
   const openNew = () => setDraft({ ...emptyDraft, category: cat });
-  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], toOffers: false, oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [] });
+  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [] });
   const close = () => { draft?.newFiles.forEach((f) => URL.revokeObjectURL(f.preview)); setDraft(null); };
 
   const addFiles = (files: FileList | null) => {
@@ -76,7 +79,7 @@ export default function AdminPanel({ products }: { products: Product[] }) {
           uploaded.push(targets[i].publicUrl);
         }
       }
-      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], addToOffers: draft.toOffers, oldPrice: draft.oldPrice, tags: draft.tags });
+      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], oldPrice: draft.oldPrice, tags: draft.tags });
       if (!res.ok) { toast(res.error, "error"); return; }
       toast(draft.id ? "تم حفظ التعديلات" : "تمت إضافة المنتج");
       close();
@@ -129,162 +132,170 @@ export default function AdminPanel({ products }: { products: Product[] }) {
   };
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-extrabold text-gray-800">لوحة التحكم</h1>
-          <p className="text-sm text-gray-500">{products.length} منتج في {categories.length} قسم</p>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={() => setPriceOpen(true)} className="chip flex items-center gap-1.5"><Percent size={16} /> تعديل الأسعار</button>
-          <Link href="/admin/sections" className="chip flex items-center">أقسام الرئيسية</Link>
-          <Link href="/admin/telegram" className="chip flex items-center">منشورات تليجرام</Link>
-          <Link href="/admin/bride" className="chip flex items-center">عرض العروسة</Link>
-          <Link href="/offers" className="chip flex items-center">العروض</Link>
-          <button onClick={openNew} className="btn-accent px-5 py-2.5 flex items-center gap-2"><Plus size={18} /> منتج جديد</button>
-          <button onClick={async () => { await logout(); router.refresh(); }} className="chip flex items-center gap-2"><LogOut size={16} /> خروج</button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl">
+      <PageHeader
+        title="المنتجات"
+        sub={`${products.length} منتج في ${categories.length} قسم`}
+        actions={
+          <>
+            {isOwner && <button onClick={() => setPriceOpen(true)} className="adm-btn adm-btn-ghost"><Percent size={16} /> تعديل الأسعار</button>}
+            <button onClick={openNew} className="adm-btn adm-btn-primary"><Plus size={17} /> منتج جديد</button>
+          </>
+        }
+      />
 
-      <div className="flex gap-3 mb-4 flex-wrap">
-        <input className="field flex-1 min-w-48" value={q} onChange={(e) => { setQ(e.target.value); setShown(30); }} placeholder="ابحث في المنتجات" />
-        <select className="field w-auto" value={cat} onChange={(e) => { setCat(e.target.value); setShown(30); }} aria-label="القسم">
+      <div className="mb-4 flex flex-wrap gap-2">
+        <div className="relative min-w-48 flex-1">
+          <Search size={17} className="pointer-events-none absolute right-3 top-1/2 z-10 -translate-y-1/2 text-gray-400" />
+          <input className="adm-field adm-field-icon" value={q} onChange={(e) => { setQ(e.target.value); setShown(30); }} placeholder="ابحث في المنتجات" aria-label="ابحث في المنتجات" />
+        </div>
+        <select className="adm-field adm-field-role" value={cat} onChange={(e) => { setCat(e.target.value); setShown(30); }} aria-label="القسم">
           <option value="">كل الأقسام</option>
           {categories.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>
 
-      <div className="card divide-y divide-[color:var(--line)]">
-        {filtered.slice(0, shown).map((p) => (
-          <div key={p.id} className="p-3 flex items-center gap-3">
-            {p.images[0] ? <img src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="w-16 h-16 rounded-lg object-cover bg-gray-100" /> : <span className="w-16 h-16 rounded-lg bg-gray-100" />}
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-gray-800 truncate">{p.description.split("|")[0]}</p>
-              <p className="text-xs text-gray-500">{p.category}{p.created_at ? ` · ${formatDate(p.created_at)}` : ""}{(p.tags ?? []).length ? ` · ${(p.tags ?? []).map((t) => COLLECTIONS.find((c) => c.key === t)?.title ?? t).join("، ")}` : ""}{p.old_price ? ` · قبل: ${p.old_price}` : ""}</p>
+      <div className="adm-card adm-card-clip">
+        <div className="flex items-center justify-between border-b border-[color:var(--line)] px-5 py-3">
+          <p className="text-xs font-semibold text-gray-500">{filtered.length} منتج{cat ? ` في «${cat}»` : ""}{q ? ` · بحث: ${q}` : ""}</p>
+          <p className="text-xs text-gray-400">معروض {Math.min(shown, filtered.length)}</p>
+        </div>
+
+        <div className="divide-y divide-[color:var(--line)]">
+          {filtered.slice(0, shown).map((p) => (
+            <div key={p.id} className="adm-row">
+              {p.images[0]
+                ? <img src={imgSrc(p.images[0])} alt="" loading="lazy" decoding="async" className="adm-thumb" />
+                : <span className="adm-thumb flex items-center justify-center text-gray-300"><ImageOff size={16} /></span>}
+
+              <div className="min-w-40 flex-1">
+                <p className="truncate text-[13.5px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
+                <p className="mt-0.5 truncate text-xs text-gray-500">
+                  {p.category}{p.created_at ? ` · ${formatDate(p.created_at)}` : ""}{(p.tags ?? []).length ? ` · ${(p.tags ?? []).map((t) => COLLECTIONS.find((c) => c.key === t)?.title ?? t).join("، ")}` : ""}{p.old_price ? ` · قبل: ${p.old_price}` : ""}
+                </p>
+              </div>
+
+              <span className="shrink-0 whitespace-nowrap text-[13.5px] font-bold" style={{ color: "var(--forest)" }}>
+                {p.price} <span className="text-[11.5px] font-semibold text-gray-400">ج.م</span>
+              </span>
+
+              <button onClick={() => openEdit(p)} aria-label="تعديل" title="تعديل" className="adm-icon-btn"><Pencil size={18} /></button>
+              <button onClick={() => remove(p)} aria-label="حذف" title="حذف" className="adm-icon-btn adm-icon-btn-danger"><Trash2 size={18} /></button>
             </div>
-            <span className="font-bold price shrink-0">{p.price} ج.م</span>
-            <button onClick={async () => { const r = await addToOffers(p.id); if (r.ok) toast("تمت الإضافة لصفحة العروض"); else toast(r.error, "error"); }} aria-label="إضافة للعروض" title="إضافة للعروض" className="p-2 text-gray-500 hover:text-[color:var(--brass)]"><Tag size={18} /></button>
-            <button onClick={() => openEdit(p)} aria-label="تعديل" className="p-2 text-gray-500 hover:text-[color:var(--forest)]"><Pencil size={18} /></button>
-            <button onClick={() => remove(p)} aria-label="حذف" className="p-2 text-red-500 hover:text-red-700"><Trash2 size={18} /></button>
-          </div>
-        ))}
-        {filtered.length === 0 && <p className="p-8 text-center text-gray-500">مفيش منتجات.</p>}
+          ))}
+
+          {filtered.length === 0 && <Empty bare icon={ImageOff} text={q || cat ? "مفيش منتجات مطابقة للبحث ده." : "مفيش منتجات لسه. اضغط «منتج جديد»."} />}
+        </div>
       </div>
+
       {shown < filtered.length && (
-        <div className="text-center mt-5"><button onClick={() => setShown((s) => s + 30)} className="btn-primary px-6 py-2.5">عرض المزيد ({filtered.length - shown})</button></div>
+        <div className="mt-4 text-center">
+          <button onClick={() => setShown((s) => s + 30)} className="adm-btn adm-btn-ghost">عرض المزيد ({filtered.length - shown})</button>
+        </div>
       )}
 
       {priceOpen && (
-        <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="min-h-full flex items-start justify-center p-4">
-            <div className="rise bg-white rounded-3xl p-6 w-full max-w-md my-4 space-y-4 relative">
-              <button type="button" onClick={() => setPriceOpen(false)} aria-label="إغلاق" className="absolute top-4 left-4 p-2 text-gray-500"><X size={22} /></button>
-              <h2 className="text-xl font-extrabold text-gray-800">تعديل كل الأسعار</h2>
-              <p className="text-sm text-gray-600 leading-relaxed">بيتطبق على {priced.length} منتج له سعر. المنتجات اللي سعرها غير محدد مش بتتغير. بيتحفظ الأصل وتقدر ترجع بعده.</p>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-600">النسبة % (اكتب رقم سالب للتخفيض)</label>
-                <input className="field mt-1" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} />
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-gray-600">تقريب السعر الجديد لأقرب</label>
-                <select className="field mt-1" value={roundTo} onChange={(e) => setRoundTo(Number(e.target.value))}>
-                  <option value={1}>جنيه</option>
-                  <option value={5}>5 جنيه</option>
-                  <option value={10}>10 جنيه</option>
-                </select>
-              </div>
-
-              {preview !== null && sample !== null && (
-                <p className="rounded-xl bg-[color:var(--stone)] px-4 py-3 text-sm text-gray-700">مثال: {sample.toLocaleString()} ← <b>{preview.toLocaleString()}</b> ج.م</p>
-              )}
-
-              <button onClick={applyPrices} disabled={priceBusy} className="btn-primary w-full py-3.5 flex items-center justify-center gap-2 disabled:opacity-60">
-                {priceBusy ? <><Loader2 size={20} className="animate-spin" /> جاري التطبيق...</> : "تطبيق على كل المنتجات"}
+        <Modal
+          title="تعديل كل الأسعار"
+          sub={`بيتطبق على ${priced.length} منتج له سعر. المنتجات اللي سعرها غير محدد مش بتتغير.`}
+          onClose={() => setPriceOpen(false)}
+          footer={
+            <div className="space-y-2">
+              <button onClick={applyPrices} disabled={priceBusy} className="adm-btn adm-btn-primary adm-btn-lg w-full">
+                {priceBusy ? <><Loader2 size={18} className="animate-spin" /> جاري التطبيق...</> : "تطبيق على كل المنتجات"}
               </button>
-              <button onClick={undoPrices} disabled={priceBusy} className="w-full text-sm font-semibold text-red-600 hover:underline disabled:opacity-60">التراجع عن آخر تعديل</button>
+              <button onClick={undoPrices} disabled={priceBusy} className="adm-btn adm-btn-danger w-full disabled:opacity-60">التراجع عن آخر تعديل</button>
             </div>
+          }
+        >
+          <div>
+            <label className={label} htmlFor="pct">النسبة % (اكتب رقم سالب للتخفيض)</label>
+            <input id="pct" className="adm-field mt-1" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} />
           </div>
-        </div>
+          <div>
+            <label className={label} htmlFor="roundTo">تقريب السعر الجديد لأقرب</label>
+            <select id="roundTo" className="adm-field mt-1" value={roundTo} onChange={(e) => setRoundTo(Number(e.target.value))}>
+              <option value={1}>جنيه</option>
+              <option value={5}>5 جنيه</option>
+              <option value={10}>10 جنيه</option>
+            </select>
+          </div>
+          {preview !== null && sample !== null && (
+            <p className="adm-note">مثال: {sample.toLocaleString()} ← <b>{preview.toLocaleString()}</b> ج.م</p>
+          )}
+        </Modal>
       )}
 
       {draft && (
-        <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="min-h-full flex items-start justify-center p-4">
-            <form onSubmit={save} className="rise bg-white rounded-3xl p-6 w-full max-w-lg my-4 space-y-4 relative">
-              <button type="button" onClick={close} aria-label="إغلاق" className="absolute top-4 left-4 p-2 text-gray-500"><X size={22} /></button>
-              <h2 className="text-xl font-extrabold text-gray-800">{draft.id ? "تعديل منتج" : "منتج جديد"}</h2>
+        <Modal
+          title={draft.id ? "تعديل منتج" : "منتج جديد"}
+          onClose={close}
+          footer={
+            <button type="submit" form="productForm" disabled={busy} className="adm-btn adm-btn-primary adm-btn-lg w-full disabled:opacity-60">
+              {busy ? <><Loader2 size={18} className="animate-spin" /> جاري الحفظ...</> : "حفظ"}
+            </button>
+          }
+        >
+          <form id="productForm" onSubmit={save} className="space-y-4">
+            <div>
+              <label className={label} htmlFor="cat">القسم</label>
+              <input id="cat" className="adm-field mt-1" required list="cats" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="اختار قسم أو اكتب قسم جديد" />
+              <datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+            </div>
+            <div>
+              <label className={label} htmlFor="desc">الاسم والوصف</label>
+              <textarea id="desc" className="adm-field mt-1 min-h-28" required value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="اسم المنتج | تفاصيل إضافية" />
+              <p className="mt-1 text-xs text-gray-500">الجزء قبل العلامة | هو اللي بيظهر كعنوان.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={label} htmlFor="price">السعر (جنيه)</label>
+                <input id="price" className="adm-field mt-1 adm-num" required inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="مثال: 685" />
+              </div>
+              <div>
+                <label className={label} htmlFor="oldPrice">قبل التخفيض (اختياري)</label>
+                <input id="oldPrice" className="adm-field mt-1 adm-num" inputMode="decimal" value={draft.oldPrice} onChange={(e) => setDraft({ ...draft, oldPrice: e.target.value })} placeholder="مثال: 800" />
+              </div>
+            </div>
 
-              <div>
-                <label className="text-sm font-semibold text-gray-600">القسم</label>
-                <input className="field mt-1" required list="cats" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="اختار قسم أو اكتب قسم جديد" />
-                <datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+            <div>
+              <label className={label}>يظهر في أقسام الصفحة الرئيسية</label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {COLLECTIONS.map((c) => {
+                  const on = draft.tags.includes(c.key);
+                  return (
+                    <button type="button" key={c.key} onClick={() => setDraft({ ...draft, tags: on ? draft.tags.filter((t) => t !== c.key) : [...draft.tags, c.key] })} className={`adm-chip ${on ? "adm-chip-on" : ""}`}>
+                      {c.title}
+                    </button>
+                  );
+                })}
               </div>
-              <div>
-                <label className="text-sm font-semibold text-gray-600">الاسم والوصف</label>
-                <textarea className="field mt-1 min-h-28" required value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="اسم المنتج | المقاس | الخامة | الألوان المتاحة" />
-                <p className="text-xs text-gray-500 mt-1">اللي بعد علامة | بيظهر في صفحة المنتج كتفاصيل.</p>
-                <p className="text-xs text-gray-500 mt-1">الجزء قبل العلامة | هو اللي بيظهر كعنوان.</p>
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-gray-600">السعر (جنيه)</label>
-                <input className="field mt-1" required inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="مثال: 685" />
-              </div>
+              <p className="mt-1 text-xs text-gray-500">لو كتبت سعر قبل التخفيض أكبر من السعر، المنتج بيدخل قسم «تخفيضات» تلقائياً.</p>
+            </div>
 
-              <div>
-                <label className="text-sm font-semibold text-gray-600">السعر قبل التخفيض (اختياري)</label>
-                <input className="field mt-1" inputMode="decimal" value={draft.oldPrice} onChange={(e) => setDraft({ ...draft, oldPrice: e.target.value })} placeholder="مثال: 800 (لازم يكون أكبر من السعر الحالي)" />
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-gray-600">يظهر في أقسام الصفحة الرئيسية</label>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {COLLECTIONS.map((c) => {
-                    const on = draft.tags.includes(c.key);
-                    return (
-                      <button type="button" key={c.key} onClick={() => setDraft({ ...draft, tags: on ? draft.tags.filter((t) => t !== c.key) : [...draft.tags, c.key] })} className={`chip ${on ? "chip-active" : ""}`}>
-                        {c.title}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-xs text-gray-500 mt-1">لو كتبت سعر قبل التخفيض أكبر من السعر، المنتج بيدخل قسم "تخفيضات" تلقائياً.</p>
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-600">الصور (لحد 10)</label>
-                <div className="mt-2 grid grid-cols-4 gap-2">
-                  {draft.images.map((img, i) => (
-                    <div key={img} className="relative aspect-square rounded-lg overflow-hidden border border-[color:var(--line)]">
-                      <img src={imgSrc(img)} alt="" className="w-full h-full object-cover" />
-                      <button type="button" aria-label="حذف الصورة" onClick={() => setDraft({ ...draft, images: draft.images.filter((_, j) => j !== i) })} className="absolute top-1 left-1 bg-black/60 text-white rounded-full p-0.5"><X size={14} /></button>
-                    </div>
-                  ))}
-                  {draft.newFiles.map((f, i) => (
-                    <div key={f.preview} className="relative aspect-square rounded-lg overflow-hidden border-2 border-[color:var(--brass)]">
-                      <img src={f.preview} alt="" className="w-full h-full object-cover" />
-                      <button type="button" aria-label="إزالة" onClick={() => { URL.revokeObjectURL(f.preview); setDraft({ ...draft, newFiles: draft.newFiles.filter((_, j) => j !== i) }); }} className="absolute top-1 left-1 bg-black/60 text-white rounded-full p-0.5"><X size={14} /></button>
-                    </div>
-                  ))}
-                  <label className="aspect-square rounded-lg border-2 border-dashed border-[color:var(--line)] flex flex-col items-center justify-center text-gray-500 cursor-pointer hover:border-[color:var(--forest)] text-xs gap-1">
-                    <ImagePlus size={22} /> إضافة
-                    <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-                  </label>
-                </div>
-              </div>
-
-              {!draft.id && (
-                <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
-                  <input type="checkbox" checked={draft.toOffers} onChange={(e) => setDraft({ ...draft, toOffers: e.target.checked })} className="w-4 h-4" />
-                  أضفه كمان لصفحة العروض
+            <div>
+              <label className={label}>الصور (لحد 10)</label>
+              <div className="mt-2 grid grid-cols-4 gap-2">
+                {draft.images.map((img, i) => (
+                  <div key={img} className="relative aspect-square overflow-hidden rounded-[10px] border border-[color:var(--line)]">
+                    <img src={imgSrc(img)} alt="" className="h-full w-full object-cover" />
+                    <button type="button" aria-label="حذف الصورة" onClick={() => setDraft({ ...draft, images: draft.images.filter((_, j) => j !== i) })} className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><X size={14} /></button>
+                  </div>
+                ))}
+                {draft.newFiles.map((f, i) => (
+                  <div key={f.preview} className="relative aspect-square overflow-hidden rounded-[10px] border-2 border-[color:var(--brass)]">
+                    <img src={f.preview} alt="" className="h-full w-full object-cover" />
+                    <button type="button" aria-label="إزالة" onClick={() => { URL.revokeObjectURL(f.preview); setDraft({ ...draft, newFiles: draft.newFiles.filter((_, j) => j !== i) }); }} className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><X size={14} /></button>
+                  </div>
+                ))}
+                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border-2 border-dashed border-[color:var(--line)] text-xs text-gray-500 hover:border-[color:var(--forest)]">
+                  <ImagePlus size={20} /> إضافة
+                  <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                 </label>
-              )}
-
-              <button disabled={busy} className="btn-primary w-full py-3.5 text-lg flex items-center justify-center gap-2 disabled:opacity-60">
-                {busy ? <><Loader2 size={20} className="animate-spin" /> جاري الحفظ...</> : "حفظ"}
-              </button>
-            </form>
-          </div>
-        </div>
+              </div>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

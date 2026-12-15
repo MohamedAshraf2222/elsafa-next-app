@@ -30,7 +30,7 @@ export default function ContactPage() {
             key={c.title}
             href={c.href}
             {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            className="rise card p-6 block"
+            className="rise shop-card p-6 block"
             style={{ "--i": i } as React.CSSProperties}
           >
             <span className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 text-white" style={{ background: "var(--forest)" }}>
@@ -43,16 +43,16 @@ export default function ContactPage() {
       </div>
 
       <div className="grid md:grid-cols-5 gap-6 items-start">
-        <form onSubmit={send} className="card p-6 md:col-span-3 space-y-4">
+        <form onSubmit={send} className="shop-card p-6 md:col-span-3 space-y-4">
           <h2 className="font-bold text-lg text-gray-800">ابعتلنا رسالة</h2>
           <input className="field" required value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم" />
           <textarea className="field min-h-32" required value={message} onChange={(e) => setMessage(e.target.value)} placeholder="اكتب استفسارك هنا" />
-          <button type="submit" className="btn-accent w-full py-3 flex items-center justify-center gap-2">
+          <button type="submit" className="btn-accent btn-md w-full flex items-center justify-center gap-2">
             <MessageCircle size={20} /> إرسال عبر واتساب
           </button>
         </form>
 
-        <div className="card p-6 md:col-span-2">
+        <div className="shop-card p-6 md:col-span-2">
           <span className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 text-white" style={{ background: "var(--brass)" }}>
             <Truck size={24} />
           </span>

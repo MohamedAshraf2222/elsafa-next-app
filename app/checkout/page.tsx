@@ -1,61 +1,94 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Share2, Download, MessageCircle, X, Loader2 } from "lucide-react";
+import { ArrowRight, Share2, Download, MessageCircle, X, Loader2, AlertCircle } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../components/Toast";
 import Invoice, { type InvoiceData } from "../components/Invoice";
 import { SITE, waLink } from "../lib/utils";
-import { PAYMENT_METHODS, SHIPPING_NOTE } from "../lib/order";
+import { DEFAULT_GOVERNORATE, GOVERNORATES, PAYMENT_METHODS, paymentNote, shippingFor, SHIPPING_PENDING_NOTE, type PaymentKey } from "../lib/shop-config";
+import { createOrder, markOrderSent } from "./actions";
+import type { PlacedOrder } from "../lib/order";
 
-const governorates = [
-  "القاهرة","الجيزة","الإسكندرية","القليوبية","الغربية","الدقهلية","الشرقية","المنوفية","كفر الشيخ","البحيرة",
-  "دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط",
-  "سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح",
-];
+const govLabel = (n: number | null) => (n === null ? SHIPPING_PENDING_NOTE : n === 0 ? "مجاني" : `${n.toLocaleString("en-US")} ج.م`);
 
 export default function CheckoutPage() {
   const { cart, totalPrice, clearCart } = useCart();
   const toast = useToast();
-  const [form, setForm] = useState({ name: "", phone: "", gov: "الغربية", address: "", notes: "", payment: PAYMENT_METHODS[0] });
-  const [order, setOrder] = useState<InvoiceData | null>(null);
+  const [form, setForm] = useState({ name: "", phone: "", gov: DEFAULT_GOVERNORATE, address: "", notes: "", payment: "cod" as PaymentKey });
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null); // الطلب المسجّل على السيرفر
+  const [open, setOpen] = useState(false); // نافذة الفاتورة
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const invoiceRef = useRef<HTMLDivElement>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  if (cart.length === 0 && !order) {
+  if (cart.length === 0 && !placed) {
     return (
       <div className="rise text-center py-20">
         <h2 className="text-2xl font-bold text-gray-700 mb-4">السلة فارغة</h2>
-        <Link href="/" className="btn-primary px-6 py-3 inline-flex items-center gap-2"><ArrowRight size={20} /> تصفح المنتجات</Link>
+        <Link href="/" className="btn-primary btn-md inline-flex items-center gap-2"><ArrowRight size={20} /> تصفح المنتجات</Link>
       </div>
     );
   }
 
-  const makeOrder = (): InvoiceData => {
-    const d = new Date();
-    const p = (n: number) => String(n).padStart(2, "0");
-    return {
-      number: `ALS-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}-${Math.floor(1000 + Math.random() * 9000)}`,
-      dateLabel: d.toLocaleString("ar-EG-u-nu-latn", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Cairo" }),
-      customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address },
-      items: cart.map((i) => ({ id: i.id, name: i.description.split("|")[0].trim(), code: `elsafa-${i.id}`, qty: i.quantity, price: i.price, image: i.image })),
-      total: totalPrice,
-      payment: form.payment,
-    };
-  };
+  const shipping = shippingFor(form.gov);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setOrder(makeOrder());
-    toast("تم تجهيز الفاتورة");
-  };
+  // الفاتورة بتتبني من الطلب اللي رجع من السيرفر (رقم وأسعار من قاعدة البيانات)
+  const invoiceOf = (o: PlacedOrder): InvoiceData => ({
+    number: o.number,
+    dateLabel: new Date(o.createdAt).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Cairo" }),
+    customer: o.customer,
+    items: o.items.map((i) => ({ id: i.id, name: i.name, code: `elsafa-${i.id}`, qty: i.qty, price: i.price, image: cart.find((c) => c.id === i.id)?.image ?? "" })),
+    subtotal: o.subtotal,
+    shipping: o.shipping,
+    paymentLabel: PAYMENT_METHODS[o.payment],
+    paymentNote: paymentNote(o.payment),
+    total: o.total,
+  });
 
-  const textMessage = (o: InvoiceData) =>
+  const textMessage = (o: PlacedOrder) =>
     `طلب جديد من الموقع\nرقم الفاتورة: ${o.number}\nالاسم: ${o.customer.name}\nالتليفون: ${o.customer.phone}\nالمحافظة: ${o.customer.gov}\nالعنوان: ${o.customer.address}\n\nالمنتجات:\n` +
     o.items.map((i) => `• ${i.name} × ${i.qty} = ${(i.price * i.qty).toLocaleString()} ج.م`).join("\n") +
-    `\n\nإجمالي المنتجات: ${o.total.toLocaleString()} ج.م\nالشحن: ${SHIPPING_NOTE}\nطريقة الدفع: ${o.payment}` + (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
+    `\n\nإجمالي المنتجات: ${o.subtotal.toLocaleString()} ج.م\nالشحن: ${o.shipping === null ? SHIPPING_PENDING_NOTE : govLabel(o.shipping)}\nطريقة الدفع: ${PAYMENT_METHODS[o.payment]}` +
+    (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
+
+  // نص احتياطي لو السيرفر وقع: نفس الرسالة من السلة اللي في المتصفح
+  const fallbackText = () =>
+    `طلب جديد من الموقع\nالاسم: ${form.name}\nالتليفون: ${form.phone}\nالمحافظة: ${form.gov}\nالعنوان: ${form.address}\n\nالمنتجات:\n` +
+    cart.map((i) => `• ${i.description.split("|")[0].trim()} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString()} ج.م`).join("\n") +
+    `\n\nإجمالي المنتجات: ${totalPrice.toLocaleString()} ج.م\nالشحن: ${SHIPPING_PENDING_NOTE}\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
+    (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (placed) { setOpen(true); return; } // الطلب اتسجل قبل كده، منعملش واحد تاني
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await createOrder({
+        customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address },
+        notes: form.notes,
+        payment: form.payment,
+        items: cart.map((i) => ({ id: i.id, qty: i.quantity })),
+        expectedSubtotal: totalPrice,
+      });
+      if (res.ok) {
+        setPlaced(res.order);
+        setOpen(true);
+        toast(`تم تسجيل الطلب رقم ${res.order.number}`);
+      } else {
+        setError(res.error);
+        toast(res.error, "error");
+      }
+    } catch {
+      setError("مقدرناش نسجل الطلب. ابعتّه على واتساب وهنظبطه من عندنا.");
+      toast("مقدرناش نسجل الطلب", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // الصورة بتتعمل من الفاتورة الظاهرة، والمكتبة بتتحمل وقت الاستخدام بس (مش بتتقل الموقع)
   const makeBlob = async () => {
@@ -73,25 +106,25 @@ export default function CheckoutPage() {
   };
 
   const onDownload = async () => {
-    if (!order) return;
+    if (!placed) return;
     setBusy(true);
-    try { download(await makeBlob(), `${order.number}.png`); toast("تم تنزيل صورة الفاتورة"); }
+    try { download(await makeBlob(), `${placed.number}.png`); toast("تم تنزيل صورة الفاتورة"); }
     catch { toast("تعذر إنشاء صورة الفاتورة", "error"); }
     finally { setBusy(false); }
   };
 
   const onShare = async () => {
-    if (!order) return;
+    if (!placed) return;
     setBusy(true);
     try {
       const blob = await makeBlob();
-      const file = new File([blob], `${order.number}.png`, { type: "image/png" });
+      const file = new File([blob], `${placed.number}.png`, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `فاتورة ${order.number}`, text: `فاتورة طلب رقم ${order.number} - ${SITE.name}` });
+        await navigator.share({ files: [file], title: `فاتورة ${placed.number}`, text: `فاتورة طلب رقم ${placed.number} - ${SITE.name}` });
       } else {
         // الكمبيوتر مبيدعمش مشاركة الصور: ننزّلها ونفتح واتساب
-        download(blob, `${order.number}.png`);
-        window.open(waLink(`مرحباً، دي فاتورة طلبي رقم ${order.number}`), "_blank");
+        download(blob, `${placed.number}.png`);
+        window.open(waLink(`مرحباً، دي فاتورة طلبي رقم ${placed.number}`), "_blank");
         toast("اتنزلت الصورة، ابعتها في محادثة واتساب", "info");
       }
     } catch (e) {
@@ -99,38 +132,58 @@ export default function CheckoutPage() {
     } finally { setBusy(false); }
   };
 
-  const onWhatsApp = () => order && window.open(waLink(textMessage(order)), "_blank");
+  // بنفتح واتساب الأول (عشان المتصفح ميمنعش النافذة) وبعدين بنعلّم الطلب إنه خرج
+  const onWhatsApp = () => {
+    if (!placed) return;
+    window.open(waLink(textMessage(placed)), "_blank");
+    markOrderSent(placed.id, placed.number).catch(() => {});
+  };
 
-  const finish = () => { clearCart(); setOrder(null); toast("تم تفريغ السلة، شكراً لك"); };
+  const finish = () => { clearCart(); setPlaced(null); setOpen(false); setError(null); toast("تم تفريغ السلة، شكراً لك"); };
 
   return (
     <div className="max-w-5xl mx-auto">
       <h1 className="rise text-2xl md:text-3xl font-extrabold text-gray-800 mb-6">إتمام الطلب</h1>
 
       <div className="grid md:grid-cols-5 gap-6 items-start">
-        <form onSubmit={submit} className="rise card p-6 md:col-span-3 space-y-4">
+        <form onSubmit={submit} className="rise shop-card p-6 md:col-span-3 space-y-4">
           <input className="field" required value={form.name} onChange={set("name")} placeholder="الاسم" />
           <input className="field" required value={form.phone} onChange={set("phone")} inputMode="tel" placeholder="رقم التليفون" />
           <select className="field" value={form.gov} onChange={set("gov")} aria-label="المحافظة">
-            {governorates.map((g) => <option key={g}>{g}</option>)}
+            {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
           </select>
           <input className="field" required value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" />
           <textarea className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" />
           <fieldset className="space-y-2">
             <legend className="font-bold text-gray-800 mb-2">طريقة الدفع</legend>
-            {PAYMENT_METHODS.map((m) => (
-              <label key={m} className="flex items-center gap-3 rounded-xl border border-[color:var(--line)] px-4 py-3 cursor-pointer">
-                <input type="radio" name="payment" value={m} checked={form.payment === m} onChange={set("payment")} />
-                <span className="text-gray-700">{m}</span>
+            {(Object.keys(PAYMENT_METHODS) as PaymentKey[]).map((k) => (
+              <label key={k} className="flex items-center gap-3 rounded-xl border border-[color:var(--line)] px-4 py-3 cursor-pointer">
+                <input type="radio" name="payment" value={k} checked={form.payment === k} onChange={set("payment")} />
+                <span className="text-gray-700">{PAYMENT_METHODS[k]}</span>
               </label>
             ))}
-            {form.payment !== PAYMENT_METHODS[0] && <p className="text-sm text-gray-500">هنبعتلك بيانات التحويل على واتساب بعد تأكيد الطلب. متحوّلش أي مبلغ قبل التأكيد.</p>}
+            {form.payment !== "cod" && <p className="text-sm text-gray-500">{paymentNote(form.payment)}. متحوّلش أي مبلغ قبل التأكيد.</p>}
           </fieldset>
-          <button type="submit" className="btn-accent w-full py-3.5 text-lg">إنشاء الفاتورة</button>
-          <p className="text-sm text-gray-500">هتظهر فاتورة بصورة، وتقدر تبعتها على واتساب أو تنزّلها.</p>
+
+          {error && (
+            <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm space-y-2">
+              <p className="flex items-start gap-2"><AlertCircle size={18} className="shrink-0 mt-0.5" /> {error}</p>
+              <a href={waLink(fallbackText())} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-bold underline">
+                <MessageCircle size={16} /> ابعت الطلب على واتساب
+              </a>
+            </div>
+          )}
+
+          <button type="submit" disabled={busy} className="btn-accent btn-lg w-full disabled:opacity-60 inline-flex items-center justify-center gap-2">
+            {busy && <Loader2 size={20} className="animate-spin" />}
+            {placed ? "عرض الفاتورة" : busy ? "جاري تسجيل الطلب..." : "إنشاء الفاتورة"}
+          </button>
+          <p className="text-sm text-gray-500">
+            {placed ? `الطلب رقم ${placed.number} اتسجل. لو عايز تطلب حاجة تانية، أفرّغ السلة وابدأ من جديد.` : "هيتسجل طلبك برقم فاتورة، وتقدر تبعته على واتساب أو تنزّله."}
+          </p>
         </form>
 
-        <aside className="rise card p-6 md:col-span-2" style={{ "--i": 2 } as React.CSSProperties}>
+        <aside className="rise shop-card p-6 md:col-span-2" style={{ "--i": 2 } as React.CSSProperties}>
           <h2 className="font-bold text-lg text-gray-800 mb-4">ملخص الطلب</h2>
           <ul className="divide-y divide-[color:var(--line)] mb-4">
             {cart.map((i) => (
@@ -142,26 +195,26 @@ export default function CheckoutPage() {
           </ul>
           <div className="flex justify-between text-sm py-3 border-t border-[color:var(--line)]">
             <span className="text-gray-600">الشحن</span>
-            <span className="font-semibold">{SHIPPING_NOTE}</span>
+            <span className="font-semibold">{govLabel(shipping)}</span>
           </div>
           <div className="flex justify-between items-center pt-3 border-t border-[color:var(--line)]">
-            <span className="font-bold text-gray-800">الإجمالي (قبل الشحن)</span>
-            <span className="text-2xl font-extrabold price">{totalPrice.toLocaleString()} ج.م</span>
+            <span className="font-bold text-gray-800">الإجمالي {shipping === null ? "(قبل الشحن)" : ""}</span>
+            <span className="price-main">{(totalPrice + (shipping ?? 0)).toLocaleString()} <span className="cur">ج.م</span></span>
           </div>
           <Link href="/cart" className="block text-center mt-4 text-sm font-semibold hover:underline" style={{ color: "var(--brass)" }}>تعديل السلة</Link>
         </aside>
       </div>
 
       {/* نافذة الفاتورة */}
-      {order && (
+      {placed && open && (
         <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
           <div className="min-h-full flex items-start justify-center p-4">
             <div className="rise bg-white rounded-3xl p-4 w-full max-w-md relative my-4">
-              <button onClick={() => setOrder(null)} aria-label="إغلاق" className="absolute top-3 left-3 p-2 text-gray-500 hover:text-gray-800"><X size={22} /></button>
+              <button onClick={() => setOpen(false)} aria-label="إغلاق" className="absolute top-3 left-3 p-2 text-gray-500 hover:text-gray-800"><X size={22} /></button>
               <h2 className="font-extrabold text-lg text-gray-800 text-center mb-3">فاتورة الطلب</h2>
 
               <div className="overflow-x-auto flex justify-center">
-                <Invoice ref={invoiceRef} data={order} />
+                <Invoice ref={invoiceRef} data={invoiceOf(placed)} />
               </div>
 
               <div className="mt-4 space-y-3">

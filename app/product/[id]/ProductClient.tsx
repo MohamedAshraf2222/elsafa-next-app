@@ -2,9 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
-import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays, Flame, ZoomIn } from "lucide-react";
+import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays, Flame, ZoomIn, PackageSearch } from "lucide-react";
 import Link from "next/link";
-import { parsePrice, waLink, imgSrc, formatDate } from "../../lib/utils";
+import { parsePrice, waLink, imgSrc, formatDate, titleOf } from "../../lib/utils";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
 import SmartImg from "../../components/SmartImg";
@@ -26,15 +26,19 @@ export default function ProductClient({ product, suggested }: { product: Product
 
   if (!product) {
     return (
-      <div className="text-center py-20">
-        <h1 className="text-2xl font-bold text-gray-800 mb-4">عذراً، هذا المنتج غير موجود!</h1>
-        <button onClick={() => router.back()} className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>العودة للصفحة السابقة</button>
+      <div className="mx-auto max-w-6xl">
+        <div className="shop-card px-6 py-16 text-center">
+          <PackageSearch className="mx-auto mb-3 text-gray-300" size={34} />
+          <h1 className="text-xl font-extrabold text-gray-800">عذراً، هذا المنتج غير موجود!</h1>
+          <p className="mt-2 text-[13px] text-gray-500">ممكن الرابط اتغير أو المنتج اتشال من الكتالوج.</p>
+          <button onClick={() => router.back()} className="btn-primary btn-md mt-6">العودة للصفحة السابقة</button>
+        </div>
       </div>
     );
   }
 
   const date = formatDate(product.created_at);
-  const title = product.description.split("|")[0];
+  const title = titleOf(product.description);
   // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
   const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
   const badge = badgeFor(product);
@@ -48,84 +52,88 @@ export default function ProductClient({ product, suggested }: { product: Product
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <Link href="/" className="inline-flex items-center gap-2 text-gray-500 hover:text-[color:var(--forest)] mb-6 transition-colors">
-        <ArrowRight size={20} /> العودة للكتالوج
+    <div className="mx-auto max-w-6xl">
+      <Link href="/" className="mb-5 inline-flex items-center gap-2 text-[13px] font-semibold text-gray-500 transition-colors hover:text-[color:var(--forest)]">
+        <ArrowRight size={18} /> العودة للكتالوج
       </Link>
 
-      <div className="rise card p-4 md:p-8 flex flex-col md:flex-row gap-8 mb-12">
-        <div className="w-full md:w-1/2 flex flex-col gap-4">
-          <div className="relative w-full aspect-square bg-gray-50 rounded-xl overflow-hidden border border-[color:var(--line)]">
+      <div className="rise shop-card mb-10 flex flex-col gap-8 p-4 md:flex-row md:p-6">
+        <div className="flex w-full flex-col gap-4 md:w-1/2">
+          <div className="group shop-tile relative aspect-square w-full border border-[color:var(--line)] bg-gray-50 transition-shadow duration-200 hover:shadow-md">
             {mainImage ? (
               <>
-                <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} decoding="async" className="w-full h-full object-contain" />
-                <button type="button" onClick={() => setZoom(true)} className="absolute inset-0 w-full h-full cursor-zoom-in group" aria-label="تكبير الصورة">
-                  <span className="absolute bottom-3 left-3 rounded-full bg-white/90 p-2 text-gray-700 shadow group-hover:bg-white"><ZoomIn size={20} /></span>
+                <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} priority sizes="(min-width: 768px) 45vw, 92vw" className="h-full w-full object-contain" />
+                {/* الضغط على الصورة بيفتح المعرض زي ما هو. العدسة بتظهر عند المرور عشان تقول إن الصورة تتكبّر. */}
+                <button type="button" onClick={() => setZoom(true)} className="absolute inset-0 flex cursor-zoom-in items-center justify-center" aria-label="تكبير الصورة">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[color:var(--forest)] shadow-lg transition-opacity duration-200 lg:opacity-0 lg:group-hover:opacity-100">
+                    <ZoomIn size={20} />
+                  </span>
                 </button>
               </>
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
+              <div className="flex h-full w-full items-center justify-center text-[13px] text-gray-400">لا توجد صورة</div>
             )}
           </div>
           {product.images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+            <div className="scrollbar-hide flex gap-2.5 overflow-x-auto pb-1">
               {product.images.map((img, index) => (
                 <button key={index} onClick={() => setMainImage(img)}
-                  className={`w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                  <SmartImg src={imgSrc(img)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                  className={`shop-tile h-20 w-20 flex-shrink-0 border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                  <SmartImg src={imgSrc(img)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        <div className="w-full md:w-1/2 flex flex-col justify-center">
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            <span className="w-fit px-3 py-1 rounded-full text-sm font-semibold text-white" style={{ background: "var(--forest)" }}>{product.category}</span>
+        <div className="flex w-full flex-col justify-center md:w-1/2">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="shop-badge text-white" style={{ background: "var(--forest)" }}>{product.category}</span>
             {badge && (
-              <span className="flex items-center gap-1 rounded-full px-3 py-1 text-sm font-extrabold text-white shadow" style={{ background: badge.color }}>
-                <Flame size={14} /> {badge.label}
+              <span className="shop-badge text-white" style={{ background: badge.color }}>
+                <Flame size={13} /> {badge.label}
               </span>
             )}
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 mb-3 leading-relaxed">{title}</h1>
-          <p className="text-sm text-gray-500 mb-2">كود المنتج: <span dir="ltr">elsafa-{product.id}</span></p>
-          {date && <p className="flex items-center gap-2 text-sm text-gray-500 mb-4"><CalendarDays size={16} /> تاريخ الإضافة: {date}</p>}
 
-          <div className="mb-6">
+          <h1 className="mb-2 text-2xl font-extrabold leading-relaxed text-gray-800 md:text-[30px]">{title}</h1>
+          <p className="text-[13px] text-gray-500">كود المنتج: <span dir="ltr">elsafa-{product.id}</span></p>
+          {date && <p className="mt-1 flex items-center gap-1.5 text-[13px] text-gray-500"><CalendarDays size={15} /> تاريخ الإضافة: {date}</p>}
+
+          <div className="mt-5 border-y border-[color:var(--line)] py-4">
             {disc > 0 && (
-              <p className="flex items-center gap-3 mb-1">
-                <span className="text-lg text-gray-400 line-through">{oldPrice.toLocaleString()} ج.م</span>
-                <span className="text-sm font-bold text-white rounded-full px-2.5 py-0.5" style={{ background: "#c2410c" }}>وفّر {(oldPrice - parsePrice(product.price)).toLocaleString()} ج.م ({disc}%)</span>
+              <p className="mb-1.5 flex flex-wrap items-center gap-2.5">
+                <span className="price-old">{oldPrice.toLocaleString()} ج.م</span>
+                <span className="shop-badge text-white" style={{ background: "#c2410c" }}>وفّر {(oldPrice - parsePrice(product.price)).toLocaleString()} ج.م ({disc}%)</span>
               </p>
             )}
-            <div className="text-3xl font-extrabold price flex items-end gap-2">
-              {product.price} <span className="text-lg text-gray-500 font-normal mb-1">جنيه مصري</span>
+            <div className="price-main">
+              {product.price} <span className="cur">جنيه مصري</span>
             </div>
           </div>
 
           {details.length > 0 && (
-            <div className="mb-6">
-              <h2 className="font-bold text-gray-800 mb-2">تفاصيل المنتج</h2>
-              <ul className="list-disc pr-5 space-y-1 text-gray-700 leading-relaxed">
+            <div className="mt-5">
+              <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
+              <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
                 {details.map((d, i) => <li key={i}>{d}</li>)}
               </ul>
             </div>
           )}
 
-          <div className="flex flex-col gap-3 mb-8 text-gray-600 bg-[color:var(--stone)] p-4 rounded-xl">
-            <div className="flex items-center gap-3"><ShieldCheck style={{ color: "var(--forest)" }} size={20} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
-            <div className="flex items-center gap-3"><Truck style={{ color: "var(--brass)" }} size={20} /><span>شحن لجميع المحافظات</span></div>
-            <p className="text-sm"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
+          <div className="mt-5 flex flex-col gap-2.5 rounded-[12px] bg-[color:var(--stone)] p-4 text-[13.5px] text-gray-600">
+            <div className="flex items-center gap-2.5"><ShieldCheck style={{ color: "var(--forest)" }} size={18} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
+            <div className="flex items-center gap-2.5"><Truck style={{ color: "var(--brass)" }} size={18} /><span>شحن لجميع المحافظات</span></div>
+            <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
           </div>
 
-          <button onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} w-full py-4 text-lg flex items-center justify-center gap-3`}>
-            {added ? <Check size={24} /> : <ShoppingBag size={24} />}
+          <button onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-6 flex w-full items-center justify-center gap-2.5`}>
+            {added ? <Check size={20} /> : <ShoppingBag size={20} />}
             {added ? "تمت الإضافة" : "أضف إلى السلة"}
           </button>
           <a href={waLink(`أريد الاستفسار عن: ${title} - السعر ${product.price} ج.م`)} target="_blank" rel="noopener noreferrer"
-            className="btn-accent mt-3 w-full py-3.5 flex items-center justify-center gap-2">
-            <MessageCircle size={20} /> اسأل أو اطلب عبر واتساب
+            className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
+            <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>
         </div>
       </div>
@@ -136,22 +144,22 @@ export default function ProductClient({ product, suggested }: { product: Product
 
       {suggested.length > 0 && (
         <div>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">منتجات قد تعجبك</h2>
-            <span className="text-sm text-gray-500">من قسم {product.category}</span>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-extrabold text-gray-800">منتجات قد تعجبك</h2>
+            <span className="text-[13px] text-gray-500">من قسم {product.category}</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {suggested.map((p, i) => (
-              <Link href={`/product/${p.id}`} key={p.id} className="rise group" style={{ "--i": i } as React.CSSProperties}>
-                <div className="card flex flex-col h-full">
-                  <div className="card-img h-48 bg-gray-100 overflow-hidden">
-                    {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+              <Link href={`/product/${p.id}`} key={p.id} className="rise group block h-full" style={{ "--i": i } as React.CSSProperties}>
+                <article className="shop-card flex h-full flex-col overflow-hidden transition-shadow duration-150 hover:shadow-md">
+                  <div className="relative aspect-square overflow-hidden bg-gray-100">
+                    {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} sizes="(min-width: 1024px) 280px, 45vw" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                   </div>
-                  <div className="p-4 flex flex-col flex-grow">
-                    <h3 className="text-gray-800 font-semibold mb-2 line-clamp-2 text-sm">{p.description.split("|")[0]}</h3>
-                    <div className="mt-auto pt-3"><span className="text-lg font-bold price">{p.price} ج.م</span></div>
+                  <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+                    <h3 className="line-clamp-2 text-[13.5px] font-bold leading-relaxed text-gray-900">{titleOf(p.description)}</h3>
+                    <span className="price-card mt-auto">{p.price} <span className="cur">ج.م</span></span>
                   </div>
-                </div>
+                </article>
               </Link>
             ))}
           </div>

@@ -1,6 +1,6 @@
 // بيعرض صورة منشور معلّق للأدمن بس (من غير ما التوكن السري يوصل للمتصفح)
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin } from "../../../lib/admin-auth";
+import { requirePerm } from "../../../lib/admin-auth";
 import { adminClient } from "../../../lib/supabase-server";
 import { tgDownload } from "../../../lib/telegram";
 
@@ -8,7 +8,7 @@ import { tgDownload } from "../../../lib/telegram";
 // export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  if (!(await isAdmin())) return new NextResponse("Unauthorized", { status: 401 });
+  if (!(await requirePerm("owner"))) return new NextResponse("Unauthorized", { status: 401 });
   const id = Number(req.nextUrl.searchParams.get("id"));
   if (!Number.isInteger(id)) return new NextResponse("Bad request", { status: 400 });
   const { data } = await adminClient().from("tg_posts").select("file_id").eq("id", id).single();

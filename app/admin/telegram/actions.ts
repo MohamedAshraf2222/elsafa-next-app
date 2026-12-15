@@ -1,6 +1,6 @@
 "use server";
 import { updateTag } from "next/cache";
-import { isAdmin } from "../../lib/admin-auth";
+import { requirePerm } from "../../lib/admin-auth";
 import { adminClient, BUCKET } from "../../lib/supabase-server";
 import { cleanTitle, tgDownload } from "../../lib/telegram";
 import { parsePrice } from "../../lib/utils";
@@ -9,7 +9,7 @@ type Approve = { ids: number[]; dropIds?: number[]; category?: string; descripti
 
 // الموافقة: بنحمّل الصور من تليجرام ونرفعها لـ Supabase، وننشئ المنتج، ونعلّم البوست إنه اتنشر
 export async function approvePost(input: Approve) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   const category = String(input.category ?? "").trim();
   const description = cleanTitle(String(input.description ?? "")); // العنوان بيتنضف من الإيموشن حتى لو اتكتب بإيدك
   const price = parsePrice(String(input.price ?? ""));
@@ -50,7 +50,7 @@ export async function approvePost(input: Approve) {
 }
 
 export async function rejectPost(ids: number[]) {
-  if (!(await isAdmin())) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
   const { error } = await adminClient().from("tg_posts").delete().in("id", ids.slice(0, 10)).eq("status", "pending"); // الرفض = مسح نهائي من الجدول
   return error ? { ok: false as const, error: error.message } : { ok: true as const };
 }
