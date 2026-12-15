@@ -74,8 +74,8 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
               )}
 
               <div className="p-3 flex-1 flex flex-col">
-                <p className="font-bold text-gray-800 text-sm leading-snug line-clamp-2">{it.name}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{it.category}</p>
+                <p className="font-bold text-gray-800 text-sm leading-snug line-clamp-2">{it.name}</p>
                 <div className="mt-auto pt-2 flex items-center justify-between gap-2 text-xs">
                   {it.unit > 0 ? (
                     <span className="text-gray-600">
