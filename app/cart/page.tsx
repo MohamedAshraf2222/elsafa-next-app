@@ -3,6 +3,7 @@ import { useCart } from "../context/CartContext";
 import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { imgSrc } from "../lib/utils";
+import { SHIPPING_NOTE } from "../lib/order";
 import SmartImg from "../components/SmartImg";
 
 export default function CartPage() {
@@ -74,8 +75,12 @@ export default function CartPage() {
           <span className="text-gray-600">المجموع الفرعي:</span>
           <span className="font-semibold">{totalPrice.toLocaleString()} ج.م</span>
         </div>
+        <div className="flex justify-between items-center mb-4">
+          <span className="text-gray-600">الشحن:</span>
+          <span className="font-semibold">{SHIPPING_NOTE}</span>
+        </div>
         <div className="flex justify-between items-center mb-6 pt-4 border-t border-[color:var(--line)]">
-          <span className="text-xl font-bold text-gray-800">الإجمالي:</span>
+          <span className="text-xl font-bold text-gray-800">الإجمالي (قبل الشحن):</span>
           <span key={totalPrice} className="pop text-2xl font-extrabold price">{totalPrice.toLocaleString()} ج.م</span>
         </div>
         <Link href="/checkout" className="btn-accent w-full py-3 text-lg block text-center">إتمام الطلب</Link>

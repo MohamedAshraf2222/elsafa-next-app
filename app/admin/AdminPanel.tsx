@@ -222,7 +222,8 @@ export default function AdminPanel({ products }: { products: Product[] }) {
               </div>
               <div>
                 <label className="text-sm font-semibold text-gray-600">الاسم والوصف</label>
-                <textarea className="field mt-1 min-h-28" required value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="اسم المنتج | تفاصيل إضافية" />
+                <textarea className="field mt-1 min-h-28" required value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="اسم المنتج | المقاس | الخامة | الألوان المتاحة" />
+                <p className="text-xs text-gray-500 mt-1">اللي بعد علامة | بيظهر في صفحة المنتج كتفاصيل.</p>
                 <p className="text-xs text-gray-500 mt-1">الجزء قبل العلامة | هو اللي بيظهر كعنوان.</p>
               </div>
               <div>

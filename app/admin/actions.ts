@@ -1,22 +1,26 @@
 "use server";
 import { cookies } from "next/headers";
 import { updateTag } from "next/cache";
-import { ADMIN_COOKIE, adminToken, checkPassword, isAdmin } from "../lib/admin-auth";
+import { ADMIN_COOKIE, SESSION_SECONDS, adminToken, checkPassword, isAdmin } from "../lib/admin-auth";
+import { allowAttempt, clearAttempts, clientIp } from "../lib/login-limit";
 import { adminClient, BUCKET } from "../lib/supabase-server";
 import { parsePrice } from "../lib/utils";
 import { COLLECTIONS } from "../lib/collections";
 
 export async function login(password: string) {
+  const ip = await clientIp();
+  if (!(await allowAttempt(ip))) return { ok: false as const, error: "محاولات كتير، جرّب بعد ربع ساعة" };
   if (!checkPassword(password)) {
     await new Promise((r) => setTimeout(r, 800)); // تبطيء المحاولات الغلط
-    return { ok: false as const };
+    return { ok: false as const, error: "الباسورد غلط" };
   }
+  await clearAttempts(ip);
   (await cookies()).set(ADMIN_COOKIE, adminToken(), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_SECONDS,
   });
   return { ok: true as const };
 }

@@ -6,6 +6,15 @@ export const abs = (p: string) => (/^https?:\/\//.test(p) ? p : `${SITE_URL}${p.
 export const absImg = (p: string) => abs(imgSrc(p));
 export const productTitle = (d: string) => d.split("|")[0].trim();
 
+// كل صفحة لازم يبقى ليها عنوان و canonical بتوعها (من غير اسم البراند: القالب بيضيفه)
+export const pageMeta = (title: string, description: string, path: string) => ({
+  title,
+  description,
+  alternates: { canonical: path },
+  openGraph: { type: "website" as const, locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", title, description, url: path, images: [{ url: "/photos/hero.jpg" }] },
+  twitter: { card: "summary_large_image" as const, title, description },
+});
+
 export const businessLd = {
   "@context": "https://schema.org",
   "@type": "Store",

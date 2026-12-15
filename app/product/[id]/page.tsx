@@ -5,7 +5,7 @@ import Link from "next/link";
 import { getProducts } from "../../lib/products";
 import { categoryInfo, categorySlug } from "../../lib/categories";
 import { SITE_URL, absImg, productLd, productTitle } from "../../lib/seo";
-import { parsePrice } from "../../lib/utils";
+import { norm, parsePrice } from "../../lib/utils";
 import ProductClient from "./ProductClient";
 
 export async function generateStaticParams() {
@@ -18,9 +18,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const p = (await getProducts()).find((x) => x.id === Number(id));
   if (!p) return { title: "المنتج غير موجود", robots: { index: false, follow: false } };
-  const title = productTitle(p.description);
+  const name = productTitle(p.description);
+  // لو فيه منتج تاني بنفس الاسم، بنميّز العنوان بالكود عشان جوجل ميشوفهمش مكررين
+  const duplicated = (await getProducts()).some((x) => x.id !== p.id && norm(productTitle(x.description)) === norm(name));
+  const title = duplicated ? `${name} - كود ${p.id}` : name;
+  const details = p.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean).join("، ");
   const price = parsePrice(p.price);
-  const desc = `${title} من مصنع الصفا للمفروشات${Number.isFinite(price) && price > 0 ? ` بسعر ${price.toLocaleString("en-US")} ج.م` : ""}. ${p.category}، شحن لكل المحافظات.`;
+  const desc = `${title} من مصنع الصفا للمفروشات${Number.isFinite(price) && price > 0 ? ` بسعر ${price.toLocaleString("en-US")} ج.م` : ""}. ${p.category}، شحن لكل المحافظات.${details ? ` ${details.slice(0, 80)}` : ""}`;
   const img = p.images[0] ? absImg(p.images[0]) : undefined;
   return {
     title,

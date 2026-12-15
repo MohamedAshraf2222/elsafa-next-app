@@ -6,6 +6,7 @@ import { useCart } from "../context/CartContext";
 import { useToast } from "../components/Toast";
 import Invoice, { type InvoiceData } from "../components/Invoice";
 import { SITE, waLink } from "../lib/utils";
+import { PAYMENT_METHODS, SHIPPING_NOTE } from "../lib/order";
 
 const governorates = [
   "القاهرة","الجيزة","الإسكندرية","القليوبية","الغربية","الدقهلية","الشرقية","المنوفية","كفر الشيخ","البحيرة",
@@ -16,7 +17,7 @@ const governorates = [
 export default function CheckoutPage() {
   const { cart, totalPrice, clearCart } = useCart();
   const toast = useToast();
-  const [form, setForm] = useState({ name: "", phone: "", gov: "الغربية", address: "", notes: "" });
+  const [form, setForm] = useState({ name: "", phone: "", gov: "الغربية", address: "", notes: "", payment: PAYMENT_METHODS[0] });
   const [order, setOrder] = useState<InvoiceData | null>(null);
   const [busy, setBusy] = useState(false);
   const invoiceRef = useRef<HTMLDivElement>(null);
@@ -41,6 +42,7 @@ export default function CheckoutPage() {
       customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address },
       items: cart.map((i) => ({ id: i.id, name: i.description.split("|")[0].trim(), code: `elsafa-${i.id}`, qty: i.quantity, price: i.price, image: i.image })),
       total: totalPrice,
+      payment: form.payment,
     };
   };
 
@@ -53,7 +55,7 @@ export default function CheckoutPage() {
   const textMessage = (o: InvoiceData) =>
     `طلب جديد من الموقع\nرقم الفاتورة: ${o.number}\nالاسم: ${o.customer.name}\nالتليفون: ${o.customer.phone}\nالمحافظة: ${o.customer.gov}\nالعنوان: ${o.customer.address}\n\nالمنتجات:\n` +
     o.items.map((i) => `• ${i.name} × ${i.qty} = ${(i.price * i.qty).toLocaleString()} ج.م`).join("\n") +
-    `\n\nالإجمالي: ${o.total.toLocaleString()} ج.م` + (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
+    `\n\nإجمالي المنتجات: ${o.total.toLocaleString()} ج.م\nالشحن: ${SHIPPING_NOTE}\nطريقة الدفع: ${o.payment}` + (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
 
   // الصورة بتتعمل من الفاتورة الظاهرة، والمكتبة بتتحمل وقت الاستخدام بس (مش بتتقل الموقع)
   const makeBlob = async () => {
@@ -114,6 +116,16 @@ export default function CheckoutPage() {
           </select>
           <input className="field" required value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" />
           <textarea className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" />
+          <fieldset className="space-y-2">
+            <legend className="font-bold text-gray-800 mb-2">طريقة الدفع</legend>
+            {PAYMENT_METHODS.map((m) => (
+              <label key={m} className="flex items-center gap-3 rounded-xl border border-[color:var(--line)] px-4 py-3 cursor-pointer">
+                <input type="radio" name="payment" value={m} checked={form.payment === m} onChange={set("payment")} />
+                <span className="text-gray-700">{m}</span>
+              </label>
+            ))}
+            {form.payment !== PAYMENT_METHODS[0] && <p className="text-sm text-gray-500">هنبعتلك بيانات التحويل على واتساب بعد تأكيد الطلب. متحوّلش أي مبلغ قبل التأكيد.</p>}
+          </fieldset>
           <button type="submit" className="btn-accent w-full py-3.5 text-lg">إنشاء الفاتورة</button>
           <p className="text-sm text-gray-500">هتظهر فاتورة بصورة، وتقدر تبعتها على واتساب أو تنزّلها.</p>
         </form>
@@ -128,8 +140,12 @@ export default function CheckoutPage() {
               </li>
             ))}
           </ul>
+          <div className="flex justify-between text-sm py-3 border-t border-[color:var(--line)]">
+            <span className="text-gray-600">الشحن</span>
+            <span className="font-semibold">{SHIPPING_NOTE}</span>
+          </div>
           <div className="flex justify-between items-center pt-3 border-t border-[color:var(--line)]">
-            <span className="font-bold text-gray-800">الإجمالي</span>
+            <span className="font-bold text-gray-800">الإجمالي (قبل الشحن)</span>
             <span className="text-2xl font-extrabold price">{totalPrice.toLocaleString()} ج.م</span>
           </div>
           <Link href="/cart" className="block text-center mt-4 text-sm font-semibold hover:underline" style={{ color: "var(--brass)" }}>تعديل السلة</Link>

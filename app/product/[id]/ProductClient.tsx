@@ -2,23 +2,26 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
-import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays, Flame } from "lucide-react";
+import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays, Flame, ZoomIn } from "lucide-react";
 import Link from "next/link";
 import { parsePrice, waLink, imgSrc, formatDate } from "../../lib/utils";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
 import SmartImg from "../../components/SmartImg";
+import ImageLightbox from "../../components/ImageLightbox";
 
 export default function ProductClient({ product, suggested }: { product: Product | null; suggested: Product[] }) {
   const router = useRouter();
   const { addToCart } = useCart();
   const [mainImage, setMainImage] = useState(product?.images[0] || "");
   const [added, setAdded] = useState(false);
+  const [zoom, setZoom] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMainImage(product?.images[0] || "");
     setAdded(false);
+    setZoom(false);
   }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!product) {
@@ -32,6 +35,8 @@ export default function ProductClient({ product, suggested }: { product: Product
 
   const date = formatDate(product.created_at);
   const title = product.description.split("|")[0];
+  // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
+  const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
   const badge = badgeFor(product);
   const oldPrice = Number(product.old_price) || 0;
   const disc = discountPercent(parsePrice(product.price), oldPrice);
@@ -50,9 +55,14 @@ export default function ProductClient({ product, suggested }: { product: Product
 
       <div className="rise card p-4 md:p-8 flex flex-col md:flex-row gap-8 mb-12">
         <div className="w-full md:w-1/2 flex flex-col gap-4">
-          <div className="w-full aspect-square bg-gray-50 rounded-xl overflow-hidden border border-[color:var(--line)]">
+          <div className="relative w-full aspect-square bg-gray-50 rounded-xl overflow-hidden border border-[color:var(--line)]">
             {mainImage ? (
-              <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} decoding="async" className="w-full h-full object-contain" />
+              <>
+                <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} decoding="async" className="w-full h-full object-contain" />
+                <button type="button" onClick={() => setZoom(true)} className="absolute inset-0 w-full h-full cursor-zoom-in group" aria-label="تكبير الصورة">
+                  <span className="absolute bottom-3 left-3 rounded-full bg-white/90 p-2 text-gray-700 shadow group-hover:bg-white"><ZoomIn size={20} /></span>
+                </button>
+              </>
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
             )}
@@ -79,6 +89,7 @@ export default function ProductClient({ product, suggested }: { product: Product
             )}
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 mb-3 leading-relaxed">{title}</h1>
+          <p className="text-sm text-gray-500 mb-2">كود المنتج: <span dir="ltr">elsafa-{product.id}</span></p>
           {date && <p className="flex items-center gap-2 text-sm text-gray-500 mb-4"><CalendarDays size={16} /> تاريخ الإضافة: {date}</p>}
 
           <div className="mb-6">
@@ -93,9 +104,19 @@ export default function ProductClient({ product, suggested }: { product: Product
             </div>
           </div>
 
+          {details.length > 0 && (
+            <div className="mb-6">
+              <h2 className="font-bold text-gray-800 mb-2">تفاصيل المنتج</h2>
+              <ul className="list-disc pr-5 space-y-1 text-gray-700 leading-relaxed">
+                {details.map((d, i) => <li key={i}>{d}</li>)}
+              </ul>
+            </div>
+          )}
+
           <div className="flex flex-col gap-3 mb-8 text-gray-600 bg-[color:var(--stone)] p-4 rounded-xl">
             <div className="flex items-center gap-3"><ShieldCheck style={{ color: "var(--forest)" }} size={20} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
-            <div className="flex items-center gap-3"><Truck style={{ color: "var(--brass)" }} size={20} /><span>شحن سريع لجميع المحافظات</span></div>
+            <div className="flex items-center gap-3"><Truck style={{ color: "var(--brass)" }} size={20} /><span>شحن لجميع المحافظات</span></div>
+            <p className="text-sm"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
           </div>
 
           <button onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} w-full py-4 text-lg flex items-center justify-center gap-3`}>
@@ -108,6 +129,10 @@ export default function ProductClient({ product, suggested }: { product: Product
           </a>
         </div>
       </div>
+
+      {zoom && mainImage && (
+        <ImageLightbox images={product.images} start={Math.max(product.images.indexOf(mainImage), 0)} alt={title} onClose={() => setZoom(false)} />
+      )}
 
       {suggested.length > 0 && (
         <div>

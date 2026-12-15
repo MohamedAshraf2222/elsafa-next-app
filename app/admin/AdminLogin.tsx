@@ -17,7 +17,7 @@ export default function AdminLogin() {
     const res = await login(pw);
     setBusy(false);
     if (res.ok) router.refresh();
-    else toast("الباسورد غلط", "error");
+    else toast(res.error, "error");
   };
 
   return (

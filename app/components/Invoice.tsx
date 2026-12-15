@@ -1,4 +1,5 @@
 import { LOGO_SRC, SITE, imgSrc } from "../lib/utils";
+import { SHIPPING_NOTE } from "../lib/order";
 
 // ألوان الفاتورة: غيّرهم هنا لو عايزها حمرا زي القديمة (ACCENT = "#c40000")
 const ACCENT = "#14352e";
@@ -12,6 +13,7 @@ export type InvoiceData = {
   customer: { name: string; phone: string; gov: string; address: string };
   items: InvoiceItem[];
   total: number;
+  payment: string;
 };
 
 const money = (n: number) => `${n.toLocaleString("en-US")} جنيه`;
@@ -61,8 +63,14 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
         </div>
       ))}
 
+      <div style={{ padding: "10px 10px 0", lineHeight: 1.9 }}>
+        <div style={{ display: "flex", justifyContent: "space-between" }}><span>إجمالي المنتجات</span><b>{money(data.total)}</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}><span>الشحن</span><b>{SHIPPING_NOTE}</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}><span>طريقة الدفع</span><b>{data.payment}</b></div>
+      </div>
+
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, padding: "10px 10px", background: SOFT, borderRadius: 8 }}>
-        <b style={{ fontSize: 15, color: ACCENT }}>الإجمالي: {money(data.total)}</b>
+        <b style={{ fontSize: 15, color: ACCENT }}>الإجمالي قبل الشحن: {money(data.total)}</b>
         <span style={{ color: "#6b7571", fontSize: 11 }}>الأصناف: {data.items.length} · القطع: {pieces}</span>
       </div>
 

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Factory, Boxes, Truck, MessageCircle } from "lucide-react";
 import { SITE, waLink } from "../lib/utils";
+import { pageMeta } from "../lib/seo";
 
-export const metadata = { title: "من نحن | مصنع الصفا للمفروشات" };
+export const metadata = pageMeta("من نحن", "مصنع الصفا للمفروشات وتجارة الجملة في المحلة الكبرى: تصنيع مباشر وشحن لكل المحافظات.", "/about");
 
 const values = [
   { icon: Factory, title: "تصنيع مباشر", text: "المنتجات بتخرج من المصنع لعميلنا من غير وسطاء، وده اللي بيخلّي السعر مناسب." },

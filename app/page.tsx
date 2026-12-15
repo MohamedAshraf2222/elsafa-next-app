@@ -3,6 +3,11 @@ import { getProducts } from "./lib/products";
 import { getBundles } from "./lib/bundles";
 import HomeClient from "./components/HomeClient";
 
+export const metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { type: "website" as const, locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", url: "/", title: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", description: "مفروشات بسعر المصنع وشحن لكل المحافظات.", images: [{ url: "/photos/hero.jpg" }] },
+};
+
 async function Catalog() {
   const [products, bundles] = await Promise.all([getProducts(), getBundles()]);
   return <HomeClient products={products} bundles={bundles} />;

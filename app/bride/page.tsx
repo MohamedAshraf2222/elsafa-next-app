@@ -3,15 +3,13 @@ import Link from "next/link";
 import { Check, Gift, MessageCircle, Phone } from "lucide-react";
 import { getBundles } from "../lib/bundles";
 import { getProducts } from "../lib/products";
+import { pageMeta } from "../lib/seo";
 import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
 import { discountPercent } from "../lib/collections";
 import BundleItems from "../components/BundleItems";
 import SmartImg from "../components/SmartImg";
 
-export const metadata = {
-  title: "عروض العروسة | مصنع الصفا للمفروشات",
-  description: "عروض جهاز العروسة من مصنع الصفا بأسعار الجملة، وشحن لكل المحافظات.",
-};
+export const metadata = pageMeta("عروض العروسة", "عروض جهاز العروسة من مصنع الصفا بأسعار الجملة، وشحن لكل المحافظات.", "/bride");
 
 async function List() {
   const [bundles, products] = await Promise.all([getBundles(), getProducts()]);

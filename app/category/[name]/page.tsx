@@ -7,7 +7,7 @@ import { getProducts } from "../../lib/products";
 import { categoriesOf, safeDecode } from "../../lib/categories";
 import { SITE_URL, abs, productTitle } from "../../lib/seo";
 import { SITE, imgSrc, waLink } from "../../lib/utils";
-import SmartImg from "../../components/SmartImg";
+import CategoryGrid from "../../components/CategoryGrid";
 
 async function load(name: string) {
   const cats = categoriesOf(await getProducts());
@@ -54,21 +54,7 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
       </p>
       <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="btn-accent px-5 py-2.5 inline-flex items-center gap-2 mb-8"><MessageCircle size={18} /> اسأل على واتساب</a>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-        {cat.items.map((p, i) => (
-          <Link key={p.id} href={`/product/${p.id}`} className="group block h-full">
-            <article className="h-full flex flex-col bg-white border border-[color:var(--line)] rounded-2xl overflow-hidden hover:shadow-md transition-shadow">
-              <div className="aspect-square bg-gray-100 overflow-hidden">
-                {p.images?.[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} loading={i < 4 ? "eager" : "lazy"} decoding="async" className="w-full h-full object-cover" />}
-              </div>
-              <div className="p-4 flex flex-col gap-1.5 flex-1">
-                <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base">{productTitle(p.description)}</h2>
-                <span className="text-xl font-extrabold price mt-auto">{p.price} <span className="text-sm text-gray-500 font-normal">ج.م</span></span>
-              </div>
-            </article>
-          </Link>
-        ))}
-      </div>
+      <CategoryGrid items={cat.items.map((p) => ({ id: p.id, title: productTitle(p.description), text: p.description, price: p.price, image: p.images?.[0] ?? "" }))} />
 
       <section className="mt-12">
         <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>

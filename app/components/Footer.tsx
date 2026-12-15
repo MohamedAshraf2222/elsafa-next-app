@@ -25,6 +25,11 @@ export default async function Footer() {
             <li><Link href="/about" className="hover:text-white">من نحن</Link></li>
             <li><Link href="/contact" className="hover:text-white">تواصل معنا</Link></li>
             <li><Link href="/cart" className="hover:text-white">السلة</Link></li>
+            <li><Link href="/faq" className="hover:text-white">الأسئلة الشائعة</Link></li>
+            <li><Link href="/shipping" className="hover:text-white">الشحن والتوصيل</Link></li>
+            <li><Link href="/returns" className="hover:text-white">الاستبدال والاسترجاع</Link></li>
+            <li><Link href="/privacy" className="hover:text-white">سياسة الخصوصية</Link></li>
+            <li><Link href="/terms" className="hover:text-white">الشروط والأحكام</Link></li>
           </ul>
         </div>
 
