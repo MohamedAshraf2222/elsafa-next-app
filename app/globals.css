@@ -189,3 +189,17 @@ input[type="checkbox"]::before {
 input[type="checkbox"]:checked { background: var(--forest); border-color: var(--forest); }
 input[type="checkbox"]:checked::before { transform: rotate(45deg) scale(1); }
 input[type="radio"]:disabled, input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ============================================================
+   زرار واتساب العايم: مكانه محجوز، وبيختفي لما يبقى فوق زرار أساسي
+   (data-cta) عشان ميبقاش بيلبس على "أضف إلى السلة" أو "إنشاء الفاتورة".
+   ============================================================ */
+.float-wa {
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  left: 1.5rem;
+  transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+}
+.float-wa[data-hidden="1"] { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px); }
+/* مساحة تحت المحتوى عشان الزرار ميلاقيش آخر عنصر في الصفحة تحته */
+main { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 640px) { main { padding-bottom: 6rem; } }

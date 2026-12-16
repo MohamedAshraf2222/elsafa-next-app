@@ -83,7 +83,7 @@ export default function CartPage() {
           <span className="text-xl font-bold text-gray-800">الإجمالي (قبل الشحن):</span>
           <span key={totalPrice} className="pop price-main">{totalPrice.toLocaleString()} <span className="cur">ج.م</span></span>
         </div>
-        <Link href="/checkout" className="btn-accent btn-lg w-full block text-center">إتمام الطلب</Link>
+        <Link data-cta href="/checkout" className="btn-accent btn-lg w-full block text-center">إتمام الطلب</Link>
       </div>
     </div>
   );

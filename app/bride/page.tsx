@@ -76,7 +76,7 @@ async function List() {
                     <span className="price-main">{price > 0 ? price.toLocaleString() : b.price} <span className="cur">ج.م</span></span>
                   </div>
                   <div className="flex flex-wrap gap-3">
-                    <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={20} /> اطلب العرض</a>
+                    <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" data-cta className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={20} /> اطلب العرض</a>
                     <a href={telLink} className="btn-primary btn-md inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
                   </div>
                 </div>
@@ -111,7 +111,7 @@ async function List() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-lg inline-flex items-center gap-2"><MessageCircle size={22} /> اطلب العرض على واتساب</a>
+                <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" data-cta className="btn-accent btn-lg inline-flex items-center gap-2"><MessageCircle size={22} /> اطلب العرض على واتساب</a>
                 <a href={telLink} className="btn-primary btn-lg inline-flex items-center gap-2" dir="ltr"><Phone size={18} /> {SITE.phoneLocal}</a>
               </div>
             </div>

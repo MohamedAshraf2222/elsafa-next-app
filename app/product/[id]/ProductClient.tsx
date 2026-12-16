@@ -127,12 +127,12 @@ export default function ProductClient({ product, suggested }: { product: Product
             <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
           </div>
 
-          <button onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-6 flex w-full items-center justify-center gap-2.5`}>
+          <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-6 flex w-full items-center justify-center gap-2.5`}>
             {added ? <Check size={20} /> : <ShoppingBag size={20} />}
             {added ? "تمت الإضافة" : "أضف إلى السلة"}
           </button>
           <a href={waLink(`أريد الاستفسار عن: ${title} - السعر ${product.price} ج.م`)} target="_blank" rel="noopener noreferrer"
-            className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
+            data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
             <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>
         </div>

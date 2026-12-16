@@ -174,7 +174,7 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <button type="submit" disabled={busy} className="btn-accent btn-lg w-full disabled:opacity-60 inline-flex items-center justify-center gap-2">
+          <button data-cta type="submit" disabled={busy} className="btn-accent btn-lg w-full disabled:opacity-60 inline-flex items-center justify-center gap-2">
             {busy && <Loader2 size={20} className="animate-spin" />}
             {placed ? "عرض الفاتورة" : busy ? "جاري تسجيل الطلب..." : "إنشاء الفاتورة"}
           </button>
