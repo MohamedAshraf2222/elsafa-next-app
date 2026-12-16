@@ -201,5 +201,7 @@ input[type="radio"]:disabled, input[type="checkbox"]:disabled { opacity: .45; cu
 }
 .float-wa[data-hidden="1"] { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px); }
 /* مساحة تحت المحتوى عشان الزرار ميلاقيش آخر عنصر في الصفحة تحته */
-main { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 640px) { main { padding-bottom: 6rem; } }
+main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 640px) { main.container { padding-bottom: 6rem; } }
+/* على الموبايل الفوتر كمان بياخد مساحة تحت عشان الزرار العايم ميلاقيش سطر الحقوق تحته */
+@media (max-width: 639px) { footer.site-footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); } }

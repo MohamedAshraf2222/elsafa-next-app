@@ -8,7 +8,7 @@ import { categoriesOf } from "../lib/categories";
 export default async function Footer() {
   const cats = categoriesOf(await getProducts());
   return (
-    <footer className="hero-weave text-white mt-16 pb-6">
+    <footer className="site-footer hero-weave text-white mt-16 pb-6">
       <div className="container mx-auto px-4 pt-12 grid gap-10 md:grid-cols-4">
         <div>
           <Logo size={56} className="mb-3" />
