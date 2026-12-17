@@ -8,6 +8,7 @@ import Navbar from "./components/Navbar";
 import AdminNav from "./components/AdminNav";
 import Footer from "./components/Footer";
 import FloatingContact from "./components/FloatingContact";
+import SourceCapture from "./components/SourceCapture";
 import { getBundles } from "./lib/bundles";
 import { getProducts } from "./lib/products";
 import { categoriesOf } from "./lib/categories";
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main className="container mx-auto px-4 py-8">{children}</main>
             <Footer />
             <FloatingContact />
+        <SourceCapture />
           </CartProvider>
         </ToastProvider>
       </body>

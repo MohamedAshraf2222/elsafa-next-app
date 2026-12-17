@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { MessageCircle } from "lucide-react";
 import { waLink } from "../lib/utils";
+import { track } from "../lib/track";
 
 // زرار واتساب واحد هادي (أسفل اليسار)، والتليفون موجود في الهيدر والفوتر.
 // الزرار بيختفي لوحده لما يبقى فوق زرار أساسي في الصفحة (زي "أضف إلى السلة"
@@ -48,6 +49,7 @@ export default function FloatingContact() {
     <a
       ref={ref}
       href={waLink()}
+      onClick={() => track({ product_id: 0, kind: "wa" })}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="تواصل معنا عبر واتساب"

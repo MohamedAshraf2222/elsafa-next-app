@@ -44,6 +44,8 @@ export function paymentNote(p: PaymentKey): string {
 export const STORE_HOURS: { days: string[]; opens: string; closes: string }[] = [
   // { days: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "09:00", closes: "21:00" },
 ];
-export const SOCIAL_LINKS: string[] = [
-  // "https://www.facebook.com/...",
-];
+// صفحة فيسبوك الرسمية. لو الاسم اتحوّل لـ facebook.com/elsafa بعدين، غيّر السطر ده بس
+// (الفوتر والـ structured data بياخدوا منها كلهم).
+export const FACEBOOK_PAGE = "https://www.facebook.com/elsafafactory/";
+
+export const SOCIAL_LINKS: string[] = [FACEBOOK_PAGE];

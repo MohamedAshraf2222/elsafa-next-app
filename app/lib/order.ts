@@ -15,6 +15,8 @@ export type PlacedOrder = {
   items: OrderItem[];
   subtotal: number;
   shipping: number | null; // null = لسه بيتحسب بعد التأكيد
+  discount: number;
+  couponCode: string | null;
   total: number;
   payment: PaymentKey;
 };
@@ -26,8 +28,9 @@ export type CreateOrderInput = {
   payment: string;
   items: { id: number; qty: number }[];
   expectedSubtotal: number; // إجمالي المنتجات اللي العميل شايفه، عشان نرفض لو الأسعار اتغيرت
+  coupon?: string; // كود الخصم لو العميل كتبه
 };
 
 export type CreateOrderResult =
   | { ok: true; order: PlacedOrder }
-  | { ok: false; error: string; code?: "total_changed" | "unavailable" };
+  | { ok: false; error: string; code?: "total_changed" | "unavailable" | "coupon" };

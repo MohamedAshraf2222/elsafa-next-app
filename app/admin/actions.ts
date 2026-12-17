@@ -1,11 +1,12 @@
 "use server";
 import { cookies } from "next/headers";
 import { updateTag } from "next/cache";
-import { ADMIN_COOKIE, checkPassword, hashPassword, makeSessionValue, normId, requirePerm, sessionConfigured, verifyPassword, type Perm, type Session } from "../lib/admin-auth";
+import { ADMIN_COOKIE, checkPassword, getSession, hashPassword, makeSessionValue, normId, requirePerm, sessionConfigured, verifyPassword, type Perm, type Session } from "../lib/admin-auth";
 import { blocked, clearHits, hit } from "../lib/rate-limit";
 import { allowAttempt, clearAttempts, clientIp } from "../lib/login-limit";
 import { adminClient, BUCKET, serviceConfigured } from "../lib/supabase-server";
 import { parsePrice } from "../lib/utils";
+import { logAudit } from "../lib/audit";
 import { COLLECTIONS } from "../lib/collections";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -68,10 +69,13 @@ export async function login(identifier: string, password: string) {
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
+  await logAudit({ ...sess, exp: 0 }, { action: "auth.login", entity: "auth", entityId: sess.uid, summary: sess.name + " دخل لوحة التحكم" });
   return { ok: true as const, role: sess.role };
 }
 
 export async function logout() {
+  const s = await getSession();
+  if (s) await logAudit(s, { action: "auth.logout", entity: "auth", entityId: s.uid, summary: s.name + " خرج من لوحة التحكم" });
   (await cookies()).delete(ADMIN_COOKIE);
 }
 
@@ -89,10 +93,11 @@ export async function createUploadUrls(count: number) {
   return out;
 }
 
-type Input = { id?: number; category: string; description: string; price: string; images: string[]; oldPrice?: string; tags?: string[] };
+type Input = { id?: number; category: string; description: string; price: string; images: string[]; oldPrice?: string; tags?: string[]; available?: boolean };
 
 export async function saveProduct(input: Input) {
   if (!(await requirePerm("products"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
   const category = input.category.trim();
   const description = input.description.trim();
   const price = parsePrice(input.price);
@@ -108,14 +113,18 @@ export async function saveProduct(input: Input) {
   const tags = (input.tags ?? []).filter((t) => valid.includes(t));
 
   const sb = adminClient();
-  const row = { category, description, price, images, old_price, tags };
+  const row = { category, description, price, images, old_price, tags, available: input.available !== false };
   const hint = " (هل شغّلت supabase-collections.sql؟)";
+  const name = description.split("|")[0].trim();
   if (input.id) {
+    const { data: beforeRow } = await sb.from("products").select("category, description, price, images, old_price, tags, available").eq("id", input.id).maybeSingle();
     const { error } = await sb.from("products").update(row).eq("id", input.id);
     if (error) return { ok: false as const, error: error.message + hint };
+    await logAudit(session, { action: "product.update", entity: "product", entityId: input.id, summary: name, before: beforeRow ?? null, after: row });
   } else {
     const { data, error } = await sb.from("products").insert(row).select("id").single();
     if (error || !data) return { ok: false as const, error: (error?.message ?? "فشل الحفظ") + hint };
+    await logAudit(session, { action: "product.create", entity: "product", entityId: data.id, summary: name, after: row });
   }
   updateTag("products"); // الموقع يتحدث فوراً
   return { ok: true as const };
@@ -123,8 +132,9 @@ export async function saveProduct(input: Input) {
 
 export async function deleteProduct(id: number) {
   if (!(await requirePerm("products"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
   const sb = adminClient();
-  const { data } = await sb.from("products").select("images").eq("id", id).single();
+  const { data } = await sb.from("products").select("description, category, price, old_price, images, tags, available").eq("id", id).single();
   // نمسح الصور المرفوعة على Supabase بس (الصور اللي في public مش بنلمسها)
   const marker = `/object/public/${BUCKET}/`;
   const paths = ((data?.images as string[] | undefined) ?? [])
@@ -133,6 +143,7 @@ export async function deleteProduct(id: number) {
   if (paths.length) await sb.storage.from(BUCKET).remove(paths);
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
+  await logAudit(session, { action: "product.delete", entity: "product", entityId: id, summary: String(data?.description ?? "").split("|")[0].trim(), before: data ?? null });
   updateTag("products");
   return { ok: true as const };
 }
@@ -140,30 +151,77 @@ export async function deleteProduct(id: number) {
 // ---------- تعديل كل الأسعار بنسبة (بدالة SQL في Supabase، مع نسخة احتياطية للتراجع) ----------
 export async function adjustPrices(pct: number, roundTo: number) {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
   if (!Number.isFinite(pct) || pct <= -90 || pct > 500) return { ok: false as const, error: "النسبة غير صحيحة" };
   const round_to = [1, 5, 10].includes(roundTo) ? roundTo : 1;
   const { data, error } = await adminClient().rpc("adjust_prices", { pct, round_to }).abortSignal(AbortSignal.timeout(30000));
   if (error) return { ok: false as const, error: `${error.message} (هل شغّلت supabase-prices.sql؟)` };
+  const count = Number(data);
+  // الدفعة بتتسجل في السجل، واسم الفاعل بيتكتب على صفوف price_backup (الأسعار القديمة مش بنكرّرها في جدول تاني)
+  let batchId: string | null = null;
+  try {
+    const { data: b } = await adminClient().from("price_backup").select("batch_id").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    batchId = (b?.batch_id as string | undefined) ?? null;
+    if (batchId) {
+      await adminClient().from("price_backup").update({ actor_uid: session?.uid ?? null, actor_name: session?.name ?? null, actor_role: session?.role ?? null }).eq("batch_id", batchId);
+    }
+  } catch (e) {
+    console.error("price batch stamp failed:", (e as Error).message);
+  }
+  await logAudit(session, {
+    action: "prices.adjust", entity: "price_batch", entityId: batchId,
+    summary: `عدّل ${count} سعر بنسبة ${pct > 0 ? "+" : ""}${pct}% (تقريب لـ ${round_to})`,
+    after: { count, pct, round_to },
+  });
   updateTag("products"); // الموقع يتحدث فوراً
-  return { ok: true as const, count: Number(data) };
+  return { ok: true as const, count };
 }
 
 export async function undoPriceChange() {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
+  const sb = adminClient();
+  // بنصوّر الدفعة قبل الرجوع لأن دالة الرجوع بتمسح صفوفها من price_backup
+  let batchId: string | null = null;
+  let lines: { id: number; desc: string; from: number; to: number }[] = [];
+  try {
+    const { data: b } = await sb.from("price_backup").select("batch_id").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    batchId = (b?.batch_id as string | undefined) ?? null;
+    if (batchId) {
+      const { data: old } = await sb.from("price_backup").select("product_id, old_price").eq("batch_id", batchId).limit(2000);
+      const ids = (old ?? []).map((r) => Number(r.product_id));
+      const now = new Map<number, { price: number; desc: string }>();
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data: ps } = await sb.from("products").select("id, price, description").in("id", ids.slice(i, i + 150));
+        for (const p of ps ?? []) now.set(Number(p.id), { price: Number(p.price), desc: String(p.description ?? "").split("|")[0].trim().slice(0, 40) });
+      }
+      lines = (old ?? []).map((r) => {
+        const id = Number(r.product_id);
+        const cur = now.get(id);
+        return { id, desc: cur?.desc ?? "", from: cur?.price ?? 0, to: Number(r.old_price) };
+      }).slice(0, 1000);
+    }
+  } catch (e) {
+    console.error("undo snapshot failed:", (e as Error).message);
+  }
   const { data, error } = await adminClient().rpc("undo_last_price_change").abortSignal(AbortSignal.timeout(30000));
   if (error) return { ok: false as const, error: error.message };
+  const count = Number(data);
+  await logAudit(session, { action: "prices.undo", entity: "price_batch", entityId: batchId, summary: `رجّع ${count} سعر لسعرهم القديم`, after: { count, lines } });
   updateTag("products");
-  return { ok: true as const, count: Number(data) };
+  return { ok: true as const, count };
 }
 
 // ---------- عرض العروسة (من منتجات الكتالوج) ----------
 type BundleInput = {
   id?: number; title: string; description: string; price: string;
   productItems: { id: number; qty: number }[]; notes: string[]; active: boolean;
+  offerEndsAt?: string; // وقت انتهاء العرض (datetime-local) - فاضي يعني عرض مفتوح
 };
 
 export async function saveBundle(input: BundleInput) {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
   const title = input.title.trim();
   const description = input.description.trim();
   const price = parsePrice(input.price);
@@ -177,18 +235,34 @@ export async function saveBundle(input: BundleInput) {
   const items = (input.notes ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 20);
   if (product_items.length === 0) return { ok: false as const, error: "اختار منتج واحد على الأقل للعرض" };
 
-  const row = { title, description, price, product_items, items, active: !!input.active };
+  const rawEnd = (input.offerEndsAt ?? "").trim();
+  const endDate = rawEnd ? new Date(rawEnd) : null;
+  if (rawEnd && (!endDate || Number.isNaN(endDate.getTime()))) return { ok: false as const, error: "وقت انتهاء العرض غير صحيح" };
+  const offer_ends_at = endDate ? endDate.toISOString() : null;
+
+  const row = { title, description, price, product_items, items, active: !!input.active, offer_ends_at };
   const sb = adminClient();
+  const { data: beforeRow } = input.id
+    ? await sb.from("bundles").select("title, description, price, product_items, items, active, offer_ends_at").eq("id", input.id).maybeSingle()
+    : { data: null };
   const { error } = input.id ? await sb.from("bundles").update(row).eq("id", input.id) : await sb.from("bundles").insert(row);
-  if (error) return { ok: false as const, error: `${error.message} (هل شغّلت supabase-collections.sql؟)` };
+  if (error) return { ok: false as const, error: `${error.message} (هل شغّلت supabase-collections.sql و supabase-coupons.sql؟)` };
+  await logAudit(session, {
+    action: input.id ? "bundle.update" : "bundle.create", entity: "bundle", entityId: input.id ?? null,
+    summary: title, before: beforeRow ?? null, after: row,
+  });
   updateTag("bundles");
   return { ok: true as const };
 }
 
 export async function deleteBundle(id: number) {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
-  const { error } = await adminClient().from("bundles").delete().eq("id", id);
+  const session = await getSession();
+  const sb = adminClient();
+  const { data: beforeRow } = await sb.from("bundles").select("title, description, price, product_items, items, active, offer_ends_at").eq("id", id).maybeSingle();
+  const { error } = await sb.from("bundles").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
+  await logAudit(session, { action: "bundle.delete", entity: "bundle", entityId: id, summary: String(beforeRow?.title ?? ""), before: beforeRow ?? null });
   updateTag("bundles");
   return { ok: true as const };
 }
@@ -196,10 +270,11 @@ export async function deleteBundle(id: number) {
 // ---------- أقسام الرئيسية: إضافة/إزالة منتج من قسم ----------
 export async function setSection(productId: number, key: string, on: boolean) {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
   const valid: string[] = COLLECTIONS.map((c) => c.key);
   if (!valid.includes(key)) return { ok: false as const, error: "قسم غير معروف" };
   const sb = adminClient();
-  const { data, error } = await sb.from("products").select("tags").eq("id", productId).single();
+  const { data, error } = await sb.from("products").select("tags, description, old_price").eq("id", productId).single();
   if (error) return { ok: false as const, error: `${error.message} (هل شغّلت supabase-collections.sql؟)` };
   const set = new Set<string>((data?.tags as string[] | null) ?? []);
   if (on) set.add(key); else set.delete(key);
@@ -207,17 +282,31 @@ export async function setSection(productId: number, key: string, on: boolean) {
   if (!on && key === "sale") patch.old_price = null; // إزالته من التخفيضات تمسح السعر قبل التخفيض
   const { error: e2 } = await sb.from("products").update(patch).eq("id", productId);
   if (e2) return { ok: false as const, error: e2.message };
+  await logAudit(session, {
+    action: "product.section", entity: "product", entityId: productId,
+    summary: (on ? "ضاف المنتج لـ " : "شال المنتج من ") + key + (String(data?.description ?? "") ? " — " + String(data?.description).split("|")[0].trim() : ""),
+    before: { tags: (data?.tags as string[] | null) ?? [], old_price: data?.old_price ?? null },
+    after: patch,
+  });
   updateTag("products");
   return { ok: true as const };
 }
 
 export async function setOldPrice(productId: number, value: string) {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
   const raw = value.trim();
   const n = raw ? parsePrice(raw) : null;
   if (n !== null && (!Number.isFinite(n) || n <= 0)) return { ok: false as const, error: "السعر غير صحيح" };
-  const { error } = await adminClient().from("products").update({ old_price: n }).eq("id", productId);
+  const sb = adminClient();
+  const { data: beforeRow } = await sb.from("products").select("description, old_price").eq("id", productId).maybeSingle();
+  const { error } = await sb.from("products").update({ old_price: n }).eq("id", productId);
   if (error) return { ok: false as const, error: error.message };
+  await logAudit(session, {
+    action: "product.old_price", entity: "product", entityId: productId,
+    summary: String(beforeRow?.description ?? "").split("|")[0].trim() || undefined,
+    before: { old_price: beforeRow?.old_price ?? null }, after: { old_price: n },
+  });
   updateTag("products");
   return { ok: true as const };
 }

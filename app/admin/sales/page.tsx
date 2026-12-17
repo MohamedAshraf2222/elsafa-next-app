@@ -7,6 +7,7 @@ import AdminLogin from "../AdminLogin";
 import NoAccess from "../NoAccess";
 import { PageHeader } from "../ui";
 import OrdersTable, { type OrderRow } from "./OrdersTable";
+import { sourceLabel } from "../../lib/source";
 
 export const metadata = { title: "المبيعات", robots: { index: false, follow: false } };
 
@@ -71,6 +72,14 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
       byCat.set(c, (byCat.get(c) ?? 0) + it.qty * it.price);
     }
   }
+  // المصادر: الحملة أو القناة أو موقع الإحالة اللي جت منه الفاتورة
+  const bySource = new Map<string, { count: number; revenue: number }>();
+  for (const o of valid) {
+    const k = sourceLabel(o);
+    const e = bySource.get(k) ?? { count: 0, revenue: 0 };
+    e.count += 1; e.revenue += Number(o.total);
+    bySource.set(k, e);
+  }
   const best = [...sold.values()].sort((a, b) => b.qty - a.qty).slice(0, 10);
   const nonSellers = products.filter((p) => !sold.has(p.id));
   const days: { label: string; value: number }[] = [];
@@ -85,6 +94,7 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
         actions={
           <div className="flex flex-wrap gap-2">
             {RANGES.map(([k, l]) => <Link key={k} href={`/admin/sales?range=${k}`} className={`adm-chip ${range[0] === k ? "adm-chip-on" : ""}`}>{l}</Link>)}
+            <a href={`/admin/sales/export?range=${range[0]}`} className="adm-btn adm-btn-ghost adm-btn-sm">نزّل Excel / CSV</a>
           </div>
         }
       />
@@ -125,6 +135,25 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
             {nonSellers.length > 40 && <p className="mt-2 text-xs text-gray-500">وغيرهم {nonSellers.length - 40}.</p>}
           </section>
         </div>
+
+        <section className="adm-card p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[15px] font-extrabold text-gray-800">الطلبات جاية من فين</h2>
+            <Link href="/admin/sales/campaigns" className="adm-btn adm-btn-ghost adm-btn-sm">مصاريف الحملات وتكلفة الطلب</Link>
+          </div>
+          {bySource.size ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Bars rows={[...bySource].sort((a, b) => b[1].count - a[1].count).map(([label, v]) => ({ label, value: v.count }))} />
+              <ul className="space-y-1 text-[12.5px] text-gray-600">
+                {[...bySource].sort((a, b) => b[1].revenue - a[1].revenue).map(([label, v]) => (
+                  <li key={label} className="flex justify-between gap-3"><span className="line-clamp-1">{label}</span><span className="shrink-0 font-semibold tabular-nums">{money(v.revenue)}</span></li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-[13px] text-gray-500">لسه مفيش طلبات في الفترة دي.</p>
+          )}
+        </section>
 
         <OrdersTable orders={orders.slice(0, 200)} />
         {orders.length > 200 && <p className="text-center text-xs text-gray-500">معروض آخر 200 فاتورة من {orders.length}.</p>}

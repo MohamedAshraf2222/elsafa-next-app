@@ -12,8 +12,8 @@ import { Empty, Modal, PageHeader } from "./ui";
 
 const BUCKET = "product-images";
 type NewFile = { file: File; preview: string };
-type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; oldPrice: string; tags: string[] };
-const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], oldPrice: "", tags: [] };
+type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; oldPrice: string; tags: string[]; available: boolean };
+const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], oldPrice: "", tags: [], available: true };
 
 // لو الطلب علّق (السيرفر وقف أو اتقطع) منفضلش على "جاري التطبيق" للأبد
 const withTimeout = <T,>(p: Promise<T>, ms = 45000) =>
@@ -53,7 +53,7 @@ export default function AdminPanel({ products, role = "owner" }: { products: Pro
   }, [products, q, cat]);
 
   const openNew = () => setDraft({ ...emptyDraft, category: cat });
-  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [] });
+  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [], available: p.available !== false });
   const close = () => { draft?.newFiles.forEach((f) => URL.revokeObjectURL(f.preview)); setDraft(null); };
 
   const addFiles = (files: FileList | null) => {
@@ -79,7 +79,7 @@ export default function AdminPanel({ products, role = "owner" }: { products: Pro
           uploaded.push(targets[i].publicUrl);
         }
       }
-      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], oldPrice: draft.oldPrice, tags: draft.tags });
+      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], oldPrice: draft.oldPrice, tags: draft.tags, available: draft.available });
       if (!res.ok) { toast(res.error, "error"); return; }
       toast(draft.id ? "تم حفظ التعديلات" : "تمت إضافة المنتج");
       close();
@@ -169,7 +169,10 @@ export default function AdminPanel({ products, role = "owner" }: { products: Pro
                 : <span className="adm-thumb flex items-center justify-center text-gray-300"><ImageOff size={16} /></span>}
 
               <div className="min-w-40 flex-1">
-                <p className="truncate text-[13.5px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
+                <p className="flex items-center gap-2 truncate text-[13.5px] font-semibold text-gray-800">
+                  <span className="truncate">{p.description.split("|")[0]}</span>
+                  {p.available === false && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">غير متاح</span>}
+                </p>
                 <p className="mt-0.5 truncate text-xs text-gray-500">
                   {p.category}{p.created_at ? ` · ${formatDate(p.created_at)}` : ""}{(p.tags ?? []).length ? ` · ${(p.tags ?? []).map((t) => COLLECTIONS.find((c) => c.key === t)?.title ?? t).join("، ")}` : ""}{p.old_price ? ` · قبل: ${p.old_price}` : ""}
                 </p>
@@ -257,6 +260,14 @@ export default function AdminPanel({ products, role = "owner" }: { products: Pro
                 <input id="oldPrice" className="adm-field mt-1 adm-num" inputMode="decimal" value={draft.oldPrice} onChange={(e) => setDraft({ ...draft, oldPrice: e.target.value })} placeholder="مثال: 800" />
               </div>
             </div>
+
+            <label className="flex cursor-pointer items-start gap-3 rounded-[10px] border border-[color:var(--line)] px-3.5 py-3">
+              <input type="checkbox" className="mt-0.5 shrink-0" checked={draft.available} onChange={(e) => setDraft({ ...draft, available: e.target.checked })} />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-[13px] font-semibold text-gray-700">متاح للبيع</span>
+                <span className="text-[12px] leading-relaxed text-gray-500">لو شلت العلامة، المنتج بيتشال من الموقع وماينفعش يتحط في السلة ولا في الطلبات</span>
+              </span>
+            </label>
 
             <div>
               <label className={label}>يظهر في أقسام الصفحة الرئيسية</label>

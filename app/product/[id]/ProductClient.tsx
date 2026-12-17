@@ -9,6 +9,7 @@ import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
 import SmartImg from "../../components/SmartImg";
 import ImageLightbox from "../../components/ImageLightbox";
+import { track, trackView } from "../../lib/track";
 
 export default function ProductClient({ product, suggested }: { product: Product | null; suggested: Product[] }) {
   const router = useRouter();
@@ -22,6 +23,8 @@ export default function ProductClient({ product, suggested }: { product: Product
     setMainImage(product?.images[0] || "");
     setAdded(false);
     setZoom(false);
+    // عدّاد المشاهدة: مرة واحدة لكل جلسة لكل منتج
+    if (product?.id) trackView(product.id, "/product/" + product.id);
   }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!product) {
@@ -131,7 +134,7 @@ export default function ProductClient({ product, suggested }: { product: Product
             {added ? <Check size={20} /> : <ShoppingBag size={20} />}
             {added ? "تمت الإضافة" : "أضف إلى السلة"}
           </button>
-          <a href={waLink(`أريد الاستفسار عن: ${title} - السعر ${product.price} ج.م`)} target="_blank" rel="noopener noreferrer"
+          <a href={waLink(`أريد الاستفسار عن: ${title} - السعر ${product.price} ج.م`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
             data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
             <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>

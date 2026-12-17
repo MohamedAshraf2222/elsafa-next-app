@@ -7,7 +7,7 @@ import { useToast } from "../components/Toast";
 import Invoice, { type InvoiceData } from "../components/Invoice";
 import { SITE, waLink } from "../lib/utils";
 import { DEFAULT_GOVERNORATE, GOVERNORATES, PAYMENT_METHODS, paymentNote, shippingFor, SHIPPING_PENDING_NOTE, type PaymentKey } from "../lib/shop-config";
-import { createOrder, markOrderSent } from "./actions";
+import { checkCoupon, createOrder, markOrderSent } from "./actions";
 import type { PlacedOrder } from "../lib/order";
 
 const govLabel = (n: number | null) => (n === null ? SHIPPING_PENDING_NOTE : n === 0 ? "مجاني" : `${n.toLocaleString("en-US")} ج.م`);
@@ -19,6 +19,10 @@ export default function CheckoutPage() {
   const [placed, setPlaced] = useState<PlacedOrder | null>(null); // الطلب المسجّل على السيرفر
   const [open, setOpen] = useState(false); // نافذة الفاتورة
   const [error, setError] = useState<string | null>(null);
+  const [coupon, setCoupon] = useState("");
+  const [applied, setApplied] = useState<{ code: string; discount: number } | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const invoiceRef = useRef<HTMLDivElement>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -73,6 +77,7 @@ export default function CheckoutPage() {
         payment: form.payment,
         items: cart.map((i) => ({ id: i.id, qty: i.quantity })),
         expectedSubtotal: totalPrice,
+        coupon: applied?.code,
       });
       if (res.ok) {
         setPlaced(res.order);
@@ -193,13 +198,33 @@ export default function CheckoutPage() {
               </li>
             ))}
           </ul>
+          <div className="flex gap-2 py-3 border-t border-[color:var(--line)]">
+            <input value={coupon} onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setCouponMsg(null); }} placeholder="كود الخصم" dir="ltr" className="adm-field flex-1 text-center uppercase tracking-wide" aria-label="كود الخصم" />
+            <button type="button" data-cta disabled={couponBusy || !coupon.trim()} className="btn-primary btn-sm shrink-0"
+              onClick={async () => {
+                setCouponBusy(true);
+                const r = await checkCoupon(coupon, totalPrice);
+                setCouponBusy(false);
+                if (r.ok) { setApplied({ code: r.code, discount: r.discount }); setCouponMsg("تم تطبيق الخصم: " + r.discount.toLocaleString("en-US") + " ج.م"); }
+                else { setApplied(null); setCouponMsg(r.error); }
+              }}>
+              {couponBusy ? "..." : "طبّق"}
+            </button>
+          </div>
+          {couponMsg && <p className={"pb-2 text-[12.5px] " + (applied ? "text-emerald-700" : "text-red-700")}>{couponMsg}</p>}
+          {applied && (
+            <div className="flex justify-between text-sm py-1">
+              <span className="text-gray-600">خصم ({applied.code})</span>
+              <span className="font-semibold text-emerald-700">- {applied.discount.toLocaleString("en-US")} ج.م</span>
+            </div>
+          )}
           <div className="flex justify-between text-sm py-3 border-t border-[color:var(--line)]">
             <span className="text-gray-600">الشحن</span>
             <span className="font-semibold">{govLabel(shipping)}</span>
           </div>
           <div className="flex justify-between items-center pt-3 border-t border-[color:var(--line)]">
             <span className="font-bold text-gray-800">الإجمالي {shipping === null ? "(قبل الشحن)" : ""}</span>
-            <span className="price-main">{(totalPrice + (shipping ?? 0)).toLocaleString()} <span className="cur">ج.م</span></span>
+            <span className="price-main">{Math.max(0, totalPrice + (shipping ?? 0) - (applied?.discount ?? 0)).toLocaleString()} <span className="cur">ج.م</span></span>
           </div>
           <Link href="/cart" className="block text-center mt-4 text-sm font-semibold hover:underline" style={{ color: "var(--brass)" }}>تعديل السلة</Link>
         </aside>

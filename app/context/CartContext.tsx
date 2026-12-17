@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { useToast } from "../components/Toast";
 import { playSuccess, preloadSound } from "../lib/sound";
+import { track } from "../lib/track";
 
 type CartItem = { id: number; description: string; price: number; image: string; quantity: number };
 
@@ -40,6 +41,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [cart, isLoaded]);
 
   const addToCart = (product: Omit<CartItem, "quantity">) => {
+    track({ product_id: product.id, kind: "cart" });
     setCart((prev) => {
       const existing = prev.find((i) => i.id === product.id);
       if (existing) return prev.map((i) => (i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i));

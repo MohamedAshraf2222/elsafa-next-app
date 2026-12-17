@@ -1,13 +1,14 @@
 "use server";
 // تسجيل الطلب: الأسعار والإجمالي بيتحسبوا هنا من قاعدة البيانات، مش من المتصفح.
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { adminClient, serviceConfigured } from "../lib/supabase-server";
 import { GOVERNORATES, PAYMENT_METHODS, shippingFor, type PaymentKey } from "../lib/shop-config";
 import { parsePrice } from "../lib/utils";
 import { blocked, hit } from "../lib/rate-limit";
 import type { CreateOrderInput, CreateOrderResult, OrderItem, PlacedOrder } from "../lib/order";
+import { SOURCE_COOKIE, parseSource } from "../lib/source";
 
-const fail = (error: string, code?: "total_changed" | "unavailable"): CreateOrderResult => ({ ok: false, error, code });
+const fail = (error: string, code?: "total_changed" | "unavailable" | "coupon"): CreateOrderResult => ({ ok: false, error, code });
 
 // أرقام عربية -> لاتينية، وبعدين أرقام بس
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "");
@@ -60,10 +61,10 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   if (merged.size === 0) return fail("السلة فاضية");
 
   const sb = adminClient();
-  const { data, error } = await sb.from("products").select("id, description, price").in("id", [...merged.keys()]);
+  const { data, error } = await sb.from("products").select("id, description, price, available").in("id", [...merged.keys()]);
   if (error) return fail("مقدرناش نقرا المنتجات. ابعت طلبك على واتساب.", "unavailable");
 
-  type ProdRow = { id: number; description: string; price: number | string };
+  type ProdRow = { id: number; description: string; price: number | string; available?: boolean | null };
   const byId = new Map<number, ProdRow>();
   for (const r of (data ?? []) as ProdRow[]) byId.set(Number(r.id), r);
 
@@ -71,6 +72,8 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   for (const [id, qty] of merged) {
     const row = byId.get(id);
     if (!row) return fail("في منتج اتشال من الكتالوج. راجع السلة.", "total_changed");
+    // منتج مش متاح: بنرفض الطلب من السيرفر، مش من الواجهة بس
+    if (row.available === false) return fail("في منتج في السلة مش متاح للبيع دلوقتي. شيله من السلة وحاول تاني.", "unavailable");
     const price = parsePrice(row.price);
     // منتج من غير سعر: منسجّلوش ببلاش، بنقول للعميل يكلمنا
     if (!Number.isFinite(price) || price <= 0) return fail("في منتج سعره لسه مش متحدد. كلمنا على واتساب.", "unavailable");
@@ -84,7 +87,25 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   }
 
   const shipping = shippingFor(gov);
-  const total = subtotal + (shipping ?? 0);
+
+  // كود الخصم: بيتحقق منه على السيرفر، ومفيش أي خصم بيتحسب من المتصفح
+  const couponRaw = String(input?.coupon ?? "").trim().slice(0, 40);
+  let discount = 0;
+  let couponCode: string | null = null;
+  if (couponRaw) {
+    const { data: cres, error: cerr } = await sb.rpc("check_coupon", { p_code: couponRaw });
+    const c = (Array.isArray(cres) ? cres[0] : cres) as { ok?: boolean; reason?: string | null; code?: string; kind?: string; value?: number; min_total?: number } | null;
+    if (cerr) return fail("مقدرناش نتحقق من كود الخصم. شيله وحاول تاني.", "coupon");
+    if (!c || !c.ok) return fail(c?.reason ?? "كود الخصم مش صالح.", "coupon");
+    const min = Number(c.min_total) || 0;
+    if (subtotal < min) return fail("الكود ده يشتغل من " + min.toLocaleString("en-US") + " ج.م، وإجمالي منتجاتك " + subtotal.toLocaleString("en-US") + " ج.م.", "coupon");
+    discount = c.kind === "percent" ? Math.round((subtotal * (Number(c.value) || 0)) / 100) : Math.min(Number(c.value) || 0, subtotal);
+    if (!Number.isFinite(discount) || discount <= 0) return fail("كود الخصم مش صالح.", "coupon");
+    discount = Math.min(discount, subtotal);
+    couponCode = String(c.code ?? couponRaw);
+  }
+
+  const total = Math.max(0, subtotal + (shipping ?? 0) - discount);
   // رقم الفاتورة بيتولّد في قاعدة البيانات (تسلسل يومي) عشان مفيش رقمين يتكرروا
   const { data: row, error: insErr } = await sb
     .from("orders")
@@ -102,11 +123,39 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
       total,
       payment_method: payment,
       status: "new",
+      coupon_code: couponCode,
+      discount,
     })
     .select("id, number, created_at")
     .single();
 
   if (insErr || !row) return fail("مقدرناش نسجل الطلب. ابعتّه على واتساب وهنظبطه من عندنا.", "unavailable");
+
+  // مصدر الطلب: بيتحفظ بعد تسجيل الطلب وبأفضل مجهود — لو العمود لسه مش موجود الطلب بيكمل عادي
+  try {
+    const src = parseSource((await cookies()).get(SOURCE_COOKIE)?.value);
+    if (src) {
+      await sb.from("orders").update({
+        utm_source: src.utm_source ?? null,
+        utm_medium: src.utm_medium ?? null,
+        utm_campaign: src.utm_campaign ?? null,
+        referrer: src.referrer ?? null,
+        landing_path: src.landing_path ?? null,
+        source_at: src.at ?? new Date().toISOString(),
+      }).eq("id", row.id);
+    }
+  } catch (e) {
+    console.error("order source save failed:", (e as Error).message);
+  }
+
+  // الخصم اتطبق فعلاً: بنزود عدّاد استخدام الكود مرة واحدة
+  if (couponCode) {
+    try {
+      await sb.rpc("claim_coupon", { p_code: couponCode });
+    } catch (e) {
+      console.error("coupon claim failed:", (e as Error).message);
+    }
+  }
 
   const order: PlacedOrder = {
     id: Number(row.id),
@@ -116,6 +165,8 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     items,
     subtotal,
     shipping,
+    discount,
+    couponCode,
     total,
     payment: payment as PaymentKey,
   };
@@ -132,4 +183,26 @@ export async function markOrderSent(id: number, number: string): Promise<{ ok: b
     .eq("number", String(number))
     .is("whatsapp_sent_at", null);
   return { ok: !error };
+}
+
+// فحص كود الخصم قبل الطلب (الواجهة بتستخدمه عشان تعرض الخصم قبل ما العميل يكمل)
+export async function checkCoupon(code: string, subtotal: number): Promise<{ ok: true; code: string; discount: number } | { ok: false; error: string }> {
+  const raw = String(code ?? "").trim().slice(0, 40);
+  if (!raw) return { ok: false, error: "اكتب كود الخصم الأول" };
+  const sub = Number(subtotal);
+  if (!Number.isFinite(sub) || sub <= 0) return { ok: false, error: "السلة فاضية" };
+  if (!serviceConfigured) return { ok: false, error: "الخصم مش متاح دلوقتي" };
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const key = "coupon|" + ip;
+  if (blocked(key, 40)) return { ok: false, error: "جرّب تاني بعد شوية" };
+  hit(key, 60_000);
+  const { data, error } = await adminClient().rpc("check_coupon", { p_code: raw });
+  const c = (Array.isArray(data) ? data[0] : data) as { ok?: boolean; reason?: string | null; code?: string; kind?: string; value?: number; min_total?: number } | null;
+  if (error) return { ok: false, error: "مقدرناش نتحقق من الكود" };
+  if (!c || !c.ok) return { ok: false, error: c?.reason ?? "الكود مش صالح" };
+  const min = Number(c.min_total) || 0;
+  if (sub < min) return { ok: false, error: "الكود ده يشتغل من " + min.toLocaleString("en-US") + " ج.م" };
+  const discount = c.kind === "percent" ? Math.round((sub * (Number(c.value) || 0)) / 100) : Math.min(Number(c.value) || 0, sub);
+  if (!Number.isFinite(discount) || discount <= 0) return { ok: false, error: "الكود مش صالح" };
+  return { ok: true, code: String(c.code ?? raw), discount: Math.min(discount, sub) };
 }

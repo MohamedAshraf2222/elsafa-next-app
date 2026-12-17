@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, Gift, LayoutGrid, Send, ShoppingBag, Users, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Package, Gift, LayoutGrid, Send, ShoppingBag, Users, Calculator, History, Megaphone, BarChart3, UserRound, Ticket, type LucideIcon } from "lucide-react";
 import type { AdminRole } from "./_auth";
 
 // قايمة الداشبورد في مكان واحد: لإضافة صفحة جديدة ضيف سطر واحد هنا وهتظهر في القايمة لوحدها.
@@ -12,6 +12,10 @@ export const NAV: NavGroup[] = [
     title: "المبيعات",
     items: [
       { label: "الطلبات والمبيعات", href: "/admin/sales", icon: ShoppingBag, badge: "newOrders", roles: ["owner"] },
+      { label: "العملاء", href: "/admin/customers", icon: UserRound, roles: ["owner"] },
+      { label: "الكوبونات", href: "/admin/coupons", icon: Ticket, roles: ["owner"] },
+      { label: "مصاريف الحملات", href: "/admin/sales/campaigns", icon: Megaphone, roles: ["owner"] },
+      { label: "العدّادات", href: "/admin/counters", icon: BarChart3, roles: ["owner"] },
     ],
   },
   {
@@ -20,6 +24,7 @@ export const NAV: NavGroup[] = [
       { label: "المنتجات", href: "/admin", icon: Package, exact: true },
       { label: "عرض العروسة", href: "/admin/bride", icon: Gift, roles: ["owner"] },
       { label: "أقسام الرئيسية", href: "/admin/sections", icon: LayoutGrid, roles: ["owner"] },
+      { label: "التكلفة والربح", href: "/admin/margin", icon: Calculator, roles: ["owner"] },
     ],
   },
   { title: "النشر", items: [{ label: "منشورات تليجرام", href: "/admin/telegram", icon: Send, badge: "pendingPosts", roles: ["owner"] }] },
@@ -27,6 +32,7 @@ export const NAV: NavGroup[] = [
     title: "الإدارة",
     items: [
       { label: "المشرفين", href: "/admin/users", icon: Users, roles: ["owner"] },
+      { label: "سجل التغييرات", href: "/admin/audit", icon: History, roles: ["owner"] },
     ],
   },
 ];

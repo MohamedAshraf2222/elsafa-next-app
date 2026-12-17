@@ -2,10 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getProducts } from "../../lib/products";
+import { getAllProductsIncludingHidden, getProducts } from "../../lib/products";
 import { categoryInfo, categorySlug } from "../../lib/categories";
 import { SITE_URL, absImg, productLd, productTitle } from "../../lib/seo";
-import { norm, parsePrice } from "../../lib/utils";
+import { norm, parsePrice, waLink } from "../../lib/utils";
 import ProductClient from "./ProductClient";
 
 export async function generateStaticParams() {
@@ -38,10 +38,24 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const products = await getProducts();
-  const product = products.find((p) => p.id === Number(id)) ?? null;
+  const all = await getAllProductsIncludingHidden(); // عشان لو الرابط قديم والمنتج بقى مش متاح نقولها صريح
+  const product = all.find((p) => p.id === Number(id)) ?? null;
   if (!product) notFound(); // صفحة 404 حقيقية بدل صفحة بتقول "مش موجود" بكود 200
   const suggested = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
   const label = categoryInfo(product.category).label, catUrl = `/category/${categorySlug(product.category)}`;
+  if (product.available === false) {
+    return (
+      <div className="max-w-2xl mx-auto text-center py-16">
+        <span className="inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold mb-4" style={{ background: "#FFEFD6", color: "#5D4200" }}>غير متاح للبيع دلوقتي</span>
+        <h1 className="text-2xl font-extrabold text-gray-800 mb-3">{productTitle(product.description)}</h1>
+        <p className="text-gray-600 leading-relaxed mb-6">المنتج ده مش متاح للطلب حالياً. كلمنا ونقولك إمتى يرجع، أو شوف باقي القسم.</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <a href={waLink(`أستفسر عن: ${productTitle(product.description)} (كود ${product.id})`)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2">اسأل عنه على واتساب</a>
+          <Link href={catUrl} className="btn-primary btn-md">باقي {label}</Link>
+        </div>
+      </div>
+    );
+  }
   const crumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${SITE_URL}/` },
     { "@type": "ListItem", position: 2, name: label, item: `${SITE_URL}${catUrl}` },

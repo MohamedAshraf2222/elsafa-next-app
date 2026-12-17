@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Check, Gift, MessageCircle, Phone } from "lucide-react";
 import { getBundles } from "../lib/bundles";
+import { offerMath } from "../lib/offer";
 import { getProducts } from "../lib/products";
 import { pageMeta } from "../lib/seo";
 import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
-import { discountPercent } from "../lib/collections";
 import BundleItems from "../components/BundleItems";
+import OfferCountdown from "../components/OfferCountdown";
+import OfferGate from "../components/OfferGate";
 import SmartImg from "../components/SmartImg";
 
 export const metadata = pageMeta("عروض العروسة", "عروض جهاز العروسة من مصنع الصفا بأسعار الجملة، وشحن لكل المحافظات.", "/bride");
@@ -34,11 +36,13 @@ async function List() {
           const p = byId.get(it.id);
           return p ? [{ p, qty: it.qty, unit: parsePrice(p.price) || 0 }] : [];
         });
-        const sum = comps.reduce((s, c) => s + c.unit * c.qty, 0);
-        const pieces = comps.reduce((s, c) => s + c.qty, 0);
-        const price = parsePrice(b.price);
-        const compare = Number(b.old_price) > 0 ? Number(b.old_price) : sum;
-        const disc = discountPercent(price, compare);
+        // كل الأرقام من منتجات العرض نفسه (شوف offerMath)
+        const m = offerMath(b.price, comps.map((c) => ({ unit: c.unit, qty: c.qty })));
+        const sum = m.sum;
+        const pieces = m.pieces;
+        const price = m.price;
+        const saving = m.saving;
+        const disc = m.disc;
         const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
         const msg =
           `أريد طلب عرض العروسة: ${b.title}\n` +
@@ -46,7 +50,8 @@ async function List() {
           (price > 0 ? `\nسعر العرض: ${price.toLocaleString()} ج.م` : "");
 
         return (
-          <article key={b.id} className="rise shop-card" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
+          <OfferGate key={b.id} endsAt={b.offer_ends_at}>
+          <article className="rise shop-card" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
             {/* الهيدر: صور المنتجات + العنوان */}
             <div className="grid md:grid-cols-5">
               <div className="md:col-span-2 p-4">
@@ -61,18 +66,21 @@ async function List() {
               </div>
 
               <div className="md:col-span-3 p-6 flex flex-col">
-                {disc > 0 && (
-                  <span className="shop-badge w-fit text-white mb-3" style={{ background: "#c2410c" }}>
-                    وفّر {(compare - price).toLocaleString()} ج.م ({disc}%)
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  {disc > 0 && (
+                    <span className="shop-badge w-fit text-white" style={{ background: "#c2410c" }}>
+                      وفّر {saving.toLocaleString()} ج.م ({disc}%)
+                    </span>
+                  )}
+                  <OfferCountdown endsAt={b.offer_ends_at} />
+                </div>
                 <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{b.title}</h2>
                 {b.description && <p className="text-gray-600 leading-relaxed mb-4 whitespace-pre-line">{b.description}</p>}
                 <p className="text-sm text-gray-500 mb-2">{comps.length} صنف · {pieces} قطعة</p>
 
                 <div className="mt-auto pt-4 border-t border-[color:var(--line)] flex flex-wrap items-end justify-between gap-4">
                   <div className="leading-tight">
-                    {compare > price && price > 0 && <span className="price-old block">{compare.toLocaleString()} ج.م</span>}
+                    {saving > 0 && <span className="price-old block">{sum.toLocaleString()} ج.م</span>}
                     <span className="price-main">{price > 0 ? price.toLocaleString() : b.price} <span className="cur">ج.م</span></span>
                   </div>
                   <div data-cta className="flex flex-wrap gap-3">
@@ -88,7 +96,7 @@ async function List() {
               <div className="border-t border-[color:var(--line)] p-4 md:p-6">
                 <h3 className="font-extrabold text-gray-800 mb-3">محتويات العرض</h3>
                 <BundleItems items={comps.map((c) => ({ id: c.p.id, name: c.p.description.split("|")[0].trim(), category: c.p.category, qty: c.qty, unit: c.unit, images: c.p.images }))} />
-                {sum > 0 && (
+                {saving > 0 && (
                   <p className="text-sm text-gray-600 mt-4">قيمة المنتجات منفصلة: <b>{sum.toLocaleString()}</b> ج.م</p>
                 )}
                 {b.items.length > 0 && (
@@ -107,7 +115,7 @@ async function List() {
                 <p className="font-extrabold text-gray-800 text-lg">عجبك العرض؟ اطلبه دلوقتي</p>
                 <p className="text-sm text-gray-600 mt-1">
                   {comps.length} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString() : b.price} ج.م</b>
-                  {disc > 0 && <> (وفّرت {(compare - price).toLocaleString()} ج.م)</>}
+                  {saving > 0 && <> (وفّرت {saving.toLocaleString()} ج.م)</>}
                 </p>
               </div>
               <div data-cta className="flex flex-wrap gap-3">
@@ -116,6 +124,7 @@ async function List() {
               </div>
             </div>
           </article>
+          </OfferGate>
         );
       })}
     </div>

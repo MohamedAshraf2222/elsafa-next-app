@@ -5,14 +5,14 @@ import type { Bundle } from "./types";
 
 type Row = {
   id: number; title: string; description: string | null; price: number | string; old_price: number | null;
-  images: string[] | null; items: string[] | null; active: boolean; created_at: string | null;
+  images: string[] | null; items: string[] | null; active: boolean; offer_ends_at?: string | null; created_at: string | null;
   product_items?: { id: number | string; qty: number | string }[] | null;
 };
 
 export function mapBundle(r: Row): Bundle {
   return {
     id: r.id, title: r.title, description: r.description ?? "", price: String(r.price), old_price: r.old_price ?? null,
-    images: r.images ?? [], items: r.items ?? [], active: r.active, created_at: r.created_at,
+    images: r.images ?? [], items: r.items ?? [], active: r.active, offer_ends_at: r.offer_ends_at ?? null, created_at: r.created_at,
     product_items: Array.isArray(r.product_items) ? r.product_items.map((x) => ({ id: Number(x.id), qty: Math.max(1, Number(x.qty) || 1) })) : [],
   };
 }

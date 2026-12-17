@@ -8,8 +8,17 @@ import { useToast } from "../../components/Toast";
 import { saveBundle, deleteBundle } from "../actions";
 import { Badge, Empty, Modal, PageHeader } from "../ui";
 
-type Draft = { id?: number; title: string; description: string; price: string; notes: string; products: { id: number; qty: number }[]; active: boolean };
-const empty: Draft = { title: "", description: "", price: "", notes: "", products: [], active: true };
+type Draft = { id?: number; title: string; description: string; price: string; notes: string; products: { id: number; qty: number }[]; active: boolean; offerEndsAt: string };
+const empty: Draft = { title: "", description: "", price: "", notes: "", products: [], active: true, offerEndsAt: "" };
+
+// بنحوّل وقت العرض لصيغة input datetime-local (وقت الجهاز المحلي)
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 const label = "text-[12.5px] font-semibold text-gray-600";
 
 export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; catalog: SlimProduct[] }) {
@@ -30,7 +39,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
   const priceNum = draft ? parsePrice(draft.price) : NaN;
 
   const openEdit = (b: Bundle) =>
-    setDraft({ id: b.id, title: b.title, description: b.description, price: b.price, notes: b.items.join("\n"), products: b.product_items.filter((it) => byId.has(it.id)), active: b.active });
+    setDraft({ id: b.id, title: b.title, description: b.description, price: b.price, notes: b.items.join("\n"), products: b.product_items.filter((it) => byId.has(it.id)), active: b.active, offerEndsAt: toLocalInput(b.offer_ends_at) });
 
   const addProduct = (id: number) => {
     if (!draft || draft.products.some((x) => x.id === id)) return;
@@ -48,7 +57,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
     try {
       const res = await saveBundle({
         id: draft.id, title: draft.title, description: draft.description, price: draft.price,
-        productItems: draft.products, notes: draft.notes.split("\n"), active: draft.active,
+        productItems: draft.products, notes: draft.notes.split("\n"), active: draft.active, offerEndsAt: draft.offerEndsAt,
       });
       if (!res.ok) { toast(res.error, "error"); return; }
       toast(draft.id ? "تم حفظ العرض" : "تمت إضافة العرض");
@@ -176,6 +185,15 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
             <div>
               <label className={label} htmlFor="bNotes">إضافات أخرى (اختياري، بند في كل سطر)</label>
               <textarea id="bNotes" className="adm-field mt-1 min-h-20" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="مثال: هدية مجانية" />
+            </div>
+
+            <div>
+              <label className={label} htmlFor="bEnds">العرض ينتهي امتى؟ (اختياري)</label>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <input id="bEnds" type="datetime-local" className="adm-field adm-num max-w-60" value={draft.offerEndsAt} onChange={(e) => setDraft({ ...draft, offerEndsAt: e.target.value })} />
+                {draft.offerEndsAt && <button type="button" onClick={() => setDraft({ ...draft, offerEndsAt: "" })} className="adm-chip">شيل الوقت</button>}
+              </div>
+              <p className="mt-1 text-xs text-gray-600">لو حددت وقت، عدّاد تنازلي بيظهر للزوار تحت العرض، والعرض بيتشال من الموقع لوحده بعد الوقت ده. سيبها فاضية لو العرض مفتوح.</p>
             </div>
 
             <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-gray-700">

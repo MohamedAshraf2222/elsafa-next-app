@@ -1,6 +1,7 @@
 "use server";
 import { updateTag } from "next/cache";
-import { requirePerm } from "../../lib/admin-auth";
+import { getSession, requirePerm } from "../../lib/admin-auth";
+import { logAudit } from "../../lib/audit";
 import { adminClient, BUCKET } from "../../lib/supabase-server";
 import { cleanTitle, tgDownload } from "../../lib/telegram";
 import { parsePrice } from "../../lib/utils";
@@ -10,6 +11,7 @@ type Approve = { ids: number[]; dropIds?: number[]; category?: string; descripti
 // الموافقة: بنحمّل الصور من تليجرام ونرفعها لـ Supabase، وننشئ المنتج، ونعلّم البوست إنه اتنشر
 export async function approvePost(input: Approve) {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
   const category = String(input.category ?? "").trim();
   const description = cleanTitle(String(input.description ?? "")); // العنوان بيتنضف من الإيموشن حتى لو اتكتب بإيدك
   const price = parsePrice(String(input.price ?? ""));
@@ -41,6 +43,11 @@ export async function approvePost(input: Approve) {
     const all = [...rows.map((r) => r.id), ...drop];
     const { error: delErr } = await sb.from("tg_posts").delete().in("id", all);
     if (delErr) await sb.from("tg_posts").update({ status: "approved", product_id: prod.id }).in("id", all); // احتياط: لو المسح فشل منظهرهوش تاني
+    await logAudit(session, {
+      action: "telegram.approve", entity: "product", entityId: prod.id,
+      summary: description + " — من منشورات تليجرام",
+      after: { category, description, price, images: urls, posts: all.length },
+    });
     updateTag("products"); // الموقع يتحدث فوراً
     return { ok: true as const };
   } catch (e) {
@@ -51,6 +58,10 @@ export async function approvePost(input: Approve) {
 
 export async function rejectPost(ids: number[]) {
   if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
-  const { error } = await adminClient().from("tg_posts").delete().in("id", ids.slice(0, 10)).eq("status", "pending"); // الرفض = مسح نهائي من الجدول
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
+  const session = await getSession();
+  const clean = ids.slice(0, 10);
+  const { error } = await adminClient().from("tg_posts").delete().in("id", clean).eq("status", "pending"); // الرفض = مسح نهائي من الجدول
+  if (error) return { ok: false as const, error: error.message };
+  await logAudit(session, { action: "telegram.reject", entity: "telegram_post", summary: "رفض " + clean.length + " منشور", before: { posts: clean } });
+  return { ok: true as const };
 }

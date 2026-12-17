@@ -3,7 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
 
-type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null; old_price?: number | null; tags?: string[] | null };
+// الأعمدة المسموح بقراءتها في أي مكان. التكلفة مش منهم — بتتقرا بس من fetchCosts في الأدمن.
+const PUBLIC_COLS = "id, category, description, price, images, created_at, old_price, tags, available";
+
+type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null; old_price?: number | null; tags?: string[] | null; available?: boolean | null };
 
 export function mapRow(r: Row): Product {
   return {
@@ -15,6 +18,7 @@ export function mapRow(r: Row): Product {
     created_at: r.created_at,
     old_price: r.old_price ?? null,
     tags: r.tags ?? [],
+    available: r.available !== false,
   };
 }
 
@@ -22,13 +26,21 @@ export function mapRow(r: Row): Product {
 export async function fetchAllRows(client: SupabaseClient): Promise<Product[]> {
   const rows: Row[] = [];
   for (let from = 0; ; from += 1000) {
+    // بنسمّي الأعمدة بالاسم (مش *) عشان عمود التكلفة مايتسحبش أبداً في أي قراءة عامة.
     const { data, error } = await client
       .from("products")
-      .select("*")
+      .select(PUBLIC_COLS)
       .order("created_at", { ascending: false, nullsFirst: false }) // الأحدث الأول، والقديم بترتيبه الأصلي
       .order("id", { ascending: true })
       .range(from, from + 999);
-    if (error) throw new Error(error.message);
+    if (error) {
+      // لو عمود من الأعمدة دي لسه مش موجود في قاعدة البيانات (نسخة قديمة)، بنرجع لـ * والسايت بيفضل شغال
+      const fb = await client.from("products").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: true }).range(from, from + 999);
+      if (fb.error) throw new Error(fb.error.message);
+      rows.push(...((fb.data ?? []) as Row[]));
+      if (!fb.data || fb.data.length < 1000) break;
+      continue;
+    }
     rows.push(...(data as Row[]));
     if (!data || data.length < 1000) break;
   }
@@ -41,5 +53,29 @@ export async function getProducts(): Promise<Product[]> {
   cacheLife("hours");
   cacheTag("products");
   if (!supabaseConfigured) return []; // كل البيانات من Supabase بس، لو المتغيرات مش متضبطة الموقع بيظهر فاضي بدل ما يقع
+  // المنتجات اللي مش متاحة بتتشال من كل الموقع (الرئيسية، الأقسام، البحث)
+  return (await fetchAllRows(publicClient())).filter((p) => p.available !== false);
+}
+
+// نفس القراءة بس من غير فلتر — بتستخدمها صفحة المنتج عشان تقول "غير متاح" بدل 404
+export async function getAllProductsIncludingHidden(): Promise<Product[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+  if (!supabaseConfigured) return [];
   return fetchAllRows(publicClient());
+}
+
+// تكلفة المنتجات — للأدمن بس. لو العمود لسه مش موجود (السكربت ماتشغّلش) بترجّع {} والسايت بيفضل شغال.
+export async function fetchCosts(client: SupabaseClient): Promise<Record<number, number | null>> {
+  const out: Record<number, number | null> = {};
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client.from("products").select("id, cost").order("id").range(from, from + 999);
+    if (error) return {};
+    for (const r of (data ?? []) as { id: number; cost: number | string | null }[]) {
+      out[Number(r.id)] = r.cost === null || r.cost === undefined ? null : Number(r.cost);
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return out;
 }

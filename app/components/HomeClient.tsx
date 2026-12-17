@@ -9,6 +9,7 @@ import Link from "next/link";
 import { norm, parsePrice, SITE, waLink, imgSrc, formatDate, HERO_SRC, titleOf } from "../lib/utils";
 import { COLLECTIONS, badgeFor, discountPercent, inCollection } from "../lib/collections";
 import type { Product, Bundle } from "../lib/types";
+import { offerMath } from "../lib/offer";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
 import QuickPills, { type Pill } from "./QuickPills";
@@ -112,14 +113,14 @@ export default function HomeClient({ products, bundles }: { products: Product[];
       const p = productById.get(it.id);
       return p ? [{ p, qty: it.qty }] : [];
     });
-    const sum = comps.reduce((t, c) => t + (c.p._price || 0) * c.qty, 0);
-    const price = parsePrice(b.price) || 0;
-    const compare = Number(b.old_price) > 0 ? Number(b.old_price) : sum;
+    const m = offerMath(b.price, comps.map((c) => ({ unit: c.p._price || 0, qty: c.qty })));
+    const price = m.price;
+    const compare = m.sum;
     return {
-      id: b.id, title: b.title, description: b.description, price, compare, disc: discountPercent(price, compare),
+      id: b.id, title: b.title, description: b.description, price, compare, disc: m.disc,
       covers: comps.map((c) => c.p.images?.[0]).filter((x): x is string => Boolean(x)).slice(0, 3),
       names: comps.map((c) => titleOf(c.p.description)).slice(0, 3),
-      pieces: comps.reduce((t, c) => t + c.qty, 0),
+      pieces: m.pieces,
     };
   }), [bundles, productById]);
 
