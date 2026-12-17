@@ -9,6 +9,7 @@ import AdminNav from "./components/AdminNav";
 import Footer from "./components/Footer";
 import FloatingContact from "./components/FloatingContact";
 import SourceCapture from "./components/SourceCapture";
+import PresencePing from "./components/PresencePing";
 import { getBundles } from "./lib/bundles";
 import { getProducts } from "./lib/products";
 import { categoriesOf } from "./lib/categories";
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Footer />
             <FloatingContact />
         <SourceCapture />
+        <PresencePing />
           </CartProvider>
         </ToastProvider>
       </body>
