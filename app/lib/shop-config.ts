@@ -42,7 +42,8 @@ export function paymentNote(p: PaymentKey): string {
 // بيانات تظهر في نتائج جوجل (Structured data). سيبهما فاضيين لحد ما تكون عندك القيم الحقيقية،
 // وبعدين املاها وهتظهر لوحدها: ساعات العمل ولينكات صفحاتك (فيسبوك/انستجرام...).
 export const STORE_HOURS: { days: string[]; opens: string; closes: string }[] = [
-  // { days: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "09:00", closes: "21:00" },
+  // مفتوح ٢٤ ساعة طول الأسبوع (زي ما صاحب المصنع قال). بيتحوّل لـopeningHoursSpecification في بيانات المتجر.
+  { days: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "00:00", closes: "23:59" },
 ];
 // صفحة فيسبوك الرسمية. لو الاسم اتحوّل لـ facebook.com/elsafa بعدين، غيّر السطر ده بس
 // (الفوتر والـ structured data بياخدوا منها كلهم).

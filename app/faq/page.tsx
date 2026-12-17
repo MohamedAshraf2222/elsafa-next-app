@@ -12,6 +12,22 @@ const sections = [
   { title: "إزاي أعرف المقاس والخامة؟", points: ["لو مش مكتوبين في صفحة المنتج، ابعتلنا كود المنتج على واتساب."] },
 ];
 
+// نفس الأسئلة اللي في الصفحة، مفيش سؤال مخترع
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: sections.map((s) => ({
+    "@type": "Question",
+    name: s.title,
+    acceptedAnswer: { "@type": "Answer", text: s.points.join(" ") },
+  })),
+};
+
 export default function FaqPage() {
-  return <InfoPage title="الأسئلة الشائعة" intro="أكتر الأسئلة اللي بتيجيلنا." sections={sections} />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+      <InfoPage title="الأسئلة الشائعة" intro="أكتر الأسئلة اللي بتيجيلنا." sections={sections} />
+    </>
+  );
 }

@@ -74,7 +74,7 @@ export default function CategoryGrid({ items }: { items: GridItem[] }) {
                   {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 4} sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                 </div>
                 <div className="p-4 flex flex-col gap-1.5 flex-1">
-                  <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base">{p.title}</h2>
+                  <h3 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base">{p.title}</h3>
                   <span className="price-card mt-auto">{p.price} <span className="cur">ج.م</span></span>
                 </div>
               </article>

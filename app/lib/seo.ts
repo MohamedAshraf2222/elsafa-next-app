@@ -1,6 +1,8 @@
 import { SITE, imgSrc, parsePrice, titleOf } from "./utils";
 import { SOCIAL_LINKS, STORE_HOURS } from "./shop-config";
 
+// الدومين الرسمي للموقع. مكتوب هنا مباشرة ومش بيتقرا من متغير بيئة،
+// عشان لو المتغير اتظبط غلط الموقع مايشاورش على دومين تاني في الـcanonical والـsitemap.
 export const SITE_URL = "https://elsafafactory.com";
 export const abs = (p: string) => (/^https?:\/\//.test(p) ? p : `${SITE_URL}${p.startsWith("/") ? "" : "/"}${p}`);
 export const absImg = (p: string) => abs(imgSrc(p));
@@ -18,6 +20,7 @@ export const pageMeta = (title: string, description: string, path: string) => ({
 export const businessLd = {
   "@context": "https://schema.org",
   "@type": "Store",
+  "@id": `${SITE_URL}/#store`,
   name: "مصنع الصفا للمفروشات",
   url: SITE_URL,
   logo: abs("/photos/logo.png"),
@@ -46,6 +49,7 @@ export function productLd(p: { id: number; description: string; category: string
     "@context": "https://schema.org",
     "@type": "Product",
     name: productTitle(p.description),
+    sku: `elsafa-${p.id}`,
     description: p.description.replace(/\|/g, " - "),
     category: p.category,
     image: p.images.slice(0, 5).map(absImg),

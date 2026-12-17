@@ -37,12 +37,15 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
   const { cats, cat } = await load((await params).name);
   if (!cat) notFound();
   const url = `${SITE_URL}/category/${cat.slug}`;
+  // نفس أول ٢٤ منتج اللي بيظهروا في الشبكة قبل «عرض المزيد»
+  const shown = cat.items.slice(0, 24);
   const ld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${SITE_URL}/` },
       { "@type": "ListItem", position: 2, name: cat.label, item: url } ] },
     { "@context": "https://schema.org", "@type": "CollectionPage", name: `${cat.label} جملة`, url, mainEntity: { "@type": "ItemList",
-      itemListElement: cat.items.slice(0, 30).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/product/${p.id}`, name: productTitle(p.description) })) } },
+      numberOfItems: shown.length,
+      itemListElement: shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/product/${p.id}`, name: productTitle(p.description) })) } },
   ];
   return (
     <div>
