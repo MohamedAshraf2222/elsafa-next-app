@@ -25,8 +25,30 @@ export default function CheckoutPage() {
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const invoiceRef = useRef<HTMLDivElement>(null);
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+  // رسايل التحقق بالعربي تحت كل خانة، بدل رسايل المتصفح اللي بتطلع بالإنجليزي
+  const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const govRef = useRef<HTMLSelectElement>(null);
+  const addressRef = useRef<HTMLInputElement>(null);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
+    setFieldErr((prev) => { if (!prev[k]) return prev; const next = { ...prev }; delete next[k]; return next; });
+  };
+  // نفس شرط السيرفر (10 لـ 15 رقم) عشان الواجهة والسيرفر مايختلفوش
+  const checkForm = () => {
+    const errs: Record<string, string> = {};
+    if (!form.name.trim()) errs.name = "الاسم مطلوب";
+    const digits = form.phone.replace(/\D/g, "");
+    if (!form.phone.trim()) errs.phone = "رقم التليفون مطلوب";
+    else if (digits.length < 10 || digits.length > 15) errs.phone = "اكتب رقم تليفون صحيح";
+    if (!form.gov.trim()) errs.gov = "اختار المحافظة";
+    if (!form.address.trim()) errs.address = "العنوان مطلوب";
+    return errs;
+  };
+  const errStyle = { borderColor: "#dc2626", background: "#fff5f5" };
+  const ErrLine = ({ id, msg }: { id: string; msg?: string }) =>
+    msg ? <p id={id} role="alert" className="mt-1.5 text-[13px] font-semibold" style={{ color: "#b91c1c" }}>{msg}</p> : null;
 
   if (cart.length === 0 && !placed) {
     return (
@@ -68,6 +90,14 @@ export default function CheckoutPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (placed) { setOpen(true); return; } // الطلب اتسجل قبل كده، منعملش واحد تاني
+    const errs = checkForm();
+    if (Object.keys(errs).length > 0) {
+      setFieldErr(errs);
+      const first = errs.name ? nameRef.current : errs.phone ? phoneRef.current : errs.gov ? govRef.current : addressRef.current;
+      if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      return;
+    }
+    setFieldErr({});
     setBusy(true);
     setError(null);
     try {
@@ -151,14 +181,30 @@ export default function CheckoutPage() {
       <h1 className="rise text-2xl md:text-3xl font-extrabold text-gray-800 mb-6">إتمام الطلب</h1>
 
       <div className="grid md:grid-cols-5 gap-6 items-start">
-        <form onSubmit={submit} className="rise shop-card p-6 md:col-span-3 space-y-4">
-          <input className="field" required value={form.name} onChange={set("name")} placeholder="الاسم" />
-          <input className="field" required value={form.phone} onChange={set("phone")} inputMode="tel" placeholder="رقم التليفون" />
-          <select className="field" value={form.gov} onChange={set("gov")} aria-label="المحافظة">
-            {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
-          </select>
-          <input className="field" required value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" />
-          <textarea className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" />
+        <form onSubmit={submit} noValidate className="rise shop-card p-6 md:col-span-3 space-y-4">
+          <div>
+            <input ref={nameRef} className="field" value={form.name} onChange={set("name")} placeholder="الاسم" aria-label="الاسم"
+              aria-invalid={!!fieldErr.name} aria-describedby={fieldErr.name ? "err-name" : undefined} style={fieldErr.name ? errStyle : undefined} />
+            <ErrLine id="err-name" msg={fieldErr.name} />
+          </div>
+          <div>
+            <input ref={phoneRef} className="field" value={form.phone} onChange={set("phone")} inputMode="tel" placeholder="رقم التليفون" aria-label="رقم التليفون"
+              aria-invalid={!!fieldErr.phone} aria-describedby={fieldErr.phone ? "err-phone" : undefined} style={fieldErr.phone ? errStyle : undefined} />
+            <ErrLine id="err-phone" msg={fieldErr.phone} />
+          </div>
+          <div>
+            <select ref={govRef} className="field" value={form.gov} onChange={set("gov")} aria-label="المحافظة"
+              aria-invalid={!!fieldErr.gov} aria-describedby={fieldErr.gov ? "err-gov" : undefined} style={fieldErr.gov ? errStyle : undefined}>
+              {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
+            </select>
+            <ErrLine id="err-gov" msg={fieldErr.gov} />
+          </div>
+          <div>
+            <input ref={addressRef} className="field" value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" aria-label="العنوان بالتفصيل"
+              aria-invalid={!!fieldErr.address} aria-describedby={fieldErr.address ? "err-address" : undefined} style={fieldErr.address ? errStyle : undefined} />
+            <ErrLine id="err-address" msg={fieldErr.address} />
+          </div>
+          <textarea className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" aria-label="ملاحظات (اختياري)" />
           <fieldset className="space-y-2">
             <legend className="font-bold text-gray-800 mb-2">طريقة الدفع</legend>
             {(Object.keys(PAYMENT_METHODS) as PaymentKey[]).map((k) => (

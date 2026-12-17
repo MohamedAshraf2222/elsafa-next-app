@@ -47,22 +47,23 @@ export default function CartPage() {
                 <p className="price-card mt-1">{item.price} <span className="cur">ج.م</span></p>
               </div>
 
-              <div className="flex items-center gap-3 bg-[color:var(--stone)] rounded-lg p-1 border border-[color:var(--line)]">
-                <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 hover:bg-white rounded text-gray-600 transition-colors" aria-label="زيادة">
-                  <Plus size={18} />
+              {/* أزرار الكمية 44×44 عشان الصباع ميجيبش غلط */}
+              <div className="flex items-center gap-1 bg-[color:var(--stone)] rounded-xl p-1 border border-[color:var(--line)]">
+                <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="h-11 w-11 flex items-center justify-center hover:bg-white rounded-lg text-gray-700 transition-colors" aria-label="زيادة">
+                  <Plus size={20} />
                 </button>
-                <span key={item.quantity} className="pop w-8 text-center font-semibold">{item.quantity}</span>
+                <span key={item.quantity} className="pop w-8 text-center font-semibold tabular-nums">{item.quantity}</span>
                 <button
                   onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                  className="p-1 hover:bg-white rounded text-gray-600 transition-colors disabled:opacity-40"
+                  className="h-11 w-11 flex items-center justify-center hover:bg-white rounded-lg text-gray-700 transition-colors disabled:opacity-40"
                   disabled={item.quantity <= 1}
                   aria-label="تقليل"
                 >
-                  <Minus size={18} />
+                  <Minus size={20} />
                 </button>
               </div>
 
-              <button onClick={() => removeFromCart(item.id)} className="text-red-500 hover:text-red-700 p-2" title="حذف من السلة">
+              <button onClick={() => removeFromCart(item.id)} className="h-11 w-11 flex items-center justify-center text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 transition-colors" title="حذف من السلة" aria-label="حذف من السلة">
                 <Trash2 size={20} />
               </button>
             </div>

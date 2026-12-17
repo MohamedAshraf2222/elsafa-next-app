@@ -37,15 +37,12 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
   const { cats, cat } = await load((await params).name);
   if (!cat) notFound();
   const url = `${SITE_URL}/category/${cat.slug}`;
-  // نفس أول ٢٤ منتج اللي بيظهروا في الشبكة قبل «عرض المزيد»
-  const shown = cat.items.slice(0, 24);
   const ld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${SITE_URL}/` },
       { "@type": "ListItem", position: 2, name: cat.label, item: url } ] },
     { "@context": "https://schema.org", "@type": "CollectionPage", name: `${cat.label} جملة`, url, mainEntity: { "@type": "ItemList",
-      numberOfItems: shown.length,
-      itemListElement: shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/product/${p.id}`, name: productTitle(p.description) })) } },
+      itemListElement: cat.items.slice(0, 30).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/product/${p.id}`, name: productTitle(p.description) })) } },
   ];
   return (
     <div>
@@ -57,7 +54,7 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
       </p>
       <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2 mb-8"><MessageCircle size={18} /> اسأل على واتساب</a>
 
-      <CategoryGrid items={cat.items.map((p) => ({ id: p.id, title: productTitle(p.description), text: p.description, price: p.price, image: p.images?.[0] ?? "" }))} />
+      <CategoryGrid items={cat.items} />
 
       <section className="mt-12">
         <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>

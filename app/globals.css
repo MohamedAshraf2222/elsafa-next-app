@@ -222,3 +222,16 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
 @media (min-width: 640px) { main.container { padding-bottom: 6rem; } }
 /* على الموبايل الفوتر كمان بياخد مساحة تحت عشان الزرار العايم ميلاقيش سطر الحقوق تحته */
 @media (max-width: 639px) { footer.site-footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); } }
+
+/* ===== منيو الموبايل: شيت أبيض كامل تحت الهيدر ===== */
+.nav-scrim { position: fixed; left: 0; right: 0; top: 4rem; bottom: 0; z-index: 40;
+  background: rgba(20,53,46,.45); border: 0; padding: 0; }
+.nav-sheet { position: fixed; left: 0; right: 0; top: 4rem; bottom: 0; z-index: 50;
+  background: #fff; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  box-shadow: 0 24px 48px -24px rgba(20,53,46,.5);
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 768px) { .nav-scrim, .nav-sheet { display: none; } }
+body.nav-lock { overflow: hidden; }
+
+/* لون نص الـ placeholder: أغمق من الافتراضي عشان يعدّي 4.5:1 على الأبيض (5.9:1)، وواضح إنه مثال مش قيمة متطبّقة */
+.field::placeholder { color: #5b6572; opacity: 1; }

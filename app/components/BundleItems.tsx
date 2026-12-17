@@ -47,13 +47,16 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
           const sel = Math.min(picked[it.id] ?? 0, Math.max(it.images.length - 1, 0));
           const main = it.images[sel];
           return (
-            <div key={it.id} className="rounded-2xl border border-[color:var(--line)] bg-white overflow-hidden flex flex-col">
+            <div key={it.id} className="relative rounded-2xl border border-[color:var(--line)] bg-white overflow-hidden flex flex-col transition-colors">
+              {/* الكارت كله بيفتح المنتج: اللينك ده غطا شفاف فوق الكارت، ولما الصباع تدوس عليه بيغمق شوية (حالة الضغط) */}
+              <Link href={`/product/${it.id}`} aria-label={`${it.name} — التفاصيل`}
+                className="absolute inset-0 z-10 rounded-2xl transition-colors hover:bg-black/[0.02] active:bg-black/[0.07]" />
               {/* الصورة: مربع ثابت، والصورة بتملاه بالكامل (من غير ما تكبّر الكارت) */}
               <div className="relative aspect-square bg-gray-100 overflow-hidden">
                 {main && <SmartImg src={imgSrc(main)} alt={it.name} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
                 {main && (
-                  <button type="button" onClick={() => setBox({ item: idx, img: sel })} className="absolute inset-0 w-full h-full cursor-zoom-in group" aria-label={`تكبير صورة ${it.name}`}>
-                    <span className="absolute bottom-2 left-2 rounded-full bg-white/90 p-2 text-gray-700 shadow group-hover:bg-white"><ZoomIn size={18} /></span>
+                  <button type="button" onClick={() => setBox({ item: idx, img: sel })} className="absolute bottom-2 left-2 z-20 h-11 w-11 flex items-center justify-center rounded-full bg-white/90 text-gray-700 shadow cursor-zoom-in transition-colors hover:bg-white active:scale-95" aria-label={`تكبير صورة ${it.name}`}>
+                    <ZoomIn size={18} />
                   </button>
                 )}
                 {/* عدد القطع في العرض: ظاهر على كل منتج، والأكتر من قطعة بلون مميز */}
@@ -63,7 +66,7 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
               </div>
 
               {it.images.length > 1 && (
-                <div className="flex gap-1.5 px-2 pt-2 overflow-x-auto" aria-label="ألوان المنتج">
+                <div className="relative z-20 flex gap-1.5 px-2 pt-2 overflow-x-auto" aria-label="ألوان المنتج">
                   {it.images.slice(0, 8).map((im, k) => (
                     <button key={k} type="button" onClick={() => setPicked((p) => ({ ...p, [it.id]: k }))} aria-label={`اللون ${k + 1}`}
                       className={`shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 ${k === sel ? "border-[color:var(--brass)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
@@ -83,7 +86,7 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
                       {it.qty > 1 && <b className="block text-gray-800">{(it.unit * it.qty).toLocaleString()} ج.م للـ{qtyLabel(it.qty)}</b>}
                     </span>
                   ) : <span />}
-                  <Link href={`/product/${it.id}`} className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>التفاصيل</Link>
+                  <Link href={`/product/${it.id}`} className="relative z-20 font-semibold hover:underline" style={{ color: "var(--forest)" }}>التفاصيل</Link>
                 </div>
               </div>
             </div>

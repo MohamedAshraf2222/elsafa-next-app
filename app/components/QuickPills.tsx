@@ -41,14 +41,15 @@ export default function QuickPills({ label, pills }: { label: string; pills: Pil
 
   const slide = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: "smooth" });
 
-  const base = "shrink-0 px-4 py-1.5 rounded-full text-[13px] font-semibold border transition-colors";
+  // ارتفاع 44px على الأقل للشريحة، وفاصل 12px عشان الصباع ميجيبش شريحتين
+  const base = "shrink-0 inline-flex items-center min-h-11 px-4 py-2.5 rounded-full text-[13px] font-semibold border transition-colors active:scale-[0.98]";
   const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-[color:var(--line)] flex items-center justify-center text-gray-700 hover:bg-gray-50";
 
   return (
     <nav aria-label={label} className="relative bg-white border border-[color:var(--line)] rounded-2xl mb-8">
       <div ref={ref} onScroll={update} className="overflow-x-auto scroll-smooth scrollbar-hide rounded-2xl">
         {/* w-max + mx-auto: لو الأقسام قليلة بتتوسّط، ولو كتير بتتحرك من الجهتين */}
-        <div className="flex items-center gap-2.5 w-max mx-auto px-4 py-3">
+        <div className="flex items-center gap-3 w-max mx-auto px-4 py-3">
           <span className="text-[13px] font-semibold text-gray-500 shrink-0 ml-1">{label}</span>
           {pills.map((p) => {
             const cls = `${base} ${p.active ? "text-white border-transparent" : "bg-[color:var(--stone)] text-gray-800 border-[color:var(--line)] hover:bg-gray-100"}`;
