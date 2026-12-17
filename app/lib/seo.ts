@@ -1,8 +1,7 @@
 import { SITE, imgSrc, parsePrice, titleOf } from "./utils";
 import { SOCIAL_LINKS, STORE_HOURS } from "./shop-config";
 
-// رابط موقعك الأساسي. لما تشتري دومين (مثلاً elsafa.com) ضيفه في Vercel كمتغير NEXT_PUBLIC_SITE_URL
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://elsafa-next-app.vercel.app").replace(/\/+$/, "");
+export const SITE_URL = "https://elsafafactory.com";
 export const abs = (p: string) => (/^https?:\/\//.test(p) ? p : `${SITE_URL}${p.startsWith("/") ? "" : "/"}${p}`);
 export const absImg = (p: string) => abs(imgSrc(p));
 export const productTitle = titleOf;
