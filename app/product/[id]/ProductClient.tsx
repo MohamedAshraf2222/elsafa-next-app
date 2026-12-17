@@ -43,7 +43,10 @@ export default function ProductClient({ product, suggested }: { product: Product
   const date = formatDate(product.created_at);
   const title = titleOf(product.description);
   // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
-  const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
+  // الاسم وأي حاجة قبل || زي ما هي، النقط بين |، والكلام بعد || فقرة تحت النقط
+  const [head, ...rest] = product.description.split("||");
+  const details = head.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
+  const paragraph = rest.join("||").trim();
   const badge = badgeFor(product);
   const oldPrice = Number(product.old_price) || 0;
   const disc = discountPercent(parsePrice(product.price), oldPrice);
@@ -115,12 +118,13 @@ export default function ProductClient({ product, suggested }: { product: Product
             </div>
           </div>
 
-          {details.length > 0 && (
+          {(details.length > 0 || paragraph) && (
             <div className="mt-5">
               <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
               <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
                 {details.map((d, i) => <li key={i}>{d}</li>)}
               </ul>
+              {paragraph && <p className="mt-3 text-[13.5px] leading-loose text-gray-700">{paragraph}</p>}
             </div>
           )}
 

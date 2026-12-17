@@ -22,9 +22,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   // لو فيه منتج تاني بنفس الاسم، بنميّز العنوان بالكود عشان جوجل ميشوفهمش مكررين
   const duplicated = (await getProducts()).some((x) => x.id !== p.id && norm(productTitle(x.description)) === norm(name));
   const title = duplicated ? `${name} - كود ${p.id}` : name;
-  const details = p.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean).join("، ");
+  const [head, ...rest] = p.description.split("||");
+  const paragraph = rest.join("||").trim();
+  const details = head.split("|").slice(1).map((s) => s.trim()).filter(Boolean).join("، ");
   const price = parsePrice(p.price);
-  const desc = `${title} من مصنع الصفا للمفروشات${Number.isFinite(price) && price > 0 ? ` بسعر ${price.toLocaleString("en-US")} ج.م` : ""}. ${p.category}، شحن لكل المحافظات.${details ? ` ${details.slice(0, 80)}` : ""}`;
+  const base = `${title} من مصنع الصفا للمفروشات${Number.isFinite(price) && price > 0 ? ` بسعر ${price.toLocaleString("en-US")} ج.م` : ""}. ${p.category}، شحن لكل المحافظات.`;
+  // الفقرة بقت وصف الصفحة في جوجل، ومن غيرها السلوك القديم زي ما هو
+  const desc = (paragraph ? `${base} ${paragraph}` : `${base}${details ? ` ${details.slice(0, 80)}` : ""}`).slice(0, 155);
   const img = p.images[0] ? absImg(p.images[0]) : undefined;
   return {
     title,
