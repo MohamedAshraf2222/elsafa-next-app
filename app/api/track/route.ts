@@ -24,7 +24,8 @@ export async function POST(req: Request) {
 
   const rows = body.events.slice(0, 25).flatMap((raw) => {
     const o = raw as { id?: unknown; kind?: unknown; path?: unknown; source?: unknown };
-    const id = Number(o.id);
+    // الواجهة بتبعت product_id، والكود القديم كان بيقرا id بس — بنقبل الاتنين عشان العدادات تشتغل مع أي نسخة
+    const id = Number(o.id ?? (o as { product_id?: unknown }).product_id);
     const kind = String(o.kind ?? "");
     if (!KINDS.has(kind) || !Number.isInteger(id) || id < 0) return [];
     return [{

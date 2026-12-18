@@ -8,7 +8,6 @@ import AdminLogin from "../AdminLogin";
 import NoAccess from "../NoAccess";
 import { PageHeader } from "../ui";
 import { refreshRollup } from "./actions";
-import PresenceLive from "./PresenceLive";
 
 export const metadata = { title: "العدّادات - لوحة التحكم", robots: { index: false, follow: false } };
 
@@ -18,6 +17,28 @@ const num = (n: number) => n.toLocaleString("en-US");
 const rate = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) + "%" : "—");
 
 type Row = { id: number; name: string; views: number; carts: number; wa: number };
+
+// بيلخّص الأيام اللي عدّت اللي فيها أحداث ولسه مالهاش ملخص، لوحده لما الصفحة تتفتح.
+// بيدوّر على آخر 7 أيام: لو اليوم مالوش صف في الملخص وفيه أحداث، بيمسح صفوفه (لو موجودة) ويلخّصه من جديد —
+// فلو اشتغل مرتين بيطلع نفس الأرقام بالظبط، ومستحيل يزوّد مرتين. النهارده مش داخل: بيتقرا من الأحداث مباشرة.
+async function ensureRollup(sb: ReturnType<typeof adminClient>) {
+  const days: string[] = [];
+  for (let i = 1; i <= 7; i++) days.push(cairoDay(new Date(Date.now() - i * 864e5)));
+  const { data: sum, error } = await sb.from("product_stats").select("day").gte("day", days[days.length - 1]);
+  if (error) return; // الجداول لسه مش متظبطة
+  const have = new Set((sum ?? []).map((r) => String((r as { day: string }).day)));
+  const missing = days.filter((d) => !have.has(d));
+  if (!missing.length) return;
+  const withEvents: string[] = [];
+  await Promise.all(missing.map(async (day) => {
+    const { count } = await sb.from("product_events").select("day", { count: "exact", head: true }).eq("day", day);
+    if ((count ?? 0) > 0) withEvents.push(day);
+  }));
+  await Promise.all(withEvents.map(async (day) => {
+    await sb.from("product_stats").delete().eq("day", day);
+    await sb.rpc("rollup_product_stats", { p_from: day, p_to: day });
+  }));
+}
 
 async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const session = await getSession();
@@ -30,15 +51,13 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
   const since = cairoDay(new Date(Date.now() - range[2] * 864e5));
   const sb = adminClient();
 
-  const [statsRes, todayRes, products, presenceRes] = await Promise.all([
+  await ensureRollup(sb);
+  const [statsRes, todayRes, products] = await Promise.all([
     sb.from("product_stats").select("day, product_id, views, carts, wa_clicks").gte("day", since).limit(5000),
     sb.from("product_events").select("product_id, kind").gte("day", cairoDay(new Date())).limit(20000),
     getProducts(),
-    sb.from("site_presence").select("session_id", { count: "exact", head: true }).gte("last_seen", new Date(Date.now() - 3 * 60_000).toISOString()).eq("is_admin", false),
   ]);
   const setupNeeded = !!statsRes.error || !!todayRes.error;
-  const presenceReady = !presenceRes.error;
-  const presenceCount = presenceRes.count ?? 0;
 
   const acc = new Map<number, Row>();
   const bump = (id: number | null, kind: string, n = 1) => {
@@ -77,14 +96,6 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
       {setupNeeded && (
         <div className="mb-4 rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
           شغّل ملف supabase-product-events.sql في Supabase الأول عشان العدّادات تشتغل.
-        </div>
-      )}
-
-      <PresenceLive initial={presenceCount} ready={presenceReady} />
-
-      {!presenceReady && (
-        <div className="mb-4 rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
-          شغّل ملف supabase-presence.sql في Supabase عشان رقم «دلوقتي على الموقع» يشتغل.
         </div>
       )}
 
