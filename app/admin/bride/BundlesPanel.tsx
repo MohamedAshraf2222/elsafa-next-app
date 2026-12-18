@@ -1,7 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp, Gift, Loader2, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Gift, GripVertical, Loader2, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import type { Bundle, SlimProduct } from "../../lib/types";
 import { imgSrc, norm, parsePrice } from "../../lib/utils";
 import { useToast } from "../../components/Toast";
@@ -28,6 +28,22 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState(false);
   const [q, setQ] = useState("");
+  // السحب والترتيب: المؤشر (ماوس أو صباع) بيتحسب من المقبض بس، وبنعلّم الصف اللي هينزل فوقه أو تحته قبل ما نسيب
+  const [drag, setDrag] = useState<{ id: number; overId: number | null; below: boolean } | null>(null);
+  const dragRef = useRef<{ id: number; overId: number | null; below: boolean } | null>(null);
+  const pressRef = useRef<{ id: number; y: number; active: boolean } | null>(null);
+  const setDragBoth = (v: { id: number; overId: number | null; below: boolean } | null) => { dragRef.current = v; setDrag(v); };
+
+  // أقرب حاوية بتتحرك (المودال) عشان الصفحة تتزحلق لوحده لما نسحب لفوق أو لتحت
+  const scrollParent = (el: HTMLElement | null): HTMLElement | null => {
+    let n = el?.parentElement ?? null;
+    while (n) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 4) return n;
+      n = n.parentElement;
+    }
+    return null;
+  };
 
   const byId = useMemo(() => new Map(catalog.map((p) => [p.id, p])), [catalog]);
   const matches = useMemo(() => {
@@ -57,6 +73,18 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
     const products = [...draft.products];
     [products[i], products[j]] = [products[j], products[i]];
     setDraft({ ...draft, products });
+  };
+
+  // نقل منتج لمكان منتج تاني (سحب وإفلات): بيتشال من مكانه ويتحط فوق الهدف أو تحته
+  const moveTo = (fromId: number, toId: number, below: boolean) => {
+    if (!draft || fromId === toId) return;
+    const from = draft.products.findIndex((x) => x.id === fromId);
+    if (from < 0 || !draft.products.some((x) => x.id === toId)) return;
+    const next = [...draft.products];
+    const [item] = next.splice(from, 1);
+    const idx = next.findIndex((x) => x.id === toId);
+    next.splice(below ? idx + 1 : idx, 0, item);
+    setDraft({ ...draft, products: next });
   };
 
   const save = async (e: React.FormEvent) => {
@@ -155,7 +183,60 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
                   const p = byId.get(it.id);
                   if (!p) return null;
                   return (
-                    <div key={it.id} className="flex items-center gap-2 p-2">
+                    <div
+                      key={it.id}
+                      data-row-id={it.id}
+                      style={drag?.overId === it.id ? { boxShadow: drag.below ? "inset 0 -2px 0 0 #0f766e" : "inset 0 2px 0 0 #0f766e" } : undefined}
+                      className={`flex items-center gap-2 p-2 ${drag?.id === it.id ? "opacity-50" : ""}`}
+                    >
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        aria-label="اسحب لترتيب المنتج"
+                        title="اسحب من هنا لترتيب المنتج"
+                        onPointerDown={(e) => {
+                          if (e.pointerType === "mouse" && e.button !== 0) return;
+                          e.preventDefault();
+                          try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* مش كل المتصفحات بتدعم الحبس */ }
+                          pressRef.current = { id: it.id, y: e.clientY, active: false };
+                        }}
+                        onPointerMove={(e) => {
+                          const pr = pressRef.current;
+                          if (!pr || pr.id !== it.id) return;
+                          if (!pr.active) {
+                            if (Math.abs(e.clientY - pr.y) < 6) return; // نقرة عادية مش سحب
+                            pr.active = true;
+                            setDragBoth({ id: it.id, overId: null, below: false });
+                          }
+                          const el = document.elementFromPoint(e.clientX, e.clientY);
+                          const row = el ? (el.closest("[data-row-id]") as HTMLElement | null) : null;
+                          const overId = row ? Number(row.dataset.rowId) : null;
+                          if (row && overId !== null && overId !== it.id) {
+                            const r = row.getBoundingClientRect();
+                            const below = e.clientY > r.top + r.height / 2;
+                            const cur = dragRef.current;
+                            if (!cur || cur.overId !== overId || cur.below !== below) setDragBoth({ id: it.id, overId, below });
+                          } else if (dragRef.current?.overId !== null) {
+                            setDragBoth({ id: it.id, overId: null, below: false });
+                          }
+                          const sc = scrollParent(row ?? (e.currentTarget as HTMLElement));
+                          if (sc) {
+                            const rect = sc.getBoundingClientRect();
+                            if (e.clientY < rect.top + 56) sc.scrollTop -= 16;
+                            else if (e.clientY > rect.bottom - 56) sc.scrollTop += 16;
+                          }
+                        }}
+                        onPointerUp={(e) => {
+                          const pr = pressRef.current;
+                          pressRef.current = null;
+                          try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* خلاص اتحرر */ }
+                          const d = dragRef.current;
+                          if (pr?.active && d && d.overId !== null) moveTo(pr.id, d.overId, d.below);
+                          setDragBoth(null);
+                        }}
+                        onPointerCancel={() => { pressRef.current = null; setDragBoth(null); }}
+                        className="adm-icon-btn !h-7 !w-5 shrink-0 cursor-grab touch-none select-none active:cursor-grabbing"
+                      ><GripVertical size={15} /></span>
                       {p.image ? <img src={imgSrc(p.image)} alt="" className="adm-thumb !w-11 !h-11" /> : <span className="adm-thumb !w-11 !h-11" />}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
@@ -167,8 +248,8 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
                         <button type="button" onClick={() => setQty(it.id, -1)} disabled={it.qty <= 1} className="adm-icon-btn !h-7 !w-7 disabled:opacity-40" aria-label="تقليل"><Minus size={15} /></button>
                       </div>
                       <div className="flex flex-col gap-0.5">
-                        <button type="button" onClick={() => moveProduct(it.id, -1)} disabled={draft.products[0]?.id === it.id} aria-label="تحريك لفوق" title="تحريك لفوق" className="adm-icon-btn !h-6 !w-6 disabled:opacity-30"><ChevronUp size={14} /></button>
-                        <button type="button" onClick={() => moveProduct(it.id, 1)} disabled={draft.products[draft.products.length - 1]?.id === it.id} aria-label="تحريك لتحت" title="تحريك لتحت" className="adm-icon-btn !h-6 !w-6 disabled:opacity-30"><ChevronDown size={14} /></button>
+                        <button type="button" onClick={() => moveProduct(it.id, -1)} disabled={draft.products[0]?.id === it.id} aria-label="تحريك لفوق" title="تحريك لفوق" className="adm-icon-btn !h-5 !w-5 text-gray-400 disabled:opacity-25"><ChevronUp size={12} /></button>
+                        <button type="button" onClick={() => moveProduct(it.id, 1)} disabled={draft.products[draft.products.length - 1]?.id === it.id} aria-label="تحريك لتحت" title="تحريك لتحت" className="adm-icon-btn !h-5 !w-5 text-gray-400 disabled:opacity-25"><ChevronDown size={12} /></button>
                       </div>
                       <button type="button" onClick={() => removeProduct(it.id)} aria-label="إزالة" className="adm-icon-btn adm-icon-btn-danger !h-8 !w-8"><X size={17} /></button>
                     </div>
@@ -176,7 +257,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
                 })}
                 {draft.products.length === 0 && <p className="p-4 text-center text-[13px] text-gray-500">لسه ما اخترتش منتجات.</p>}
               </div>
-              {draft.products.length > 1 && <p className="mt-1 text-xs text-gray-600">بترتيب اللي فوق: ده ترتيب ظهور المنتجات في صفحة العرض.</p>}
+              {draft.products.length > 1 && <p className="mt-1 text-xs text-gray-600">اسحب المنتج من المقبض (⋮⋮) اللي على شماله وحدده فوق أو تحت أي منتج تاني، أو استخدم الأسهم. الترتيب ده هو اللي بيظهر في صفحة العرض.</p>}
             </div>
 
             <div>
