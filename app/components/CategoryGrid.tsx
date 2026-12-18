@@ -66,7 +66,7 @@ export default function CategoryGrid({ items }: { items: GridItem[] }) {
           <button onClick={() => setF(INITIAL)} className="btn-primary btn-md">مسح الفلاتر</button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
           {results.slice(0, f.n).map((p, i) => (
             <Link key={p.id} href={`/product/${p.id}`} className="group block h-full">
               <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
