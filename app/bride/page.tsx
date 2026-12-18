@@ -4,6 +4,7 @@ import { Check, Gift, MessageCircle, Phone } from "lucide-react";
 import { getBundles } from "../lib/bundles";
 import { offerMath } from "../lib/offer";
 import { getProducts } from "../lib/products";
+import { categoriesOf } from "../lib/categories";
 import { pageMeta } from "../lib/seo";
 import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
 import BundleItems from "../components/BundleItems";
@@ -11,7 +12,7 @@ import OfferCountdown from "../components/OfferCountdown";
 import OfferGate from "../components/OfferGate";
 import SmartImg from "../components/SmartImg";
 
-export const metadata = pageMeta("عروض العروسة", "عروض جهاز العروسة من مصنع الصفا بأسعار الجملة، وشحن لكل المحافظات.", "/bride");
+export const metadata = pageMeta("عروض جهاز العروسة من المصنع", "عروض جهاز العروسة من مصنع الصفا: مفروشات العروسة مجمّعة في باقات بسعر أقل من سعرها منفصلة، بعدد الأصناف والقطع، وشحن لكل المحافظات.", "/bride");
 
 // أي رقم مكتوب في اسم أو وصف العرض بيتظبط على الأرقام الحقيقية من محتوى العرض نفسه
 const withCounts = (text: string, kinds: number, pieces: number) =>
@@ -155,20 +156,42 @@ async function List() {
   );
 }
 
+// روابط داخلية للأقسام: بتوصل صفحة العروسة بالكتالوج والعكس، وبتدي جوجل مسار واضح
+async function CategoryLinks() {
+  const cats = categoriesOf(await getProducts());
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      {cats.map((c) => (
+        <Link key={c.slug} href={`/category/${c.slug}`} className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">{c.label} ({c.count})</Link>
+      ))}
+    </div>
+  );
+}
+
 export default function BridePage() {
   return (
     <div className="max-w-5xl mx-auto">
       <section className="hero-weave rise rounded-3xl px-6 py-12 md:px-12 md:py-14 text-white mb-10">
-        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold mb-4" style={{ background: "var(--brass)" }}><Gift size={16} /> جهاز العروسة</span>
-        <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-3">عروض العروسة</h1>
-        <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من منتجات مصنع الصفا بسعر أقل من سعرها منفصلة، وشحن لكل المحافظات. اضغط على صورة أي منتج تكبّرها وتشوف ألوانه.</p>
+        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold mb-4" style={{ background: "var(--brass)" }}><Gift size={16} /> تجهيز العروسة</span>
+        <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-3">عروض جهاز العروسة</h1>
+        <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من مفروشات مصنع الصفا لتجهيز العروسة، بسعر أقل من سعرها منفصلة، وشحن لكل المحافظات. اضغط على صورة أي منتج تكبّرها وتشوف ألوانه.</p>
       </section>
 
       <Suspense fallback={<div className="animate-pulse h-80 rounded-2xl bg-gray-200" />}>
         <List />
       </Suspense>
 
-      <p className="text-center mt-10"><Link href="/" className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>العودة للكتالوج</Link></p>
+      <section className="mt-12 text-center">
+        <h2 className="text-xl font-extrabold mb-3">مفروشات العروسة حسب القسم</h2>
+        <Suspense fallback={null}>
+          <CategoryLinks />
+        </Suspense>
+        <p className="text-center mt-6 text-sm">
+          <Link href="/shipping" className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>الشحن لكل المحافظات</Link>
+          <span className="text-gray-400"> · </span>
+          <Link href="/" className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>العودة للكتالوج</Link>
+        </p>
+      </section>
     </div>
   );
 }

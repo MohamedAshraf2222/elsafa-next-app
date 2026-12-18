@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
   const { cat } = await load((await params).name);
   if (!cat) return { title: "القسم غير موجود", robots: { index: false, follow: false } };
   const from = Number.isFinite(cat.min) ? ` بأسعار تبدأ من ${cat.min.toLocaleString("en-US")} ج.م` : "";
-  const title = `${cat.label} جملة في المحلة الكبرى`;
-  const description = `${cat.label} بسعر المصنع من مصنع الصفا بالمحلة الكبرى: ${cat.count} منتج${from}. شحن لكل المحافظات، واطلب على واتساب.`;
+  const title = `${cat.label} جملة وقطاعي بالمحلة الكبرى`;
+  const description = `${cat.label} بسعر المصنع من مصنع الصفا بالمحلة الكبرى: ${cat.count} منتج${from}. متوفرة جملة للتجار وقطاعي لتجهيز العرائس، وشحن لكل المحافظات.`;
   const img = cat.cover ? abs(imgSrc(cat.cover)) : undefined;
   return {
     title, description, alternates: { canonical: `/category/${cat.slug}` },
@@ -48,11 +48,17 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <nav aria-label="مسار التنقل" className="text-sm text-gray-500 mb-4"><Link href="/" className="hover:underline">الرئيسية</Link> <span>›</span> <span className="text-gray-800">{cat.label}</span></nav>
-      <h1 className="text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة من مصنع الصفا</h1>
+      <h1 className="text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي من مصنع الصفا بالمحلة الكبرى</h1>
       <p className="text-gray-700 leading-loose max-w-3xl mb-2">
         {cat.intro} عندنا {cat.count} منتج في القسم{Number.isFinite(cat.min) ? `، وأسعارهم من ${cat.min.toLocaleString("en-US")} إلى ${cat.max.toLocaleString("en-US")} ج.م` : ""}. المصنع في {SITE.address.split("،")[0]} وبنشحن لكل محافظات مصر.
       </p>
-      <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2 mb-8"><MessageCircle size={18} /> اسأل على واتساب</a>
+      <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={18} /> اسأل على واتساب</a>
+
+      {/* روابط داخلية: العروض الجاهزة والشحن، بتوصل جوجل بالصفحات وبتمنع أي صفحة تبقى طرف لوحدها */}
+      <div className="flex flex-wrap gap-2 mt-4 mb-8 text-sm">
+        <Link href="/bride" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بتجهز عروسة؟ شوف عروض العروسة الجاهزة</Link>
+        <Link href="/shipping" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">الشحن لكل المحافظات</Link>
+      </div>
 
       <CategoryGrid items={cat.items.map((p) => ({ id: p.id, title: productTitle(p.description), text: p.description, price: p.price, image: p.images?.[0] ?? "" }))} />
 

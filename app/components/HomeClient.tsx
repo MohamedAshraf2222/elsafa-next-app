@@ -197,9 +197,9 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold">
               <MapPin size={14} /> {SITE.address}
             </p>
-            <h1 className="text-[28px] lg:text-[40px] font-extrabold leading-[1.35]">مفروشات بسعر المصنع، وشحن لكل المحافظات</h1>
+            <h1 className="text-[28px] lg:text-[40px] font-extrabold leading-[1.35]">مفروشات جملة بسعر المصنع في المحلة الكبرى</h1>
             <p className="text-white/75 leading-relaxed max-w-xl">
-              أكثر من {allProducts.length} منتج في {categoryList.length} قسم لتجار الجملة وتجهيز العرائس. أضف طلبك للسلة وأكده أونلاين أو عبر واتساب مباشرة.
+              أكثر من {allProducts.length} منتج في {categoryList.length} قسم: أطقم سرير، بطاطين، كوفرتات، فوط حمام وبشاكير، بسعر المصنع لتجار الجملة وتجهيز العرائس. أضف طلبك للسلة وأكده أونلاين أو عبر واتساب مباشرة.
             </p>
 
             <form role="search" onSubmit={(e) => { e.preventDefault(); goToCatalog(); }}

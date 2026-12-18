@@ -1,14 +1,31 @@
+import { Suspense } from "react";
+import Link from "next/link";
 import { Clock, RotateCcw, Truck } from "lucide-react";
+import { categoriesOf } from "../lib/categories";
+import { getProducts } from "../lib/products";
 import { pageMeta } from "../lib/seo";
 import { GOVERNORATES, RETURNS_DAYS, SHIPPING_DAYS_NOTE, SHIPPING_FEES, SHIPPING_FROM, SHIPPING_ON_REQUEST } from "../lib/shop-config";
 
 export const metadata = pageMeta(
-  "الشحن والتوصيل",
-  "أسعار الشحن لكل محافظة من مصنع الصفا في المحلة الكبرى: توصيل خلال يومين، والاستبدال والاسترجاع خلال 30 يوم.",
+  "الشحن والتوصيل لكل المحافظات",
+  "أسعار الشحن لكل محافظة من مصنع الصفا في المحلة الكبرى: توصيل خلال يومين للجملة والقطاعي، والاستبدال والاسترجاع خلال 30 يوم.",
   "/shipping",
 );
 
 const money = (n: number) => n.toLocaleString("en-US");
+
+// روابط داخلية: من صفحة الشحن للكتالوج وللعروض الجاهزة
+async function CatLinks() {
+  const cats = categoriesOf(await getProducts());
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Link href="/bride" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">عروض العروسة الجاهزة</Link>
+      {cats.map((c) => (
+        <Link key={c.slug} href={`/category/${c.slug}`} className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">{c.label}</Link>
+      ))}
+    </div>
+  );
+}
 
 export default function ShippingPage() {
   const rows = GOVERNORATES.map((g) => ({ g, fee: SHIPPING_FEES[g] as number | undefined, onRequest: SHIPPING_ON_REQUEST.includes(g) }));
@@ -61,6 +78,13 @@ export default function ShippingPage() {
         <p className="mb-2"><b className="text-gray-800">إزاي بيتحسب؟</b> أول ما تختار المحافظة في صفحة الطلب، سعر الشحن بيظهر لوحده وبيتضاف على الإجمالي وبيتكتب في الفاتورة.</p>
         <p className="mb-2"><b className="text-gray-800">الطلبات الكبيرة والجملة:</b> لو الكمية كبيرة، كلمنا على واتساب ونتفق معاك على سعر شحن مناسب.</p>
         <p><b className="text-gray-800">وقت الاستلام:</b> راجع العدد والأصناف وحالة المنتجات، ولو فيه أي مشكلة كلمنا على طول.</p>
+      </section>
+
+      <section className="shop-card p-6">
+        <h2 className="text-xl font-extrabold text-gray-800 mb-3">تصفح المنتجات</h2>
+        <Suspense fallback={null}>
+          <CatLinks />
+        </Suspense>
       </section>
     </div>
   );

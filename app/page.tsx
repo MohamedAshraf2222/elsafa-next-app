@@ -5,7 +5,7 @@ import HomeClient from "./components/HomeClient";
 
 export const metadata = {
   alternates: { canonical: "/" },
-  openGraph: { type: "website" as const, locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", url: "/", title: "مصنع الصفا للمفروشات | جملة في المحلة الكبرى", description: "مفروشات بسعر المصنع وشحن لكل المحافظات.", images: [{ url: "/og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "مصنع الصفا للمفروشات — مفروشات بسعر المصنع في المحلة الكبرى" }] },
+  openGraph: { type: "website" as const, locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", url: "/", title: "مفروشات جملة بسعر المصنع في المحلة الكبرى | مصنع الصفا", description: "مفروشات جملة وقطاعي بسعر المصنع، وشحن لكل المحافظات.", images: [{ url: "/og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "مصنع الصفا للمفروشات، مفروشات جملة بسعر المصنع في المحلة الكبرى" }] },
 };
 
 async function Catalog() {
