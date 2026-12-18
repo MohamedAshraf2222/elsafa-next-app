@@ -5,7 +5,7 @@ import { connection } from "next/server";
 
 export const ADMIN_COOKIE = "safa_session";
 export type Role = "owner" | "editor";
-export type Perm = "owner" | "products"; // owner = كل حاجة، products = تعديل المنتجات بس
+export type Perm = "owner" | "products" | "offers"; // owner = كل حاجة، products = تعديل المنتجات، offers = تعديل العروض
 export type Session = { uid: string; role: Role; name: string; exp: number };
 
 // مفتاح توقيع الكوكي: لازم ADMIN_SESSION_SECRET في متغيرات البيئة (32 حرف على الأقل).
@@ -47,7 +47,9 @@ export async function getSession(): Promise<Session | null> {
   return { ...s, role: data.role as Role, name: data.name as string };
 }
 
-export const can = (s: Session | null, perm: Perm) => !!s && (s.role === "owner" || perm === "products");
+// صلاحيات كل دور في مكان واحد: المالك كل حاجة، والمحرر المنتجات والعروض
+const ROLE_PERMS: Record<Role, Perm[]> = { owner: ["owner", "products", "offers"], editor: ["products", "offers"] };
+export const can = (s: Session | null, perm: Perm) => !!s && (ROLE_PERMS[s.role] ?? []).includes(perm);
 export async function requirePerm(perm: Perm) {
   const s = await getSession();
   return can(s, perm) ? s : null;

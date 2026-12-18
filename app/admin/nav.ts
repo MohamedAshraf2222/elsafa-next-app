@@ -22,7 +22,7 @@ export const NAV: NavGroup[] = [
     title: "الكتالوج",
     items: [
       { label: "المنتجات", href: "/admin", icon: Package, exact: true },
-      { label: "عرض العروسة", href: "/admin/bride", icon: Gift, roles: ["owner"] },
+      { label: "عرض العروسة", href: "/admin/bride", icon: Gift, roles: ["owner", "editor"] },
       { label: "أقسام الرئيسية", href: "/admin/sections", icon: LayoutGrid, roles: ["owner"] },
       { label: "التكلفة والربح", href: "/admin/margin", icon: Calculator, roles: ["owner"] },
     ],

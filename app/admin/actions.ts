@@ -1,6 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
-import { updateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { ADMIN_COOKIE, checkPassword, getSession, hashPassword, makeSessionValue, normId, requirePerm, sessionConfigured, verifyPassword, type Perm, type Session } from "../lib/admin-auth";
 import { blocked, clearHits, hit } from "../lib/rate-limit";
 import { allowAttempt, clearAttempts, clientIp } from "../lib/login-limit";
@@ -126,7 +126,7 @@ export async function saveProduct(input: Input) {
     if (error || !data) return { ok: false as const, error: (error?.message ?? "فشل الحفظ") + hint };
     await logAudit(session, { action: "product.create", entity: "product", entityId: data.id, summary: name, after: row });
   }
-  updateTag("products"); // الموقع يتحدث فوراً
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -144,7 +144,7 @@ export async function deleteProduct(id: number) {
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   await logAudit(session, { action: "product.delete", entity: "product", entityId: id, summary: String(data?.description ?? "").split("|")[0].trim(), before: data ?? null });
-  updateTag("products");
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -173,7 +173,7 @@ export async function adjustPrices(pct: number, roundTo: number) {
     summary: `عدّل ${count} سعر بنسبة ${pct > 0 ? "+" : ""}${pct}% (تقريب لـ ${round_to})`,
     after: { count, pct, round_to },
   });
-  updateTag("products"); // الموقع يتحدث فوراً
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const, count };
 }
 
@@ -208,7 +208,7 @@ export async function undoPriceChange() {
   if (error) return { ok: false as const, error: error.message };
   const count = Number(data);
   await logAudit(session, { action: "prices.undo", entity: "price_batch", entityId: batchId, summary: `رجّع ${count} سعر لسعرهم القديم`, after: { count, lines } });
-  updateTag("products");
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const, count };
 }
 
@@ -220,7 +220,7 @@ type BundleInput = {
 };
 
 export async function saveBundle(input: BundleInput) {
-  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("offers"))) return { ok: false as const, error: "غير مصرح" };
   const session = await getSession();
   const title = input.title.trim();
   const description = input.description.trim();
@@ -251,19 +251,19 @@ export async function saveBundle(input: BundleInput) {
     action: input.id ? "bundle.update" : "bundle.create", entity: "bundle", entityId: input.id ?? null,
     summary: title, before: beforeRow ?? null, after: row,
   });
-  updateTag("bundles");
+  try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
 export async function deleteBundle(id: number) {
-  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  if (!(await requirePerm("offers"))) return { ok: false as const, error: "غير مصرح" };
   const session = await getSession();
   const sb = adminClient();
   const { data: beforeRow } = await sb.from("bundles").select("title, description, price, product_items, items, active, offer_ends_at").eq("id", id).maybeSingle();
   const { error } = await sb.from("bundles").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   await logAudit(session, { action: "bundle.delete", entity: "bundle", entityId: id, summary: String(beforeRow?.title ?? ""), before: beforeRow ?? null });
-  updateTag("bundles");
+  try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -288,7 +288,7 @@ export async function setSection(productId: number, key: string, on: boolean) {
     before: { tags: (data?.tags as string[] | null) ?? [], old_price: data?.old_price ?? null },
     after: patch,
   });
-  updateTag("products");
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -307,6 +307,6 @@ export async function setOldPrice(productId: number, value: string) {
     summary: String(beforeRow?.description ?? "").split("|")[0].trim() || undefined,
     before: { old_price: beforeRow?.old_price ?? null }, after: { old_price: n },
   });
-  updateTag("products");
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }

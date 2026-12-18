@@ -23,7 +23,7 @@ async function Gate() {
   if (!adminConfigured) return <Notice title="لوحة التحكم مش متفعّلة" text="ضيف متغيرات Supabase و ADMIN_PASSWORD في Vercel وبعدها اعمل Redeploy." />;
   const session = await getSession();
   if (!session) return <AdminLogin />;
-  if (!can(session, "owner")) return <NoAccess />;
+  if (!can(session, "offers")) return <NoAccess />;
   const sb = adminClient();
   try {
     const [bundles, products] = await Promise.all([fetchAllBundles(sb), fetchAllRows(sb)]);
