@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Gift, Loader2, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Gift, Loader2, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import type { Bundle, SlimProduct } from "../../lib/types";
 import { imgSrc, norm, parsePrice } from "../../lib/utils";
 import { useToast } from "../../components/Toast";
@@ -48,6 +48,16 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
   const setQty = (id: number, d: number) =>
     draft && setDraft({ ...draft, products: draft.products.map((x) => (x.id === id ? { ...x, qty: Math.min(99, Math.max(1, x.qty + d)) } : x)) });
   const removeProduct = (id: number) => draft && setDraft({ ...draft, products: draft.products.filter((x) => x.id !== id) });
+  // ترتيب المنتجات جوه العرض: بيتبدّل مكان المنتج مع اللي فوقه أو تحته، والترتيب ده هو اللي بيتحفظ وبيظهر للزوار
+  const moveProduct = (id: number, dir: -1 | 1) => {
+    if (!draft) return;
+    const i = draft.products.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= draft.products.length) return;
+    const products = [...draft.products];
+    [products[i], products[j]] = [products[j], products[i]];
+    setDraft({ ...draft, products });
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,12 +166,17 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
                         <span className="w-6 text-center text-[13px] font-bold">{it.qty}</span>
                         <button type="button" onClick={() => setQty(it.id, -1)} disabled={it.qty <= 1} className="adm-icon-btn !h-7 !w-7 disabled:opacity-40" aria-label="تقليل"><Minus size={15} /></button>
                       </div>
+                      <div className="flex flex-col gap-0.5">
+                        <button type="button" onClick={() => moveProduct(it.id, -1)} disabled={draft.products[0]?.id === it.id} aria-label="تحريك لفوق" title="تحريك لفوق" className="adm-icon-btn !h-6 !w-6 disabled:opacity-30"><ChevronUp size={14} /></button>
+                        <button type="button" onClick={() => moveProduct(it.id, 1)} disabled={draft.products[draft.products.length - 1]?.id === it.id} aria-label="تحريك لتحت" title="تحريك لتحت" className="adm-icon-btn !h-6 !w-6 disabled:opacity-30"><ChevronDown size={14} /></button>
+                      </div>
                       <button type="button" onClick={() => removeProduct(it.id)} aria-label="إزالة" className="adm-icon-btn adm-icon-btn-danger !h-8 !w-8"><X size={17} /></button>
                     </div>
                   );
                 })}
                 {draft.products.length === 0 && <p className="p-4 text-center text-[13px] text-gray-500">لسه ما اخترتش منتجات.</p>}
               </div>
+              {draft.products.length > 1 && <p className="mt-1 text-xs text-gray-600">بترتيب اللي فوق: ده ترتيب ظهور المنتجات في صفحة العرض.</p>}
             </div>
 
             <div>
