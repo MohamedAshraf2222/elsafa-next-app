@@ -22,7 +22,7 @@ function compose(d: ReturnType<typeof buildDashboard>, todayLabel: string) {
   <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e5df;border-radius:16px;padding:22px 24px">
     <p style="margin:0 0 14px;font-size:13px;font-weight:700;color:#14352e">مصنع الصفا للمفروشات</p>
     <div style="white-space:pre-wrap;font-size:15px;line-height:1.9;color:#16231f">${escapeHtml(text)}</div>
-    <p style="margin:20px 0 0;font-size:12px;color:#6b7571">الأرقام من لوحة تحكم الموقع. افتح <a href="https://elsafa-next-app.vercel.app/admin/dashboard" style="color:#14352e">لوحة المؤشرات</a> للتفاصيل.</p>
+    <p style="margin:20px 0 0;font-size:12px;color:#6b7571">الأرقام من لوحة تحكم الموقع. افتح <a href="https://elsafafactory.com/admin/dashboard" style="color:#14352e">لوحة المؤشرات</a> للتفاصيل.</p>
   </div>
 </div>`;
   return { subject, text, html };
