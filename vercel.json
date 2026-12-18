@@ -1,5 +1,12 @@
 {
   "crons": [
     { "path": "/api/daily-email", "schedule": "0 18 * * *" }
+  ],
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://elsafafactory.com/$1",
+      "permanent": false
+    }
   ]
 }
