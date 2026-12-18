@@ -13,3 +13,16 @@ export async function refreshRollup() {
   if (error) console.error("rollup failed:", error.message);
   revalidatePath("/admin/counters");
 }
+
+// تصفير العدادات: بيمسح أحداث المتجر والملخص اليومي بس.
+// مبيلمسش المنتجات ولا الطلبات ولا العملاء ولا العروض ولا الكوبونات، ولا «دلوقتي على الموقع» لأنه حالة لحظية.
+export async function resetCounters() {
+  if (!(await requirePerm("owner"))) return { ok: false as const, error: "غير مصرح" };
+  const sb = adminClient();
+  const ev = await sb.from("product_events").delete({ count: "exact" }).gte("at", "1970-01-01T00:00:00Z");
+  if (ev.error) return { ok: false as const, error: ev.error.message };
+  const st = await sb.from("product_stats").delete({ count: "exact" }).gte("day", "1970-01-01");
+  if (st.error) return { ok: false as const, error: st.error.message };
+  revalidatePath("/admin/counters");
+  return { ok: true as const, events: ev.count ?? 0, stats: st.count ?? 0 };
+}

@@ -8,6 +8,7 @@ import AdminLogin from "../AdminLogin";
 import NoAccess from "../NoAccess";
 import { PageHeader } from "../ui";
 import { refreshRollup } from "./actions";
+import ResetButton from "./ResetButton";
 
 export const metadata = { title: "العدّادات - لوحة التحكم", robots: { index: false, follow: false } };
 
@@ -52,11 +53,19 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
   const sb = adminClient();
 
   await ensureRollup(sb);
-  const [statsRes, todayRes, products] = await Promise.all([
+  const onlineSince = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+  const [statsRes, todayRes, products, presenceRes] = await Promise.all([
     sb.from("product_stats").select("day, product_id, views, carts, wa_clicks").gte("day", since).limit(5000),
     sb.from("product_events").select("product_id, kind").gte("day", cairoDay(new Date())).limit(20000),
     getProducts(),
+    sb.from("site_presence").select("session_id, is_admin").gte("last_seen", onlineSince).limit(5000),
   ]);
+  // «دلوقتي على الموقع»: جلسات الزوار اللي اتشافت في آخر ٣ دقايق (جلسات الأدمن مش محسوبة)
+  const online = new Set(
+    (presenceRes.data ?? [])
+      .filter((r) => !(r as { is_admin?: boolean }).is_admin)
+      .map((r) => String((r as { session_id: string }).session_id)),
+  ).size;
   const setupNeeded = !!statsRes.error || !!todayRes.error;
 
   const acc = new Map<number, Row>();
@@ -89,6 +98,7 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
           <div className="flex flex-wrap items-center gap-2">
             {RANGES.map(([k, l]) => <Link key={k} href={"/admin/counters?range=" + k} className={"adm-chip " + (range[0] === k ? "adm-chip-on" : "")}>{l}</Link>)}
             <form action={refreshRollup}><button className="adm-btn adm-btn-ghost adm-btn-sm" type="submit"><RefreshCw size={15} /> حدّث الملخص</button></form>
+            <ResetButton />
           </div>
         }
       />
@@ -98,6 +108,18 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
           شغّل ملف supabase-product-events.sql في Supabase الأول عشان العدّادات تشتغل.
         </div>
       )}
+
+      <div className="mb-3 adm-card p-4">
+        <div className="flex items-center gap-1.5 text-[12px] text-gray-500">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          دلوقتي على الموقع
+        </div>
+        <div className="mt-1 text-2xl font-extrabold tabular-nums">{num(online)}</div>
+        <div className="text-[11px] text-gray-500">آخر ٣ دقايق</div>
+      </div>
 
       <div className="mb-4 grid grid-cols-3 gap-3">
         <div className="adm-card p-4"><div className="flex items-center gap-1.5 text-[12px] text-gray-500"><Eye size={14} /> مشاهدات</div><div className="mt-1 text-2xl font-extrabold tabular-nums">{num(totals.views)}</div></div>
