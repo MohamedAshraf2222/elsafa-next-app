@@ -54,7 +54,7 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
       </p>
       <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2 mb-8"><MessageCircle size={18} /> اسأل على واتساب</a>
 
-      <CategoryGrid items={cat.items} />
+      <CategoryGrid items={cat.items.map((p) => ({ id: p.id, title: productTitle(p.description), text: p.description, price: p.price, image: p.images?.[0] ?? "" }))} />
 
       <section className="mt-12">
         <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>
