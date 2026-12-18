@@ -5,12 +5,14 @@ export const SITE = {
   phoneLocal: "01132877010",
   phoneIntl: "201132877010",
   address: "المحلة الكبرى، محافظة الغربية",
+  addressFull: "المحلة الكبرى، محافظة الغربية",
+  hours: "السبت – الخميس: 9:00 ص – 9:00 م، الجمعة: مغلق",
 };
 
 export const telLink = `tel:+${SITE.phoneIntl}`;
 export const waLink = (text?: string) =>
   `https://wa.me/${SITE.phoneIntl}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
-export const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("المحلة الكبرى")}`;
+export const mapsLink = "https://www.google.com/maps?cid=2118011694704243197";
 
 // توحيد الحروف العربية والأرقام عشان البحث يطلع نتايج صح
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";

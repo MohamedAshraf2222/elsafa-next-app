@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Phone, MapPin, MessageCircle } from "lucide-react";
+import { Phone, MapPin, MessageCircle, Clock } from "lucide-react";
 import { SITE, telLink, waLink, mapsLink } from "../lib/utils";
 import { FACEBOOK_PAGE } from "../lib/shop-config";
 import Logo from "./Logo";
@@ -46,7 +46,9 @@ export default async function Footer() {
           <ul className="space-y-3 text-white/80">
             <li><a href={telLink} className="flex items-center gap-2 hover:text-white" dir="ltr" style={{ justifyContent: "flex-end" }}>{SITE.phoneLocal} <Phone size={16} /></a></li>
             <li><a href={waLink()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-white"><MessageCircle size={16} /> واتساب</a></li>
-            <li><a href={mapsLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-white"><MapPin size={16} /> {SITE.address}</a></li>
+            <li><a href={mapsLink} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 hover:text-white"><MapPin size={16} className="mt-0.5 shrink-0" /> <span>{SITE.addressFull}</span></a></li>
+            <li className="flex items-start gap-2"><Clock size={16} className="mt-0.5 shrink-0" /> <span>{SITE.hours}</span></li>
+
             <li>
               <a href={FACEBOOK_PAGE} target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك" className="flex items-center gap-2 hover:text-white">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">

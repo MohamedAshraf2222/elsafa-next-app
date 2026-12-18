@@ -13,6 +13,29 @@ import SmartImg from "../components/SmartImg";
 
 export const metadata = pageMeta("عروض العروسة", "عروض جهاز العروسة من مصنع الصفا بأسعار الجملة، وشحن لكل المحافظات.", "/bride");
 
+// أي رقم مكتوب في اسم أو وصف العرض بيتظبط على الأرقام الحقيقية من محتوى العرض نفسه
+const withCounts = (text: string, kinds: number, pieces: number) =>
+  (text ?? "")
+    .replace(/[\u0660-\u0669\d]+(?=\s*قطعة)/g, String(pieces))
+    .replace(/[\u0660-\u0669\d]+(?=\s*قطعه)/g, String(pieces))
+    .replace(/[\u0660-\u0669\d]+(?=\s*صنف)/g, String(kinds));
+
+// عدد القطع الحقيقي: بنقرا عدد القطع من اسم الصنف نفسه (مفرش 3 قطع = 3) ونضربه في الكمية.
+// الأرقام اللي جنب «ك» (زي 6 ك) وزن مش قطع، فمش بتتحسب.
+const AR_D = "٠١٢٣٤٥٦٧٨٩";
+// استثناءات بالأرقام: منتجات عدد قطعها ثابت مهما كان اسمها مكتوب إيه
+const PIECES_BY_ID: Record<number, number> = { 145: 4, 120: 4 };
+
+const piecesOf = (name: string, id?: number) => {
+  if (id && PIECES_BY_ID[id]) return PIECES_BY_ID[id];
+  const raw = name || "";
+  // البرنس بيتحسب ٤ قطع دايماً، حتى لو اسمه مفيهوش رقم
+  if (/(?:^|\s)برن[سص](?!س)|(?:^|\s)برانس(?!س)/.test(raw)) return 4;
+  const n = raw.replace(/[٠-٩]/g, (d) => String(AR_D.indexOf(d)));
+  const m = n.match(/(\d+)\s*قط/);
+  return m ? Number(m[1]) : 1;
+};
+
 async function List() {
   const [bundles, products] = await Promise.all([getBundles(), getProducts()]);
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -37,15 +60,16 @@ async function List() {
           return p ? [{ p, qty: it.qty, unit: parsePrice(p.price) || 0 }] : [];
         });
         // كل الأرقام من منتجات العرض نفسه (شوف offerMath)
+        const kinds = new Set(comps.map((c) => c.p.id)).size;
         const m = offerMath(b.price, comps.map((c) => ({ unit: c.unit, qty: c.qty })));
         const sum = m.sum;
-        const pieces = m.pieces;
+        const pieces = comps.reduce((n, c) => n + piecesOf(c.p.description.split("|")[0], c.p.id) * c.qty, 0);
         const price = m.price;
         const saving = m.saving;
         const disc = m.disc;
         const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
         const msg =
-          `أريد طلب عرض العروسة: ${b.title}\n` +
+          `أريد طلب عرض العروسة: ${withCounts(b.title, kinds, pieces)}\n` +
           comps.map((c) => `• ${c.p.description.split("|")[0].trim()} × ${c.qty}`).join("\n") +
           (price > 0 ? `\nسعر العرض: ${price.toLocaleString()} ج.م` : "");
 
@@ -74,9 +98,9 @@ async function List() {
                   )}
                   <OfferCountdown endsAt={b.offer_ends_at} />
                 </div>
-                <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{b.title}</h2>
-                {b.description && <p className="text-gray-600 leading-relaxed mb-4 whitespace-pre-line">{b.description}</p>}
-                <p className="text-sm text-gray-500 mb-2">{comps.length} صنف · {pieces} قطعة</p>
+                <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{withCounts(b.title, kinds, pieces)}</h2>
+                {b.description && <p className="text-gray-600 leading-relaxed mb-4 whitespace-pre-line">{withCounts(b.description, kinds, pieces)}</p>}
+                <p className="text-sm text-gray-500 mb-2">{kinds} صنف · {pieces} قطعة</p>
 
                 <div className="mt-auto pt-4 border-t border-[color:var(--line)] flex flex-wrap items-end justify-between gap-4">
                   <div className="leading-tight">
@@ -114,7 +138,7 @@ async function List() {
               <div className="leading-tight">
                 <p className="font-extrabold text-gray-800 text-lg">عجبك العرض؟ اطلبه دلوقتي</p>
                 <p className="text-sm text-gray-600 mt-1">
-                  {comps.length} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString() : b.price} ج.م</b>
+                  {kinds} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString() : b.price} ج.م</b>
                   {saving > 0 && <> (وفّرت {saving.toLocaleString()} ج.م)</>}
                 </p>
               </div>

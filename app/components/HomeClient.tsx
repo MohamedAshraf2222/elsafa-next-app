@@ -1,17 +1,20 @@
 "use client";
-import { useState, useMemo, useDeferredValue, useEffect, useRef } from "react";
+import { useState, useMemo, useDeferredValue, useEffect, useCallback, useRef, memo } from "react";
+import { useCart } from "../context/CartContext";
 import {
-  Search, X, MapPin, MessageCircle, Factory, Tag, Truck, BadgeCheck,
+  ShoppingBag, Check, Search, X, MapPin, MessageCircle, Factory, Tag, Truck, BadgeCheck, CalendarDays, Flame,
   LayoutGrid, SearchX, AlertCircle,
 } from "lucide-react";
-import { norm, parsePrice, SITE, waLink, imgSrc, HERO_SRC, titleOf } from "../lib/utils";
-import { COLLECTIONS, inCollection } from "../lib/collections";
+import Link from "next/link";
+import { norm, parsePrice, SITE, waLink, imgSrc, formatDate, HERO_SRC, titleOf } from "../lib/utils";
+import { COLLECTIONS, badgeFor, discountPercent, inCollection } from "../lib/collections";
 import type { Product, Bundle } from "../lib/types";
 import { offerMath } from "../lib/offer";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
 import QuickPills, { type Pill } from "./QuickPills";
-import ProductCard from "./ProductCard";
+import SmartImg from "./SmartImg";
+import HowToOrder from "./HowToOrder";
 
 type Indexed = Product & { _text: string; _price: number; _old: number };
 type CategoryInfo = { name: string; count: number; cover: string };
@@ -25,8 +28,56 @@ const trust = [
   { icon: BadgeCheck, title: "طلب مرن ومضمون", text: "أونلاين أو عبر واتساب" },
 ];
 
+/* ---------- كارت المنتج ---------- */
+const ProductCard = memo(function ProductCard({
+  product, index, added, onAdd,
+}: { product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void }) {
+  const date = formatDate(product.created_at);
+  const badge = badgeFor(product);
+  const disc = discountPercent(product._price, product._old);
+  const title = titleOf(product.description);
+  return (
+    <Link href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
+      <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
+        <div className="relative aspect-square bg-gray-100 overflow-hidden">
+          {product.images?.[0] ? (
+            <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
+              sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
+          )}
+          {badge && (
+            <span className="shop-badge absolute top-3 right-3 z-10 text-white shadow-lg ring-2 ring-white/70" style={{ background: badge.color }}>
+              <Flame size={13} /> {badge.label}
+            </span>
+          )}
+        </div>
+
+        <div className="p-4 flex flex-col gap-1.5 flex-1">
+          <span className="text-[13px] font-semibold text-gray-500">{product.category}</span>
+          <h3 className="font-bold text-gray-900 line-clamp-2 leading-relaxed" title={title}>{title}</h3>
+          {date && <p className="flex items-center gap-1.5 text-[13px] text-gray-500 mt-auto pt-1"><CalendarDays size={14} /> أُضيف في {date}</p>}
+        </div>
+
+        <footer className="px-4 pb-4 pt-3 border-t border-[color:var(--line)] flex items-center justify-between gap-2">
+          <div className="leading-tight">
+            {disc > 0 && <span className="price-old block">{product._old.toLocaleString()} ج.م</span>}
+            <span className="price-card">{product.price} <span className="cur">ج.م</span></span>
+          </div>
+          <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm flex items-center gap-1.5`}>
+            {added ? <Check size={18} /> : <ShoppingBag size={18} />}
+            {added ? "تمت الإضافة" : "أضف"}
+          </button>
+        </footer>
+      </article>
+    </Link>
+  );
+});
+
 /* ---------- الصفحة ---------- */
 export default function HomeClient({ products, bundles }: { products: Product[]; bundles: Bundle[] }) {
+  const { addToCart } = useCart();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [collection, setCollection] = useState<string | null>(null);
@@ -34,6 +85,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState<"default" | "asc" | "desc">("default");
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [addedId, setAddedId] = useState<number | null>(null);
   const catalogRef = useRef<HTMLElement>(null);
 
   const { allProducts, categoryList, heroImage } = useMemo(() => {
@@ -115,6 +167,13 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   // صورة الهيرو الثابتة (public/photos/hero.jpg)، ولو مش موجودة بنستخدم صورة أول قسم
   const [heroSrc, setHeroSrc] = useState(HERO_SRC);
 
+  const handleAdd = useCallback((e: React.MouseEvent, product: Indexed) => {
+    e.preventDefault();
+    addToCart({ id: product.id, description: product.description, price: Number.isNaN(product._price) ? 0 : product._price, image: product.images[0] || "" });
+    setAddedId(product.id);
+    setTimeout(() => setAddedId((cur) => (cur === product.id ? null : cur)), 1200);
+  }, [addToCart]);
+
   const goToCatalog = () => setTimeout(() => catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   const pickCategory = (c: string | null) => { setCollection(null); setCategory(c); goToCatalog(); };
   const pickCollection = (k: string) => { setCategory(null); setCollection(k); goToCatalog(); };
@@ -127,10 +186,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
     ...pills.map((c) => ({ key: c.name, label: `${c.name} (${c.count})`, active: category === c.name, onClick: () => pickCategory(c.name) })),
     ...(isLanding && categoryList.length > 5 ? [{ key: "__more", label: "كل الأقسام ←", href: "#categories" }] : []),
   ];
-  const searchTerm = deferredQuery.trim();
-  // نتايج البحث لازم تقول بتدور على إيه، والعدد جنبها
-  const catalogTitle = collInfo ? collInfo.title : category ? category
-    : searchTerm ? `نتائج البحث عن: «${searchTerm}»` : hasFilter ? "نتائج البحث" : "الكتالوج الكامل";
+  const catalogTitle = collInfo ? collInfo.title : category ? category : hasFilter ? "نتائج البحث" : "الكتالوج الكامل";
 
   return (
     <div>
@@ -150,7 +206,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
               className="flex items-center bg-white rounded-xl p-1.5 shadow-sm max-w-xl focus-within:ring-2 focus-within:ring-[color:var(--brass)]">
               <Search size={20} className="text-gray-400 mx-2.5 shrink-0" aria-hidden />
               <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" aria-label="بحث"
-                placeholder="ابحث باسم المنتج أو القسم أو السعر..." className="w-full bg-transparent text-gray-800 outline-none focus:outline-none focus-visible:outline-none !outline-none focus-visible:ring-0 py-2 text-sm placeholder:text-[#5b6572]" />
+                placeholder="ابحث باسم المنتج أو القسم أو السعر..." className="w-full bg-transparent text-gray-800 outline-none focus:outline-none focus-visible:outline-none !outline-none focus-visible:ring-0 py-2 text-sm placeholder:text-gray-500" />
               {query && <button type="button" onClick={() => setQuery("")} aria-label="مسح البحث" className="p-1 text-gray-400 hover:text-gray-700"><X size={18} /></button>}
               <button type="submit" className="btn-primary px-5 py-2 text-sm shrink-0 rounded-lg">بحث</button>
             </form>
@@ -228,9 +284,9 @@ export default function HomeClient({ products, bundles }: { products: Product[];
                   عرض الكل ({c.items.length})
                 </button>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 items-stretch">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
                 {c.items.slice(0, 4).map((p, i) => (
-                  <ProductCard key={p.id} product={p} index={i} />
+                  <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} />
                 ))}
               </div>
             </section>
@@ -247,23 +303,26 @@ export default function HomeClient({ products, bundles }: { products: Product[];
         </>
       )}
 
+      {/* ===== كيف تطلب ===== */}
+      <HowToOrder />
+
       {/* ===== الكتالوج ===== */}
       <section ref={catalogRef} id="catalog" className="scroll-mt-24">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
           <div>
-            <h2 className="text-[22px] font-extrabold break-words" style={collInfo ? { color: collInfo.color } : undefined}>{catalogTitle}</h2>
+            <h2 className="text-[22px] font-extrabold" style={collInfo ? { color: collInfo.color } : undefined}>{catalogTitle}</h2>
             <p className="text-sm text-gray-500">
-              {results.length} {searchTerm ? "منتج مطابق" : "منتج"}
+              {results.length} منتج
               {!isLanding && <> · <button onClick={clearAll} className="font-bold hover:underline" style={{ color: "var(--brass)" }}>مسح الفلاتر والعودة للرئيسية</button></>}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 bg-white border border-[color:var(--line)] rounded-xl p-2.5">
             <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">السعر من:
-              <input value={minPrice} onChange={(e) => setMinPrice(e.target.value)} inputMode="numeric" placeholder="مثال 500" className={`${fieldCls} w-24 placeholder:text-[#5b6572]`} />
+              <input value={minPrice} onChange={(e) => setMinPrice(e.target.value)} inputMode="numeric" placeholder="500" className={`${fieldCls} w-24`} />
             </label>
             <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">إلى:
-              <input value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} inputMode="numeric" placeholder="مثال 2500" className={`${fieldCls} w-24 placeholder:text-[#5b6572]`} />
+              <input value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} inputMode="numeric" placeholder="2500" className={`${fieldCls} w-24`} />
             </label>
             <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="ترتيب المنتجات" className={`${fieldCls} text-[13px] font-semibold`}>
               <option value="default">الترتيب الافتراضي</option>
@@ -289,9 +348,9 @@ export default function HomeClient({ products, bundles }: { products: Product[];
           </div>
         ) : (
           <>
-            <div key={`${category}-${collection}-${deferredQuery}-${sort}`} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 items-stretch">
+            <div key={`${category}-${collection}-${deferredQuery}-${sort}`} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
               {results.slice(0, visible).map((p, i) => (
-                <ProductCard key={p.id} product={p} index={i} />
+                <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} />
               ))}
             </div>
             {visible < results.length && (

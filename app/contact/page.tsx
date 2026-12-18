@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Phone, MessageCircle, MapPin, Truck } from "lucide-react";
+import { Phone, MessageCircle, MapPin, Truck, Clock } from "lucide-react";
 import { SITE, telLink, waLink, mapsLink } from "../lib/utils";
 
 export default function ContactPage() {
@@ -16,7 +16,7 @@ export default function ContactPage() {
   const cards = [
     { icon: Phone, title: "اتصل بنا", text: SITE.phoneLocal, href: telLink, ltr: true },
     { icon: MessageCircle, title: "واتساب", text: "ابعتلنا رسالة", href: waLink(), external: true },
-    { icon: MapPin, title: "العنوان", text: SITE.address, href: mapsLink, external: true },
+    { icon: MapPin, title: "العنوان", text: SITE.addressFull, href: mapsLink, external: true },
   ];
 
   return (
@@ -40,6 +40,15 @@ export default function ContactPage() {
             <p className="text-gray-600" dir={c.ltr ? "ltr" : undefined} style={c.ltr ? { textAlign: "right" } : undefined}>{c.text}</p>
           </a>
         ))}
+      </div>
+
+      <div className="shop-card p-6 mb-10">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <h2 className="font-bold text-gray-800 mb-1 flex items-center gap-2"><Clock size={18} /> مواعيد العمل</h2>
+            <p className="text-gray-600">{SITE.hours}</p>
+          </div>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-5 gap-6 items-start">

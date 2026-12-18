@@ -43,10 +43,7 @@ export default function ProductClient({ product, suggested }: { product: Product
   const date = formatDate(product.created_at);
   const title = titleOf(product.description);
   // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
-  // الاسم وأي حاجة قبل || زي ما هي، النقط بين |، والكلام بعد || فقرة تحت النقط
-  const [head, ...rest] = product.description.split("||");
-  const details = head.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
-  const paragraph = rest.join("||").trim();
+  const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
   const badge = badgeFor(product);
   const oldPrice = Number(product.old_price) || 0;
   const disc = discountPercent(parsePrice(product.price), oldPrice);
@@ -118,13 +115,12 @@ export default function ProductClient({ product, suggested }: { product: Product
             </div>
           </div>
 
-          {(details.length > 0 || paragraph) && (
+          {details.length > 0 && (
             <div className="mt-5">
               <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
               <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
                 {details.map((d, i) => <li key={i}>{d}</li>)}
               </ul>
-              {paragraph && <p className="mt-3 text-[13.5px] leading-loose text-gray-700">{paragraph}</p>}
             </div>
           )}
 
@@ -157,7 +153,7 @@ export default function ProductClient({ product, suggested }: { product: Product
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {suggested.map((p, i) => (
-              <Link href={`/product/${p.id}`} key={p.id} className="rise group block h-full" style={{ "--i": i } as React.CSSProperties}>
+              <Link data-reveal href={`/product/${p.id}`} key={p.id} className="rise group block h-full" style={{ "--i": i } as React.CSSProperties}>
                 <article className="shop-card flex h-full flex-col overflow-hidden transition-shadow duration-150 hover:shadow-md">
                   <div className="relative aspect-square overflow-hidden bg-gray-100">
                     {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} sizes="(min-width: 1024px) 280px, 45vw" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}

@@ -8,6 +8,7 @@ import Navbar from "./components/Navbar";
 import AdminNav from "./components/AdminNav";
 import Footer from "./components/Footer";
 import FloatingContact from "./components/FloatingContact";
+// import ScrollReveal from "./components/ScrollReveal";
 import SourceCapture from "./components/SourceCapture";
 import PresencePing from "./components/PresencePing";
 import { getBundles } from "./lib/bundles";
@@ -39,7 +40,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Navbar categories={categories} showBridal={bundles.length > 0} adminSlot={<Suspense fallback={null}><AdminNav /></Suspense>} />
             <main className="container mx-auto px-4 py-8">{children}</main>
             <Footer />
-            <FloatingContact />
+            {/* <ScrollReveal /> */}
+        <FloatingContact />
         <SourceCapture />
         <PresencePing />
           </CartProvider>

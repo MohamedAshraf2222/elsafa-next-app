@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Factory, Boxes, Truck, MessageCircle } from "lucide-react";
 import { SITE, waLink } from "../lib/utils";
 import { pageMeta } from "../lib/seo";
+import { OrderSteps } from "../components/HowToOrder";
 
 export const metadata = pageMeta("من نحن", "مصنع الصفا للمفروشات وتجارة الجملة في المحلة الكبرى: تصنيع مباشر وشحن لكل المحافظات.", "/about");
 
@@ -9,12 +10,6 @@ const values = [
   { icon: Factory, title: "تصنيع مباشر", text: "المنتجات بتخرج من المصنع لعميلنا من غير وسطاء، وده اللي بيخلّي السعر مناسب." },
   { icon: Boxes, title: "تجارة جملة", text: "بنتعامل مع أصحاب المحلات والتجار، وتقدر تتفق معانا على الكميات والأسعار." },
   { icon: Truck, title: "شحن لكل المحافظات", text: "بنوصّل طلبك لأي محافظة في مصر، ونتفق معاك على ميعاد التسليم." },
-];
-
-const steps = [
-  "اتصفح الكتالوج وابحث بالاسم أو القسم أو السعر.",
-  "ضيف المنتجات للسلة، أو كلمنا واتساب لو عايز تسأل عن كمية أو سعر جملة.",
-  "نأكد معاك الطلب والعنوان ونشحنه لحد عندك.",
 ];
 
 export default function AboutPage() {
@@ -41,14 +36,7 @@ export default function AboutPage() {
 
       <section className="mb-14">
         <h2 className="text-2xl font-extrabold text-gray-800 mb-6">إزاي تطلب؟</h2>
-        <ol className="space-y-4">
-          {steps.map((s, i) => (
-            <li key={i} className="shop-card p-5 flex items-center gap-4">
-              <span className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold text-white" style={{ background: "var(--brass)" }}>{i + 1}</span>
-              <span className="text-gray-700">{s}</span>
-            </li>
-          ))}
-        </ol>
+        <OrderSteps />
       </section>
 
       <section className="shop-card p-8 text-center">
