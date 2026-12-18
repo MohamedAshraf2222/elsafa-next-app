@@ -153,7 +153,7 @@ export default function ProductClient({ product, suggested }: { product: Product
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {suggested.map((p, i) => (
-              <Link data-reveal href={`/product/${p.id}`} key={p.id} className="rise group block h-full" style={{ "--i": i } as React.CSSProperties}>
+              <Link href={`/product/${p.id}`} key={p.id} className="rise group block h-full" style={{ "--i": i } as React.CSSProperties}>
                 <article className="shop-card flex h-full flex-col overflow-hidden transition-shadow duration-150 hover:shadow-md">
                   <div className="relative aspect-square overflow-hidden bg-gray-100">
                     {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} sizes="(min-width: 1024px) 280px, 45vw" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}

@@ -68,7 +68,7 @@ export default function CategoryGrid({ items }: { items: GridItem[] }) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
           {results.slice(0, f.n).map((p, i) => (
-            <Link data-reveal key={p.id} href={`/product/${p.id}`} className="group block h-full">
+            <Link key={p.id} href={`/product/${p.id}`} className="group block h-full">
               <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
                 <div className="relative aspect-square bg-gray-100 overflow-hidden">
                   {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 4} sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}

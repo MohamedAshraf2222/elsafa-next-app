@@ -223,10 +223,11 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
 /* على الموبايل الفوتر كمان بياخد مساحة تحت عشان الزرار العايم ميلاقيش سطر الحقوق تحته */
 @media (max-width: 639px) { footer.site-footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); } }
 
-/* الأقسام اللي تحت الشاشة: بتظهر وتطلع لفوق شوية أول ما تدخل الشاشة (بيتحط الكلاس من الجافاسكريبت).
-   المحتوى ظاهر افتراضياً، ومفيش أي حالة ممكن يفضل فيها مخفي. */
-.reveal-init { opacity: 0; transform: translateY(14px); transition-delay: calc(var(--rd, 0) * 70ms); }
-.reveal-init.is-in { opacity: 1; transform: none; transition: opacity .5s cubic-bezier(.2,.7,.2,1), transform .5s cubic-bezier(.2,.7,.2,1); }
+/* ظهور الكروت مع السكرول: الحالة المخفية والظاهرة بيتحكموا فيهم كلاسين بس،
+   والتتابع بين الكروت جاي من --i اللي موجود أصلاً في التصميم. مفيش أي ستايل بيتكتب من الجافاسكريبت. */
+.rv { opacity: 0 !important; transform: translateY(14px) !important; }
+.rv-in { opacity: 1 !important; transform: none !important; }
+.rv, .rv-in { transition: opacity .5s cubic-bezier(.2,.7,.2,1), transform .5s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 70ms); }
 @media (prefers-reduced-motion: reduce) {
-  .reveal-init, .reveal-init.is-in { opacity: 1; transform: none; transition: none; }
+  .rv, .rv-in { opacity: 1 !important; transform: none !important; transition: none !important; }
 }

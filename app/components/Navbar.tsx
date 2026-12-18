@@ -60,7 +60,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
           <Logo size={44} />
           <span className="leading-tight">
             <span className="block text-lg font-extrabold" style={{ color: "var(--forest)" }}>{SITE.name}</span>
-            <span className="block text-[11px] text-gray-500">{SITE.tagline}</span>
+            <span className="hidden sm:block text-[11px] text-gray-500">{SITE.tagline}</span>
           </span>
         </Link>
 
