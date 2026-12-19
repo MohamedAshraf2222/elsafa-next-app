@@ -24,7 +24,7 @@ const PAGE_SIZE = 24;
 const trust = [
   { icon: Factory, title: "من المصنع مباشرة", text: "بدون وسطاء وبضمان الجودة" },
   { icon: Tag, title: "أسعار جملة حقيقية", text: "للتجار وأصحاب المحلات" },
-  { icon: Truck, title: "شحن لكل المحافظات", text: "توصيل سريع لباب المحل" },
+  { icon: Truck, title: "شحن لكل المحافظات", text: "توصيل سريع لباب البيت" },
   { icon: BadgeCheck, title: "طلب مرن ومضمون", text: "أونلاين أو عبر واتساب" },
 ];
 

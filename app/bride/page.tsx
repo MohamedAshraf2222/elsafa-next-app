@@ -12,7 +12,7 @@ import OfferCountdown from "../components/OfferCountdown";
 import OfferGate from "../components/OfferGate";
 import SmartImg from "../components/SmartImg";
 
-export const metadata = pageMeta("عروض جهاز العروسة من المصنع", "عروض جهاز العروسة من مصنع الصفا: مفروشات العروسة مجمّعة في باقات بسعر أقل من سعرها منفصلة، بعدد الأصناف والقطع، وشحن لكل المحافظات.", "/bride");
+export const metadata = pageMeta("عروض جهاز العروسة من المصنع", "عروض جهاز العروسة من مصنع الصفا: مفروشات العروسة مجمّعة في باقات جاهزة بعدد الأصناف والقطع، بسعر المصنع، وشحن لكل المحافظات.", "/bride");
 
 // أي رقم مكتوب في اسم أو وصف العرض بيتظبط على الأرقام الحقيقية من محتوى العرض نفسه
 const withCounts = (text: string, kinds: number, pieces: number) =>
@@ -174,7 +174,7 @@ export default function BridePage() {
       <section className="hero-weave rise rounded-3xl px-6 py-12 md:px-12 md:py-14 text-white mb-10">
         <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold mb-4" style={{ background: "var(--brass)" }}><Gift size={16} /> تجهيز العروسة</span>
         <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-3">عروض جهاز العروسة</h1>
-        <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من مفروشات مصنع الصفا لتجهيز العروسة، بسعر أقل من سعرها منفصلة، وشحن لكل المحافظات. اضغط على صورة أي منتج تكبّرها وتشوف ألوانه.</p>
+        <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من مفروشات مصنع الصفا لتجهيز العروسة، بسعر المصنع، وشحن لكل المحافظات. اضغط على صورة أي منتج تكبّرها وتشوف ألوانه.</p>
       </section>
 
       <Suspense fallback={<div className="animate-pulse h-80 rounded-2xl bg-gray-200" />}>

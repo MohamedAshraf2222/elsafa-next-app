@@ -3,7 +3,7 @@ import { useCart } from "../context/CartContext";
 import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { imgSrc, PRICE_ON_REQUEST, waLink } from "../lib/utils";
-import { SHIPPING_NOTE } from "../lib/order";
+import { SHIPPING_FROM } from "../lib/shop-config";
 import SmartImg from "../components/SmartImg";
 
 export default function CartPage() {
@@ -80,7 +80,7 @@ export default function CartPage() {
         </div>
         <div className="flex justify-between items-center mb-4">
           <span className="text-gray-600">الشحن:</span>
-          <span className="font-semibold">{SHIPPING_NOTE}</span>
+          <span className="font-semibold text-right">من {SHIPPING_FROM} ج.م حسب المحافظة<span className="block text-[11px] text-gray-500 font-normal">بيتحدد في صفحة الطلب حسب محافظتك</span></span>
         </div>
         <div className="flex justify-between items-center mb-6 pt-4 border-t border-[color:var(--line)]">
           <span className="text-xl font-bold text-gray-800">الإجمالي (قبل الشحن):</span>

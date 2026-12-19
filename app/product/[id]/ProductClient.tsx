@@ -2,9 +2,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
-import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays, Flame, ZoomIn, PackageSearch } from "lucide-react";
+import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, CalendarDays, Flame, ZoomIn, PackageSearch } from "lucide-react";
 import Link from "next/link";
 import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, formatDate, titleOf } from "../../lib/utils";
+import { SHIPPING_FROM, SHIPPING_DAYS_NOTE } from "../../lib/shop-config";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
 import SmartImg from "../../components/SmartImg";
@@ -127,7 +128,8 @@ export default function ProductClient({ product, suggested }: { product: Product
 
           <div className="mt-5 flex flex-col gap-2.5 rounded-[12px] bg-[color:var(--stone)] p-4 text-[13.5px] text-gray-600">
             <div className="flex items-center gap-2.5"><ShieldCheck style={{ color: "var(--forest)" }} size={18} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
-            <div className="flex items-center gap-2.5"><Truck style={{ color: "var(--brass)" }} size={18} /><span>شحن لجميع المحافظات</span></div>
+            <div className="flex items-center gap-2.5"><Truck style={{ color: "var(--brass)" }} size={18} /><span>شحن لجميع المحافظات من {SHIPPING_FROM} ج.م</span></div>
+            <div className="flex items-center gap-2.5"><Clock style={{ color: "var(--brass)" }} size={18} /><span>{SHIPPING_DAYS_NOTE} بعد تأكيد الطلب</span></div>
             <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
           </div>
 
