@@ -6,15 +6,11 @@ const SUPABASE_HOSTS = Array.from(
   new Set(
     [
       (() => {
-        try {
-          return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
-        } catch {
-          return "";
-        }
+        try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname; } catch { return ""; }
       })(),
       "cbupsiwbtahvqsjmvcfu.supabase.co",
-    ].filter(Boolean),
-  ),
+    ].filter(Boolean)
+  )
 );
 
 // هيدرز أمان على كل الردود. مفيش script-src هنا عن قصد:
@@ -24,15 +20,8 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=()",
-  },
-  {
-    key: "Content-Security-Policy",
-    value:
-      "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
-  },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" },
 ];
 
 const nextConfig = {
@@ -41,12 +30,9 @@ const nextConfig = {
   partialPrefetching: true,
   experimental: { agentFeedback: true },
   images: {
-    qualities: [75, 90],
-    remotePatterns: SUPABASE_HOSTS.map((hostname) => ({
-      protocol: "https",
-      hostname,
-      pathname: "/storage/v1/**",
-    })),
+    // unoptimized: true — اتشال عشان next/image يصغّر الصور فعلاً
+    qualities: [75, 90, 95],
+    remotePatterns: SUPABASE_HOSTS.map((hostname) => ({ protocol: "https", hostname, pathname: "/storage/v1/**" })),
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400, // 31 يوم
   },
