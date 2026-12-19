@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
 import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, CalendarDays, Flame, ZoomIn, PackageSearch } from "lucide-react";
 import Link from "next/link";
-import { parsePrice, waLink, imgSrc, formatDate, titleOf } from "../../lib/utils";
+import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, formatDate, titleOf } from "../../lib/utils";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
 import SmartImg from "../../components/SmartImg";
@@ -46,6 +46,7 @@ export default function ProductClient({ product, suggested }: { product: Product
   const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
   const badge = badgeFor(product);
   const oldPrice = Number(product.old_price) || 0;
+  const hasPrice = pricedOf(product.price) !== null;
   const disc = discountPercent(parsePrice(product.price), oldPrice);
 
   const handleAdd = () => {
@@ -111,7 +112,7 @@ export default function ProductClient({ product, suggested }: { product: Product
               </p>
             )}
             <div className="price-main">
-              {product.price} <span className="cur">جنيه مصري</span>
+              {hasPrice ? <>{product.price} <span className="cur">جنيه مصري</span></> : PRICE_ON_REQUEST}
             </div>
           </div>
 
@@ -130,11 +131,13 @@ export default function ProductClient({ product, suggested }: { product: Product
             <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
           </div>
 
+          {hasPrice && (
           <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-6 flex w-full items-center justify-center gap-2.5`}>
             {added ? <Check size={20} /> : <ShoppingBag size={20} />}
             {added ? "تمت الإضافة" : "أضف إلى السلة"}
           </button>
-          <a href={waLink(`أريد الاستفسار عن: ${title} - السعر ${product.price} ج.م`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
+          )}
+          <a href={waLink(`أريد الاستفسار عن: ${title}${hasPrice ? ` - السعر ${product.price} ج.م` : ""}`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
             data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
             <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>

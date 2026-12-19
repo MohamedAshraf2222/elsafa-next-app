@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Check, CalendarDays, Flame } from "lucide-react";
 import { useCart } from "../context/CartContext";
-import { formatDate, imgSrc, parsePrice, titleOf } from "../lib/utils";
+import { formatDate, imgSrc, parsePrice, pricedOf, PRICE_ON_REQUEST, titleOf } from "../lib/utils";
 import { badgeFor, discountPercent } from "../lib/collections";
 import type { Product } from "../lib/types";
 import SmartImg from "./SmartImg";
@@ -16,6 +16,7 @@ const ProductCard = memo(function ProductCard({ product, index = 0 }: { product:
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const price = parsePrice(product.price);
+  const hasPrice = pricedOf(product.price) !== null;
   const old = Number(product.old_price) || 0;
   const date = formatDate(product.created_at);
   const badge = badgeFor(product);
@@ -61,13 +62,15 @@ const ProductCard = memo(function ProductCard({ product, index = 0 }: { product:
         <footer className="px-3 sm:px-4 pb-3 sm:pb-4 pt-2.5 sm:pt-3 border-t border-[color:var(--line)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="leading-tight">
             {disc > 0 && <span className="price-old block">{old.toLocaleString()} ج.م</span>}
-            <span className="price-card">{product.price} <span className="cur">ج.م</span></span>
+            {hasPrice ? <span className="price-card">{product.price} <span className="cur">ج.م</span></span> : <span className="price-card">{PRICE_ON_REQUEST}</span>}
           </div>
+          {hasPrice && (
           <button type="button" onClick={handleAdd} aria-label={`أضف ${title} للسلة`}
             className={`${added ? "btn-accent" : "btn-primary"} btn-sm w-full sm:w-auto flex items-center justify-center gap-1.5`}>
             {added ? <Check size={18} /> : <ShoppingBag size={18} />}
             {added ? "تمت الإضافة" : "أضف"}
           </button>
+          )}
         </footer>
       </article>
     </Link>

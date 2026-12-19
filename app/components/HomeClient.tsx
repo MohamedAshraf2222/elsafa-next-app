@@ -6,7 +6,7 @@ import {
   LayoutGrid, SearchX, AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { norm, parsePrice, SITE, waLink, imgSrc, formatDate, HERO_SRC, titleOf } from "../lib/utils";
+import { norm, parsePrice, pricedOf, PRICE_ON_REQUEST, SITE, waLink, imgSrc, formatDate, HERO_SRC, titleOf } from "../lib/utils";
 import { COLLECTIONS, badgeFor, discountPercent, inCollection } from "../lib/collections";
 import type { Product, Bundle } from "../lib/types";
 import { offerMath } from "../lib/offer";
@@ -63,12 +63,14 @@ const ProductCard = memo(function ProductCard({
         <footer className="px-4 pb-4 pt-3 border-t border-[color:var(--line)] flex items-center justify-between gap-2">
           <div className="leading-tight">
             {disc > 0 && <span className="price-old block">{product._old.toLocaleString()} ج.م</span>}
-            <span className="price-card">{product.price} <span className="cur">ج.م</span></span>
+            {product._price > 0 ? <span className="price-card">{product.price} <span className="cur">ج.م</span></span> : <span className="price-card">{PRICE_ON_REQUEST}</span>}
           </div>
+          {product._price > 0 && (
           <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm flex items-center gap-1.5`}>
             {added ? <Check size={18} /> : <ShoppingBag size={18} />}
             {added ? "تمت الإضافة" : "أضف"}
           </button>
+          )}
         </footer>
       </article>
     </Link>

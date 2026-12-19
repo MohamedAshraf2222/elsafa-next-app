@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { imgSrc, norm, parsePrice } from "../lib/utils";
+import { imgSrc, norm, parsePrice, pricedOf, PRICE_ON_REQUEST } from "../lib/utils";
 import SmartImg from "./SmartImg";
 
 export type GridItem = { id: number; title: string; text: string; price: string; image: string };
@@ -75,7 +75,7 @@ export default function CategoryGrid({ items }: { items: GridItem[] }) {
                 </div>
                 <div className="p-4 flex flex-col gap-1.5 flex-1">
                   <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base">{p.title}</h2>
-                  <span className="price-card mt-auto">{p.price} <span className="cur">ج.م</span></span>
+                  <span className="price-card mt-auto">{pricedOf(p.price) !== null ? <>{p.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
                 </div>
               </article>
             </Link>

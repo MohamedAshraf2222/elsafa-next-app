@@ -35,6 +35,13 @@ export function titleOf(d: string) {
 
 // تحويل السعر لرقم سواء كان "1,250" أو "١٢٥٠" أو "1250 ج.م"
 // (Number("1,250") بيدّي NaN وده كان سبب الترتيب الغلط)
+// منتج من غير سعر متحدد (0 أو فاضي): بنعرض «السعر عند الطلب» وبنمنع إضافته للسلة
+export const PRICE_ON_REQUEST = "السعر عند الطلب";
+export const pricedOf = (v: string | number): number | null => {
+  const n = parsePrice(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
 export function parsePrice(v: string | number): number {
   if (typeof v === "number") return v;
   const cleaned = norm(String(v).replace(/[٬،,]/g, "").replace(/٫/g, ".")).replace(/[^\d.]/g, "");

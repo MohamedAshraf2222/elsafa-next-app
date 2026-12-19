@@ -2,12 +2,14 @@
 import { useCart } from "../context/CartContext";
 import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { imgSrc } from "../lib/utils";
+import { imgSrc, PRICE_ON_REQUEST, waLink } from "../lib/utils";
 import { SHIPPING_NOTE } from "../lib/order";
 import SmartImg from "../components/SmartImg";
 
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart, totalPrice } = useCart();
+  // سلة محفوظة من قبل ممكن يكون فيها منتج من غير سعر — بنوقّف الإتمام بدل ما الطلب يترفض في الآخر
+  const unpriced = cart.filter((i) => !(i.price > 0));
 
   if (cart.length === 0) {
     return (
@@ -44,7 +46,7 @@ export default function CartPage() {
 
               <div className="flex-grow text-center sm:text-right">
                 <h3 className="font-semibold text-gray-800 line-clamp-1">{item.description.split("|")[0]}</h3>
-                <p className="price-card mt-1">{item.price} <span className="cur">ج.م</span></p>
+                <p className="price-card mt-1">{item.price > 0 ? <>{item.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</p>
               </div>
 
               {/* أزرار الكمية 44×44 عشان الصباع ميجيبش غلط */}
@@ -84,7 +86,15 @@ export default function CartPage() {
           <span className="text-xl font-bold text-gray-800">الإجمالي (قبل الشحن):</span>
           <span key={totalPrice} className="pop price-main">{totalPrice.toLocaleString()} <span className="cur">ج.م</span></span>
         </div>
-        <Link data-cta href="/checkout" className="btn-accent btn-lg w-full block text-center">إتمام الطلب</Link>
+        {unpriced.length > 0 ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-semibold mb-1">في السلة منتج سعره عند الطلب.</p>
+            <p>شيله من السلة أو كلمنا على واتساب ونحدد السعر قبل إتمام الطلب.</p>
+            <a href={waLink(`مرحباً، عايز أعرف سعر: ${unpriced.map((i) => i.description.split("|")[0]).join(" / ")}`)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 font-bold underline">اسأل عن السعر على واتساب</a>
+          </div>
+        ) : (
+          <Link data-cta href="/checkout" className="btn-accent btn-lg w-full block text-center">إتمام الطلب</Link>
+        )}
       </div>
     </div>
   );

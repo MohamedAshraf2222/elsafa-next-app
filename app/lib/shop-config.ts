@@ -61,8 +61,9 @@ export const SHIPPING_FEES: Record<string, number> = {
 export const SHIPPING_ON_REQUEST = ["شمال سيناء"];
 
 export const SHIPPING_DAYS_NOTE = "التوصيل خلال يومين";
-export const RETURNS_DAYS = 30;
-export const RETURNS_NOTE = "استبدال واسترجاع خلال 30 يوم";
+// 14 يوم للاسترجاع العادي (تغيير رأي)، و30 يوم لو المنتج فيه عيب — الرقم ده بيظهر للعميل وفي بيانات جوجل
+export const RETURNS_DAYS = 14;
+export const RETURNS_NOTE = "استبدال واسترجاع خلال 14 يوم";
 export const SHIPPING_FROM = Math.min(...Object.values(SHIPPING_FEES));
 
 export const SHIPPING_PENDING_NOTE = "الشحن يُحسب بعد تأكيد الطلب";
