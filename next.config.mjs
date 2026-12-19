@@ -30,7 +30,7 @@ const nextConfig = {
   partialPrefetching: true,
   experimental: { agentFeedback: true },
   images: {
-    // unoptimized: true — اتشال عشان next/image يصغّر الصور فعلاً
+    unoptimized: true,
     qualities: [75, 90, 95],
     remotePatterns: SUPABASE_HOSTS.map((hostname) => ({ protocol: "https", hostname, pathname: "/storage/v1/**" })),
     formats: ["image/avif", "image/webp"],
