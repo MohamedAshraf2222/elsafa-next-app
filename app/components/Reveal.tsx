@@ -14,6 +14,31 @@ const ODD_COL_DELAY_MS = 70; // العمود التاني والرابع بيب�
 const EACH_STEP_MS = 70;
 const EACH_MAX = 8;
 
+// شبكة أمان عامة: أي عنصر متخفي مستني السكرول، لو السكرول عدّى عليه (قفزة سريعة للآخر) بنكشفه فوراً.
+// واحدة لكل صفحة، وبتخدم كل عناصر .rv (الكروت والعناوين والشرائح).
+function bindGlobalSweep() {
+  if (typeof window === "undefined") return;
+  const w = window as unknown as { __rvSweep?: boolean };
+  if (w.__rvSweep) return;
+  w.__rvSweep = true;
+  let raf = 0;
+  const sweep = () => {
+    raf = 0;
+    const limit = window.innerHeight * 0.92;
+    document.querySelectorAll<HTMLElement>(".rv").forEach((node) => {
+      if (node.classList.contains("rv-in")) return;
+      if (node.getBoundingClientRect().top <= limit) {
+        node.classList.add("rv-in");
+        window.setTimeout(() => node.classList.remove("rv", "rv-in"), 1600);
+      }
+    });
+  };
+  const onScroll = () => { if (!raf) raf = requestAnimationFrame(sweep); };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+}
+
+
 export function useReveal(ref: React.RefObject<HTMLElement | null>, mode: false | true | "each" | "row" = false) {
   useEffect(() => {
     const el = ref.current;
@@ -47,6 +72,7 @@ export function useReveal(ref: React.RefObject<HTMLElement | null>, mode: false 
     // مهم: العناصر دي غالباً شايلة كلاس .rise (أنيميشن الدخول القديم). الأنيميشن لما بيخلص بيفضل ماسك خاصية opacity،
     // والـ transition مش بيشتغل على خاصية ماسكها animation — فبنشيل .rise وقت الإخفاء (الأنيميشن خلص خلاص ومش مؤثر على الشكل).
     hidden.forEach((t) => { t.classList.remove("rise"); t.classList.add("rv"); });
+    bindGlobalSweep();
 
     let timer = 0;
     const io = new IntersectionObserver((entries) => {
@@ -56,6 +82,7 @@ export function useReveal(ref: React.RefObject<HTMLElement | null>, mode: false 
       timer = window.setTimeout(() => hidden.forEach((t) => t.classList.remove("rv", "rv-in")), 1600);
     }, { threshold: 0.06, rootMargin: "0px 0px -6% 0px" });
     io.observe(el);
+    bindGlobalSweep();
 
     // لو الشاشة اتغير حجمها قبل ما الحركة تبدأ، بنعيد حساب الصفوف
     const onResize = () => { if (!hidden.some((t) => t.classList.contains("rv-in"))) applyDelays(); };

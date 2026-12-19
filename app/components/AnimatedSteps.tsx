@@ -14,7 +14,28 @@ export default function AnimatedSteps({ steps }: { steps: string[] }) {
     ol.dataset.armed = "1"; // قبل كده الخطوات ظاهرة بالكامل (من غير JS)
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { (e.target as HTMLElement).dataset.in = "1"; io.unobserve(e.target); } }), { threshold: 0.5 });
     pending.forEach((li) => io.observe(li));
-    return () => io.disconnect();
+
+    // شبكة أمان: لو السكرول قفز للآخر مرة واحدة، الخطوات اللي عدّت من غير ما الـ IO يشوفها بتظهر برضه
+    let raf = 0;
+    const sweep = () => {
+      raf = 0;
+      const limit = window.innerHeight * 0.9;
+      pending.forEach((li) => {
+        if (li.dataset.in === "1") return;
+        if (li.getBoundingClientRect().top <= limit) { li.dataset.in = "1"; io.unobserve(li); }
+      });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(sweep); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    requestAnimationFrame(() => requestAnimationFrame(sweep));
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      io.disconnect();
+    };
   }, []);
   return (
     <ol ref={ref} className="tl-list">
