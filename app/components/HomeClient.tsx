@@ -14,6 +14,7 @@ import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
 import QuickPills, { type Pill } from "./QuickPills";
 import SmartImg from "./SmartImg";
+import Reveal, { useItemReveal } from "./Reveal";
 import HowToOrder from "./HowToOrder";
 
 type Indexed = Product & { _text: string; _price: number; _old: number };
@@ -32,12 +33,14 @@ const trust = [
 const ProductCard = memo(function ProductCard({
   product, index, added, onAdd,
 }: { product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void }) {
+  const cardRef = useRef<HTMLAnchorElement | null>(null);
+  useItemReveal(cardRef, index);
   const date = formatDate(product.created_at);
   const badge = badgeFor(product);
   const disc = discountPercent(product._price, product._old);
   const title = titleOf(product.description);
   return (
-    <Link href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
+    <Link ref={cardRef} href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
       <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
         <div className="relative aspect-square bg-gray-100 overflow-hidden">
           {product.images?.[0] ? (
@@ -259,7 +262,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
           <BundleCarousel slides={slides} />
 
           {/* المميزات */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          <Reveal as="section" stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
             {trust.map((t, i) => (
               <article key={t.title} className="rise bg-white border border-[color:var(--line)] rounded-xl p-4 flex items-center gap-3.5" style={{ "--i": i } as React.CSSProperties}>
                 <span className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center" style={{ background: "var(--stone)", color: "var(--forest)" }}><t.icon size={20} /></span>
@@ -269,12 +272,12 @@ export default function HomeClient({ products, bundles }: { products: Product[];
                 </div>
               </article>
             ))}
-          </section>
+          </Reveal>
 
           {/* أقسام: تخفيضات / الأكثر مبيعاً / تصفيات / وصل حديثاً (الفاضي مبيظهرش) */}
           {sections.map((c) => (
             <section key={c.key} className="mb-10">
-              <div className="flex items-end justify-between gap-4 mb-5">
+              <Reveal className="flex items-end justify-between gap-4 mb-5">
                 <div className="flex items-center gap-3">
                   <span className="w-1.5 h-10 rounded-full" style={{ background: c.color }} />
                   <div>
@@ -285,7 +288,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
                 <button onClick={() => pickCollection(c.key)} className="font-bold text-sm hover:underline shrink-0" style={{ color: "var(--forest)" }}>
                   عرض الكل ({c.items.length})
                 </button>
-              </div>
+              </Reveal>
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
                 {c.items.slice(0, 4).map((p, i) => (
                   <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} />
@@ -296,10 +299,10 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
           {/* تصفح حسب القسم */}
           <section id="categories" className="mb-10 scroll-mt-24">
-            <div className="mb-5">
+            <Reveal className="mb-5">
               <h2 className="text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
               <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
-            </div>
+            </Reveal>
             <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
           </section>
         </>

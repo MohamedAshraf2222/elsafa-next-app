@@ -7,6 +7,7 @@ import { formatDate, imgSrc, parsePrice, pricedOf, PRICE_ON_REQUEST, titleOf } f
 import { badgeFor, discountPercent } from "../lib/collections";
 import type { Product } from "../lib/types";
 import SmartImg from "./SmartImg";
+import { useItemReveal } from "./Reveal";
 
 // كارت المنتج: كارت واحد بس للرئيسية ولنتايج البحث ولصفحة القسم،
 // عشان أي تعديل يبان في التلاتة مع بعض ومفيش كارت يفرق عن التاني.
@@ -17,6 +18,8 @@ const ProductCard = memo(function ProductCard({ product, index = 0 }: { product:
 
   const price = parsePrice(product.price);
   const hasPrice = pricedOf(product.price) !== null;
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  useItemReveal(cardRef, index);
   const old = Number(product.old_price) || 0;
   const date = formatDate(product.created_at);
   const badge = badgeFor(product);
@@ -36,7 +39,7 @@ const ProductCard = memo(function ProductCard({ product, index = 0 }: { product:
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   return (
-    <Link href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
+    <Link ref={cardRef} href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
       <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
         <div className="relative aspect-square bg-gray-100 overflow-hidden">
           {product.images?.[0] ? (

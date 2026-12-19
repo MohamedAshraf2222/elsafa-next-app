@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { imgSrc } from "../lib/utils";
 import { categoryInfo, categorySlug } from "../lib/categories";
+import { useReveal } from "./Reveal";
 
 type Cat = { name: string; count: number; cover: string };
 
@@ -14,6 +15,7 @@ export default function CategoryRow({
   const ref = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false); // فيه أقسام ناحية الشمال
   const [back, setBack] = useState(false); // اتحركنا وفيه أقسام ناحية اليمين
+  useReveal(ref, true); // كروت الأقسام بتظهر بالتتابع لما الصف يدخل الشاشة
 
   const update = useCallback(() => {
     const el = ref.current;
