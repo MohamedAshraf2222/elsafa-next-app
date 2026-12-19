@@ -67,7 +67,7 @@ export default function ProductClient({ product, suggested }: { product: Product
           <div className="group shop-tile relative aspect-square w-full border border-[color:var(--line)] bg-gray-50 transition-shadow duration-200 hover:shadow-md">
             {mainImage ? (
               <>
-                <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} priority sizes="(min-width: 768px) 45vw, 92vw" className="h-full w-full object-contain" />
+                <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} priority className="h-full w-full object-contain" />
                 {/* الضغط على الصورة بيفتح المعرض زي ما هو. العدسة بتظهر عند المرور عشان تقول إن الصورة تتكبّر. */}
                 <button type="button" onClick={() => setZoom(true)} className="absolute inset-0 flex cursor-zoom-in items-center justify-center" aria-label="تكبير الصورة">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[color:var(--forest)] shadow-lg transition-opacity duration-200 lg:opacity-0 lg:group-hover:opacity-100">
@@ -161,7 +161,7 @@ export default function ProductClient({ product, suggested }: { product: Product
               <Link href={`/product/${p.id}`} key={p.id} className="rise group block h-full" style={{ "--i": i } as React.CSSProperties}>
                 <article className="shop-card flex h-full flex-col overflow-hidden transition-shadow duration-150 hover:shadow-md">
                   <div className="relative aspect-square overflow-hidden bg-gray-100">
-                    {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} sizes="(min-width: 1024px) 280px, 45vw" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
+                    {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} sizes="(min-width: 1024px) 280px, (min-width: 640px) 46vw, 92vw" quality={90} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-3.5">
                     <h3 className="line-clamp-2 text-[13.5px] font-bold leading-relaxed text-gray-900">{titleOf(p.description)}</h3>

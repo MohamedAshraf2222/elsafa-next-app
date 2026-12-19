@@ -44,7 +44,8 @@ const ProductCard = memo(function ProductCard({ product, index = 0 }: { product:
         <div className="relative aspect-square bg-gray-100 overflow-hidden">
           {product.images?.[0] ? (
             <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
-              sizes="(min-width: 1024px) 300px, (min-width: 640px) 30vw, 45vw"
+              sizes="(min-width: 1024px) 300px, 46vw"
+              quality={90}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>

@@ -19,9 +19,10 @@ type State = "ld" | "ok" | "done" | "err";
 type Props = ImgHTMLAttributes<HTMLImageElement> & {
   sizes?: string;
   priority?: boolean;
+  quality?: number;
 };
 
-export default function SmartImg({ src, alt = "", className = "", sizes, priority, ...rest }: Props) {
+export default function SmartImg({ src, alt = "", className = "", sizes, priority, quality, ...rest }: Props) {
   const ref = useRef<HTMLImageElement>(null);
   const [st, setSt] = useState<State>("ld");
   const [tries, setTries] = useState(0);
@@ -51,6 +52,7 @@ export default function SmartImg({ src, alt = "", className = "", sizes, priorit
         fill
         sizes={sizes}
         priority={priority}
+        quality={quality}
         className={cls}
         onLoad={() => setSt((s) => (s === "ld" ? "ok" : s))}
         onError={onError}

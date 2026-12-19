@@ -30,8 +30,8 @@ const nextConfig = {
   partialPrefetching: true,
   experimental: { agentFeedback: true },
   images: {
-    unoptimized:true,
-    // صور المنتجات بتتصغّر وتتحوّل WebP/AVIF على حدود Vercel بدل ما تتبعت بالحجم الأصلي
+    // unoptimized: true — اتشال عشان next/image يصغّر الصور فعلاً
+    qualities: [75, 90],
     remotePatterns: SUPABASE_HOSTS.map((hostname) => ({ protocol: "https", hostname, pathname: "/storage/v1/**" })),
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400, // 31 يوم
