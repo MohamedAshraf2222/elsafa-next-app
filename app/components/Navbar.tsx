@@ -21,6 +21,8 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   // المنيو على الموبايل شيت كامل: بنقفل سكرول الصفحة اللي وراه لحد ما يتقفل، والتنضيف بيتشال معاه
   useEffect(() => {
     if (!open) return;
+    // قفل السكرول: بنقفل body بس (html لو اتقفل الناف بار الثابت بيطير من مكانه)،
+    // والقايمة نفسها بقت شيت ثابت بيغطي الشاشة فمفيش حاجة وراها تتسكرول
     document.body.classList.add("nav-lock");
     return () => { document.body.classList.remove("nav-lock"); };
   }, [open]);
@@ -60,6 +62,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
+    <>
     <nav className="nav-glass sticky top-0 z-50">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3" onClick={goHome}>
@@ -110,8 +113,11 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
         </div>
       </div>
 
+    </nav>
+
       {open && (
-        <div className="rise md:hidden absolute top-full inset-x-0 z-50 bg-white border-t border-[color:var(--line)] shadow-lg px-4 py-3 flex flex-col">
+        <div className="rise md:hidden fixed inset-x-0 top-16 bottom-0 z-50 bg-white border-t border-[color:var(--line)] shadow-lg px-4 py-3 flex flex-col overflow-y-auto"
+          style={{ overscrollBehavior: "contain" }}>
           {links.map((l) => {
             const cls = `py-3 font-semibold border-b border-[color:var(--line)] last:border-0 ${isActive(l.href) ? "text-[color:var(--brass)]" : "text-gray-700"}`;
             return l.href.includes("#") ? (
@@ -133,6 +139,6 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
           </a>
         </div>
       )}
-    </nav>
+    </>
   );
 }
