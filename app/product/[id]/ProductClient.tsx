@@ -122,6 +122,15 @@ export default function ProductClient({ product, suggested }: { product: Product
 
           {details.length > 0 && (
             <div className="mt-5">
+              <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
+              <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
+                {details.map((d, i) => <li key={i}>{d}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {colors.length > 0 && (
+            <div className="mt-5">
               <p className="mb-2 text-[13px] font-semibold text-gray-500">اللون: <span className="text-gray-800">{activeColor}</span></p>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
                 {colors.map((c) => (
@@ -139,6 +148,14 @@ export default function ProductClient({ product, suggested }: { product: Product
               </div>
             </div>
           )}
+
+          <div className="mt-5 flex flex-col gap-2.5 rounded-[12px] bg-[color:var(--stone)] p-4 text-[13.5px] text-gray-600">
+            <div className="flex items-center gap-2.5"><ShieldCheck style={{ color: "var(--forest)" }} size={18} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
+            <div className="flex items-center gap-2.5"><Truck style={{ color: "var(--brass)" }} size={18} /><span>شحن لجميع المحافظات من {SHIPPING_FROM} ج.م</span></div>
+            <div className="flex items-center gap-2.5"><Clock style={{ color: "var(--brass)" }} size={18} /><span>{SHIPPING_DAYS_NOTE} بعد تأكيد الطلب</span></div>
+            <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
+          </div>
+
           {hasPrice && (
           <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-6 flex w-full items-center justify-center gap-2.5`}>
             {added ? <Check size={20} /> : <ShoppingBag size={20} />}
