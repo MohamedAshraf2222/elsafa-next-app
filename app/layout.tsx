@@ -15,6 +15,7 @@ import { getBundles } from "./lib/bundles";
 import { getProducts } from "./lib/products";
 import { categoriesOf } from "./lib/categories";
 import { SITE_URL, businessLd } from "./lib/seo";
+import ScrollGuard from "./components/ScrollGuard";
 
 const cairo = Cairo({ subsets: ["arabic"], display: "swap" });
 
@@ -43,7 +44,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {/* <ScrollReveal /> */}
         <FloatingContact />
         <SourceCapture />
-        <PresencePing />
+        <ScrollGuard />
+          <PresencePing />
           </CartProvider>
         </ToastProvider>
       </body>

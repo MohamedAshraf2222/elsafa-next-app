@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getProducts } from "./lib/products";
 import { getBundles } from "./lib/bundles";
 import HomeClient from "./components/HomeClient";
+import HomeSkeleton from "./components/HomeSkeleton";
 
 export const metadata = {
   alternates: { canonical: "/" },
@@ -16,23 +17,9 @@ async function Catalog() {
   return <HomeClient products={slim} bundles={bundles} />;
 }
 
-// هيكل التحميل بنفس شكل الصفحة (هيرو + شريط + شبكة كروت)
+// هيكل التحميل (كومبوننت كلاينت عشان يقدر يعرض زرار إعادة تحميل لو المحتوى اتأخر)
 function Skeleton() {
-  return (
-    <div className="animate-pulse" aria-busy="true" aria-label="جاري التحميل">
-      <div className="rounded-3xl bg-gray-200 h-80 mb-4" />
-      <div className="rounded-2xl bg-gray-200 h-14 mb-8" />
-      <div className="rounded-2xl bg-gray-200 h-48 mb-8" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="rounded-2xl bg-white border border-[color:var(--line)] overflow-hidden">
-            <div className="aspect-square bg-gray-200" />
-            <div className="p-4 space-y-2"><div className="h-3 bg-gray-200 rounded w-1/3" /><div className="h-4 bg-gray-200 rounded" /><div className="h-4 bg-gray-200 rounded w-2/3" /></div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <HomeSkeleton />;
 }
 
 export default function Page() {

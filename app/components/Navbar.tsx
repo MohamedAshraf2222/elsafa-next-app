@@ -18,6 +18,12 @@ type Cat = { slug: string; label: string; count: number };
 
 export default function Navbar({ adminSlot, showBridal, categories = [] }: { adminSlot?: React.ReactNode; showBridal?: boolean; categories?: Cat[] }) {
   const [open, setOpen] = useState(false);
+  // المنيو على الموبايل شيت كامل: بنقفل سكرول الصفحة اللي وراه لحد ما يتقفل، والتنضيف بيتشال معاه
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add("nav-lock");
+    return () => { document.body.classList.remove("nav-lock"); };
+  }, [open]);
   const [catOpen, setCatOpen] = useState(false);
   const catRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -105,7 +111,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
       </div>
 
       {open && (
-        <div className="rise md:hidden nav-glass absolute top-full inset-x-0 px-4 py-3 flex flex-col">
+        <div className="rise md:hidden absolute top-full inset-x-0 z-50 bg-white border-t border-[color:var(--line)] shadow-lg px-4 py-3 flex flex-col">
           {links.map((l) => {
             const cls = `py-3 font-semibold border-b border-[color:var(--line)] last:border-0 ${isActive(l.href) ? "text-[color:var(--brass)]" : "text-gray-700"}`;
             return l.href.includes("#") ? (

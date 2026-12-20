@@ -71,8 +71,8 @@ body { background: var(--stone); color: var(--ink); }
 .adm-nav::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.45); }
 /* لما الداشبورد مفتوح: الصفحة اللي وراه متسكرلش — سكرول واحد بس جوه المحتوى */
 html.adm-lock, html.adm-lock body { overflow: hidden; }
-/* نفس الحاجة من غير جافاسكريبت: طول ما إطار الداشبورد موجود، صفحة الموقع اللي وراه متسكرلش */
-:root:has(.adm-shell), :root:has(.adm-shell) body { overflow: hidden; }
+/* منيو الموبايل مفتوح: الصفحة اللي وراه متسكرلش، والكلاس بيتشال لما يتقفل */
+body.nav-lock { overflow: hidden; }
 
 /* محتوى لوحة التحكم: سكرول واحد بس، وشريطه رفيع */
 .adm-main { scrollbar-width: thin; scrollbar-color: #cfd6d2 transparent; overscroll-behavior: contain; }
