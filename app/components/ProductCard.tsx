@@ -1,9 +1,9 @@
 "use client";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ShoppingBag, Check, CalendarDays, Flame } from "lucide-react";
+import { ShoppingBag, Check, Flame } from "lucide-react";
 import { useCart } from "../context/CartContext";
-import { formatDate, imgSrc, parsePrice, pricedOf, PRICE_ON_REQUEST, titleOf } from "../lib/utils";
+import { imgSrc, parsePrice, pricedOf, PRICE_ON_REQUEST, titleOf } from "../lib/utils";
 import { badgeFor, discountPercent } from "../lib/collections";
 import type { Product } from "../lib/types";
 import SmartImg from "./SmartImg";
@@ -21,7 +21,6 @@ const ProductCard = memo(function ProductCard({ product, index = 0 }: { product:
   const cardRef = useRef<HTMLAnchorElement>(null);
   useItemReveal(cardRef, index);
   const old = Number(product.old_price) || 0;
-  const date = formatDate(product.created_at);
   const badge = badgeFor(product);
   const disc = discountPercent(price, old);
   const title = titleOf(product.description);
@@ -60,7 +59,6 @@ const ProductCard = memo(function ProductCard({ product, index = 0 }: { product:
         <div className="p-3 sm:p-4 flex flex-col gap-1.5 flex-1">
           <span className="text-[11.5px] sm:text-[13px] font-semibold text-gray-500">{product.category}</span>
           <h3 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-[13.5px] sm:text-base" title={title}>{title}</h3>
-          {date && <p className="hidden sm:flex items-center gap-1.5 text-[13px] text-gray-500 mt-auto pt-1"><CalendarDays size={14} /> أُضيف في {date}</p>}
         </div>
 
         <footer className="px-3 sm:px-4 pb-3 sm:pb-4 pt-2.5 sm:pt-3 border-t border-[color:var(--line)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">

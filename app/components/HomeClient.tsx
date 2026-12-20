@@ -2,11 +2,11 @@
 import { useState, useMemo, useDeferredValue, useEffect, useCallback, useRef, memo } from "react";
 import { useCart } from "../context/CartContext";
 import {
-  ShoppingBag, Check, Search, X, MapPin, MessageCircle, Factory, Tag, Truck, BadgeCheck, CalendarDays, Flame,
+  ShoppingBag, Check, Search, X, MapPin, MessageCircle, Factory, Tag, Truck, BadgeCheck, Flame,
   LayoutGrid, SearchX, AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { norm, parsePrice, pricedOf, PRICE_ON_REQUEST, SITE, waLink, imgSrc, formatDate, HERO_SRC, titleOf } from "../lib/utils";
+import { norm, parsePrice, pricedOf, PRICE_ON_REQUEST, SITE, waLink, imgSrc, HERO_SRC, titleOf } from "../lib/utils";
 import { COLLECTIONS, badgeFor, discountPercent, inCollection } from "../lib/collections";
 import type { Product, Bundle } from "../lib/types";
 import { offerMath } from "../lib/offer";
@@ -35,7 +35,6 @@ const ProductCard = memo(function ProductCard({
 }: { product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void }) {
   const cardRef = useRef<HTMLAnchorElement | null>(null);
   useItemReveal(cardRef, index);
-  const date = formatDate(product.created_at);
   const badge = badgeFor(product);
   const disc = discountPercent(product._price, product._old);
   const title = titleOf(product.description);
@@ -61,7 +60,6 @@ const ProductCard = memo(function ProductCard({
         <div className="p-4 flex flex-col gap-1.5 flex-1">
           <span className="text-[13px] font-semibold text-gray-500">{product.category}</span>
           <h3 className="font-bold text-gray-900 line-clamp-2 leading-relaxed" title={title}>{title}</h3>
-          {date && <p className="flex items-center gap-1.5 text-[13px] text-gray-500 mt-auto pt-1"><CalendarDays size={14} /> أُضيف في {date}</p>}
         </div>
 
         <footer className="px-4 pb-4 pt-3 border-t border-[color:var(--line)] flex items-center justify-between gap-2">

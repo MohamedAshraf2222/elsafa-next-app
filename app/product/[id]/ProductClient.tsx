@@ -2,9 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
-import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, CalendarDays, Flame, ZoomIn, PackageSearch } from "lucide-react";
+import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, Flame, ZoomIn, PackageSearch } from "lucide-react";
 import Link from "next/link";
-import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, formatDate, titleOf, colorsOf, isColorsLine, hexOf } from "../../lib/utils";
+import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, titleOf, colorsOf, isColorsLine, hexOf } from "../../lib/utils";
 import { SHIPPING_FROM, SHIPPING_DAYS_NOTE } from "../../lib/shop-config";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
@@ -42,7 +42,6 @@ export default function ProductClient({ product, suggested }: { product: Product
     );
   }
 
-  const date = formatDate(product.created_at);
   const title = titleOf(product.description);
   // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
   const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean).filter((d) => !isColorsLine(d));
@@ -106,7 +105,6 @@ export default function ProductClient({ product, suggested }: { product: Product
 
           <h1 className="mb-2 text-2xl font-extrabold leading-relaxed text-gray-800 md:text-[30px]">{title}</h1>
           <p className="text-[13px] text-gray-500">كود المنتج: <span dir="ltr">elsafa-{product.id}</span></p>
-          {date && <p className="mt-1 flex items-center gap-1.5 text-[13px] text-gray-500"><CalendarDays size={15} /> تاريخ الإضافة: {date}</p>}
 
           <div className="mt-5 border-y border-[color:var(--line)] py-4">
             {disc > 0 && (
