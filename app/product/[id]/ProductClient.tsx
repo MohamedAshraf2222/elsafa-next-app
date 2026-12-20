@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
 import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, CalendarDays, Flame, ZoomIn, PackageSearch } from "lucide-react";
 import Link from "next/link";
-import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, formatDate, titleOf } from "../../lib/utils";
+import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, formatDate, titleOf, colorsOf, isColorsLine, hexOf } from "../../lib/utils";
 import { SHIPPING_FROM, SHIPPING_DAYS_NOTE } from "../../lib/shop-config";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
@@ -17,6 +17,7 @@ export default function ProductClient({ product, suggested }: { product: Product
   const { addToCart } = useCart();
   const [mainImage, setMainImage] = useState(product?.images[0] || "");
   const [added, setAdded] = useState(false);
+  const [color, setColor] = useState(""); // اللون اللي العميل اختاره (فاضي = أول لون في القائمة)
   const [zoom, setZoom] = useState(false);
 
   useEffect(() => {
@@ -44,7 +45,9 @@ export default function ProductClient({ product, suggested }: { product: Product
   const date = formatDate(product.created_at);
   const title = titleOf(product.description);
   // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
-  const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean);
+  const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean).filter((d) => !isColorsLine(d));
+  const colors = colorsOf(product.description);
+  const activeColor = color || colors[0] || "";
   const badge = badgeFor(product);
   const oldPrice = Number(product.old_price) || 0;
   const hasPrice = pricedOf(product.price) !== null;
@@ -119,27 +122,30 @@ export default function ProductClient({ product, suggested }: { product: Product
 
           {details.length > 0 && (
             <div className="mt-5">
-              <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
-              <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
-                {details.map((d, i) => <li key={i}>{d}</li>)}
-              </ul>
+              <p className="mb-2 text-[13px] font-semibold text-gray-500">اللون: <span className="text-gray-800">{activeColor}</span></p>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
+                {colors.map((c) => (
+                  <button key={c} type="button" onClick={() => setColor(c)} aria-label={c} aria-pressed={activeColor === c} title={c}
+                    style={{
+                      width: "36px",
+                      height: "36px",
+                      borderRadius: "9999px",
+                      background: hexOf(c),
+                      border: "1px solid rgba(0,0,0,0.18)",
+                      cursor: "pointer",
+                      boxShadow: activeColor === c ? "0 0 0 2px #fff, 0 0 0 4px var(--forest)" : "none",
+                    }} />
+                ))}
+              </div>
             </div>
           )}
-
-          <div className="mt-5 flex flex-col gap-2.5 rounded-[12px] bg-[color:var(--stone)] p-4 text-[13.5px] text-gray-600">
-            <div className="flex items-center gap-2.5"><ShieldCheck style={{ color: "var(--forest)" }} size={18} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
-            <div className="flex items-center gap-2.5"><Truck style={{ color: "var(--brass)" }} size={18} /><span>شحن لجميع المحافظات من {SHIPPING_FROM} ج.م</span></div>
-            <div className="flex items-center gap-2.5"><Clock style={{ color: "var(--brass)" }} size={18} /><span>{SHIPPING_DAYS_NOTE} بعد تأكيد الطلب</span></div>
-            <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
-          </div>
-
           {hasPrice && (
           <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-6 flex w-full items-center justify-center gap-2.5`}>
             {added ? <Check size={20} /> : <ShoppingBag size={20} />}
             {added ? "تمت الإضافة" : "أضف إلى السلة"}
           </button>
           )}
-          <a href={waLink(`أريد الاستفسار عن: ${title}${hasPrice ? ` - السعر ${product.price} ج.م` : ""}`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
+          <a href={waLink(`أريد الاستفسار عن: ${title}${hasPrice ? ` - السعر ${product.price} ج.م` : ""}${activeColor ? ` - اللون: ${activeColor}` : ""}`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
             data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
             <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>

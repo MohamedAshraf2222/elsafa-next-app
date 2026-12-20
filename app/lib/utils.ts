@@ -29,6 +29,42 @@ export function norm(s: string) {
 }
 
 // عنوان المنتج = الجزء اللي قبل علامة | في الوصف. مستخدم في الكروت والبحث والفواتير وفي الـ SEO.
+
+// الألوان بتيجي من سطر في وصف المنتج بالشكل: «الألوان: أزرق، بيج، رمادي»
+// مفيش سطر زي ده = مفيش ألوان، والصفحة بتشتغل زي ما هي بالظبط.
+export function colorsOf(description: string): string[] {
+  const parts = (description ?? "").split("|").map((s) => s.trim());
+  for (const p of parts) {
+    const m = p.match(/^الألوان\s*[:：]\s*(.+)$/);
+    if (m) return m[1].split(/[،,]/).map((x) => x.trim()).filter(Boolean);
+  }
+  return [];
+}
+export function isColorsLine(part: string) {
+  return /^الألوان\s*[:：]/.test(part.trim());
+}
+// درجة اللون الحقيقية للدايرة — نفس أسماء الألوان اللي بتتكتب في الوصف
+export const COLOR_HEX: Record<string, string> = {
+  "أبيض": "#FFFFFF",
+  "سكري": "#F3EADA",
+  "بيج": "#D9C4A3",
+  "بمبي": "#F2A0B5",
+  "موف": "#B49BD8",
+  "رمادي": "#9AA0A6",
+  "كحلي": "#1E2A4A",
+  "سماوي": "#8CCBE8",
+  "تركواز": "#35C4C0",
+  "زيتي": "#6E7B3C",
+  "أخضر": "#4C9A5A",
+  "أحمر": "#C62828",
+  "نبيتي": "#7A1F3D",
+  "برتقالي": "#E8730C",
+  "أصفر": "#F2C230",
+  "بني": "#7A5540",
+  "أسود": "#1A1A1A",
+};
+export const hexOf = (c: string) => COLOR_HEX[(c ?? "").trim()] || "#CBD5E1";
+
 export function titleOf(d: string) {
   return (d ?? "").split("|")[0].trim();
 }
