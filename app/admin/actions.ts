@@ -1,6 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
-import { revalidateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 import { ADMIN_COOKIE, checkPassword, getSession, hashPassword, makeSessionValue, normId, requirePerm, sessionConfigured, verifyPassword, type Perm, type Session } from "../lib/admin-auth";
 import { blocked, clearHits, hit } from "../lib/rate-limit";
 import { allowAttempt, clearAttempts, clientIp } from "../lib/login-limit";
@@ -93,7 +93,7 @@ export async function createUploadUrls(count: number) {
   return out;
 }
 
-type Input = { id?: number; category: string; description: string; price: string; images: string[]; oldPrice?: string; tags?: string[]; available?: boolean; model?: string };
+type Input = { id?: number; category: string; description: string; price: string; images: string[]; oldPrice?: string; tags?: string[]; available?: boolean ; model?: string };
 
 export async function saveProduct(input: Input) {
   if (!(await requirePerm("products"))) return { ok: false as const, error: "غير مصرح" };
@@ -120,13 +120,18 @@ export async function saveProduct(input: Input) {
   // «الموديل» عمود اختياري: لو الـSQL بتاعه لسه ماشتغلش والعمود مش موجود، بنحفظ باقي البيانات
   // عادي وبنرجّع تحذير — الحفظ مايفشلش بسببه.
   const noModelCol = (e: { code?: string; message?: string } | null) =>
-    !!e && (/model/i.test(e.message ?? "") || e.code === "42703" || e.code === "PGRST204") && /model/i.test(e.message ?? "");
-  const write = (payload: Record<string, unknown>) =>
-    input.id
-      ? sb.from("products").update(payload).eq("id", input.id)
-      : sb.from("products").insert(payload).select("id").single();
-  const { model: modelField, ...withoutModel } = row;
-  let res: { error: { code?: string; message?: string } | null; data?: { id?: number } | null } = await write(row);
+    !!e && /model/i.test(e.message ?? "") && (e.code === "42703" || e.code === "PGRST204" || /column/i.test(e.message ?? ""));
+  const withoutModel: Record<string, unknown> = { ...row };
+  delete withoutModel.model;
+  const write = async (payload: Record<string, unknown>): Promise<{ error: { code?: string; message?: string } | null; data?: unknown }> => {
+    if (input.id) {
+      const { error } = await sb.from("products").update(payload).eq("id", input.id);
+      return { error };
+    }
+    const { data, error } = await sb.from("products").insert(payload).select("id").single();
+    return { error, data };
+  };
+  let res = await write(row);
   let savedRow: Record<string, unknown> = row;
   if (res.error && noModelCol(res.error)) {
     savedRow = withoutModel;
@@ -138,7 +143,7 @@ export async function saveProduct(input: Input) {
     const { data: beforeRow } = await sb.from("products").select("category, description, price, images, old_price, tags, available").eq("id", input.id).maybeSingle();
     await logAudit(session, { action: "product.update", entity: "product", entityId: input.id, summary: name, before: beforeRow ?? null, after: savedRow });
   } else {
-    const newId = (res.data as { id?: number } | null)?.id;
+    const newId = (res.data as { id?: number } | null | undefined)?.id;
     if (!newId) return { ok: false as const, error: "فشل الحفظ" + hint };
     await logAudit(session, { action: "product.create", entity: "product", entityId: newId, summary: name, after: savedRow });
   }
@@ -325,4 +330,45 @@ export async function setOldPrice(productId: number, value: string) {
   });
   try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
+}
+
+// ---------- ترتيب المنتجات (جوه الأقسام وفي الرئيسية) ----------
+// بياخد قايمة الـ ids بترتيبها الجديد وبيكتب لكل منتج رقمه (1، 2، 3 ...).
+// الترتيب في القسم بيتكتب في sort_order، وترتيب الرئيسية في home_order — حقلين منفصلين.
+export async function saveProductOrder(input: { scope: "category" | "home"; category?: string; ids: number[] }) {
+  if (!(await requirePerm("products"))) return { ok: false as const, error: "غير مصرح" };
+  const session = await getSession();
+  const ids = (input.ids ?? []).filter((n) => Number.isInteger(n) && n > 0);
+  if (ids.length === 0) return { ok: false as const, error: "مفيش منتجات في القايمة" };
+  if (ids.length > 3000) return { ok: false as const, error: "القايمة كبيرة أوي" };
+  if (new Set(ids).size !== ids.length) return { ok: false as const, error: "في منتج مكرر في القايمة، حدّث الصفحة وحاول تاني" };
+
+  const col = input.scope === "home" ? "home_order" : "sort_order";
+  const sb = adminClient();
+  const rows = ids.map((id, i) => ({ id, [col]: i + 1 }));
+
+  // بنكتب على دفعات. الـupsert بيعدّل الصفوف الموجودة بس (كل الـ ids جاية من الداتابيز نفسها)،
+  // ولو اترفض بنرجع نكتب صف صف عشان الترتيب مايضيعش.
+  const CHUNK = 200;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const part = rows.slice(i, i + CHUNK);
+    const { error } = await sb.from("products").upsert(part, { onConflict: "id" });
+    if (!error) continue;
+    for (const r of part) {
+      const { error: e2 } = await sb.from("products").update({ [col]: (r as Record<string, number>)[col] }).eq("id", r.id);
+      if (e2) {
+        const missing = /column .* does not exist|could not find the .* column|schema cache/i.test(e2.message);
+        return { ok: false as const, error: missing ? "شغّل ملف supabase-ordering.sql في Supabase الأول" : e2.message };
+      }
+    }
+  }
+
+  await logAudit(session, {
+    action: "products.order", entity: "product", entityId: null,
+    summary: input.scope === "home" ? `رتّب ${ids.length} منتج في الصفحة الرئيسية` : `رتّب ${ids.length} منتج في قسم ${input.category ?? ""}`,
+    after: { scope: input.scope, category: input.category ?? null, first: ids.slice(0, 10) },
+  });
+  // updateTag = تحديث فوري (اللي بيحفظ يشوف ترتيبه على طول)، والـrevalidateTag احتياطي
+  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  return { ok: true as const, count: ids.length };
 }
