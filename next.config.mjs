@@ -30,7 +30,10 @@ const nextConfig = {
   partialPrefetching: true,
   experimental: { agentFeedback: true },
   images: {
-    unoptimized: true,
+    // محسّن الصور بتاع Next شغّال تاني. كان متقفل بـ unoptimized: true، وده اللي كان بيخلي
+    // كل صورة تتنزّل بالحجم الأصلي 750×1000 مهما كان حجمها على الشاشة.
+    // التصغير والتحويل (AVIF الأول وبعده WebP) بيحصلوا مرة واحدة لكل (رابط + عرض + جودة)،
+    // والنتيجة بتتكاش على السيرفر ٣١ يوم، فمفيش شغل متكرر على المعالج.
     qualities: [75, 90, 95],
     remotePatterns: SUPABASE_HOSTS.map((hostname) => ({ protocol: "https", hostname, pathname: "/storage/v1/**" })),
     formats: ["image/avif", "image/webp"],

@@ -69,7 +69,7 @@ export default function ProductClient({ product, suggested }: { product: Product
           <div className="group shop-tile relative aspect-square w-full border border-[color:var(--line)] bg-gray-50 transition-shadow duration-200 hover:shadow-md">
             {mainImage ? (
               <>
-                <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} priority className="h-full w-full object-contain" />
+                <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} priority sizes="(min-width: 768px) 45vw, 92vw" quality={90} className="h-full w-full object-contain" />
                 {/* الضغط على الصورة بيفتح المعرض زي ما هو. العدسة بتظهر عند المرور عشان تقول إن الصورة تتكبّر. */}
                 <button type="button" onClick={() => setZoom(true)} className="absolute inset-0 flex cursor-zoom-in items-center justify-center" aria-label="تكبير الصورة">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[color:var(--forest)] shadow-lg transition-opacity duration-200 lg:opacity-0 lg:group-hover:opacity-100">
@@ -85,8 +85,8 @@ export default function ProductClient({ product, suggested }: { product: Product
             <div className="scrollbar-hide flex gap-2.5 overflow-x-auto pb-1">
               {product.images.map((img, index) => (
                 <button key={index} onClick={() => setMainImage(img)}
-                  className={`shop-tile h-20 w-20 flex-shrink-0 border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                  <SmartImg src={imgSrc(img)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  className={`shop-tile relative h-20 w-20 flex-shrink-0 border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                  <SmartImg src={imgSrc(img)} alt="" sizes="80px" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

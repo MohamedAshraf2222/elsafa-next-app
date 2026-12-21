@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { imgSrc } from "../lib/utils";
+import SmartImg from "./SmartImg";
 import { categoryInfo, categorySlug } from "../lib/categories";
 import { useReveal } from "./Reveal";
 
@@ -45,7 +46,7 @@ export default function CategoryRow({
     <div className="relative">
       <div ref={ref} onScroll={update} className="flex gap-4 overflow-x-auto scroll-smooth snap-x scrollbar-hide">
         <button onClick={() => onPick(null)} className={tile} style={{ background: "var(--forest)" }}>
-          {heroImage && <img src={heroImage} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
+          {heroImage && <SmartImg src={heroImage} alt="" sizes="(min-width: 1024px) 200px, 46vw" className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
           <span className="absolute inset-0 bg-gradient-to-t from-[#001E17] via-[#001E17]/40 to-transparent" />
           <span className="absolute bottom-3 inset-x-3 text-white">
             <span className="block font-bold">كل المنتجات</span>
@@ -55,7 +56,7 @@ export default function CategoryRow({
 
         {items.map((c) => (
           <Link key={c.name} href={`/category/${categorySlug(c.name)}`} className={tile} style={{ background: "var(--forest)" }}>
-            {c.cover && <img src={imgSrc(c.cover)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
+            {c.cover && <SmartImg src={imgSrc(c.cover)} alt="" sizes="(min-width: 1024px) 200px, 46vw" className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
             <span className="absolute inset-0 bg-gradient-to-t from-[#001E17] via-[#001E17]/40 to-transparent" />
             <span className="absolute bottom-3 inset-x-3 text-white">
               <span className="block font-bold leading-snug line-clamp-1">{categoryInfo(c.name).label}</span>
