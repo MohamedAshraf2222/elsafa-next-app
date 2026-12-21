@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Phone, MessageCircle, MapPin, Truck, Clock } from "lucide-react";
+import Link from "next/link";
 import { SITE, telLink, waLink, mapsLink } from "../lib/utils";
 
 export default function ContactPage() {
@@ -49,6 +50,10 @@ export default function ContactPage() {
             <p className="text-gray-600">{SITE.hours}</p>
           </div>
         </div>
+      </div>
+
+      <div className="mb-10">
+        <Link href="/mahalla" className="btn-primary btn-md inline-flex items-center gap-2">مفروشات المحلة</Link>
       </div>
 
       <div className="grid md:grid-cols-5 gap-6 items-start">

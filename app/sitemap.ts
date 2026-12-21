@@ -26,6 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1, ...stamp(siteDate) },
     { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.4, ...stamp(siteDate) },
     { url: `${SITE_URL}/contact`, changeFrequency: "monthly", priority: 0.4, ...stamp(siteDate) },
+    // صفحة هبوط لبحث «مفروشات المحلة» — صفحة ثابتة بتتغير مع الكتالوج
+    { url: `${SITE_URL}/mahalla`, changeFrequency: "monthly", priority: 0.8, ...stamp(siteDate) },
     ...["faq", "shipping", "returns", "privacy", "terms"].map((s) => ({ url: `${SITE_URL}/${s}`, changeFrequency: "yearly" as const, priority: 0.3, ...stamp(siteDate) })),
     ...(bundles.length ? [{ url: `${SITE_URL}/bride`, changeFrequency: "weekly" as const, priority: 0.8, ...stamp(newest(bundles)) }] : []),
   ];

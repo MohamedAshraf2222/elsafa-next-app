@@ -24,6 +24,7 @@ export default async function Footer() {
           <ul className="space-y-2 text-white/80">
             <li><Link href="/" className="hover:text-white">الكتالوج</Link></li>
             <li><Link href="/about" className="hover:text-white">من نحن</Link></li>
+            <li><Link href="/mahalla" className="hover:text-white">مفروشات المحلة</Link></li>
             <li><Link href="/contact" className="hover:text-white">تواصل معنا</Link></li>
             <li><Link href="/cart" className="hover:text-white">السلة</Link></li>
             <li><Link href="/faq" className="hover:text-white">الأسئلة الشائعة</Link></li>
