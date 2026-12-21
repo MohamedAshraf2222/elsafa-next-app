@@ -12,8 +12,8 @@ import { Empty, Modal, PageHeader } from "./ui";
 
 const BUCKET = "product-images";
 type NewFile = { file: File; preview: string };
-type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; oldPrice: string; tags: string[]; available: boolean };
-const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], oldPrice: "", tags: [], available: true };
+type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; oldPrice: string; tags: string[]; available: boolean; model: string };
+const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], oldPrice: "", tags: [], available: true, model: "" };
 
 // لو الطلب علّق (السيرفر وقف أو اتقطع) منفضلش على "جاري التطبيق" للأبد
 const withTimeout = <T,>(p: Promise<T>, ms = 45000) =>
@@ -32,7 +32,7 @@ async function compress(file: File, max = 1200, quality = 0.82): Promise<Blob> {
 
 const label = "text-[12.5px] font-semibold text-gray-600";
 
-export default function AdminPanel({ products, role = "owner" }: { products: Product[]; role?: "owner" | "editor" }) {
+export default function AdminPanel({ products, models = {}, role = "owner" }: { products: Product[]; models?: Record<number, string>; role?: "owner" | "editor" }) {
   const isOwner = role === "owner";
   const router = useRouter();
   const toast = useToast();
@@ -53,7 +53,7 @@ export default function AdminPanel({ products, role = "owner" }: { products: Pro
   }, [products, q, cat]);
 
   const openNew = () => setDraft({ ...emptyDraft, category: cat });
-  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [], available: p.available !== false });
+  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [], available: p.available !== false, model: models[p.id] ?? "" });
   const close = () => { draft?.newFiles.forEach((f) => URL.revokeObjectURL(f.preview)); setDraft(null); };
 
   const addFiles = (files: FileList | null) => {
@@ -79,9 +79,10 @@ export default function AdminPanel({ products, role = "owner" }: { products: Pro
           uploaded.push(targets[i].publicUrl);
         }
       }
-      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], oldPrice: draft.oldPrice, tags: draft.tags, available: draft.available });
+      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], oldPrice: draft.oldPrice, tags: draft.tags, available: draft.available, model: draft.model });
       if (!res.ok) { toast(res.error, "error"); return; }
       toast(draft.id ? "تم حفظ التعديلات" : "تمت إضافة المنتج");
+      if (res.warning) toast(res.warning, "info");
       close();
       router.refresh();
     } catch (err) {
@@ -244,6 +245,11 @@ export default function AdminPanel({ products, role = "owner" }: { products: Pro
               <label className={label} htmlFor="cat">القسم</label>
               <input id="cat" className="adm-field mt-1" required list="cats" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="اختار قسم أو اكتب قسم جديد" />
               <datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+            </div>
+            <div>
+              <label className={label} htmlFor="model">الموديل (اختياري)</label>
+              <input id="model" className="adm-field mt-1" value={draft.model} onChange={(e) => setDraft({ ...draft, model: e.target.value })} placeholder="مثال: SF-204" maxLength={120} />
+              <p className="mt-1 text-xs text-gray-500">كود المنتج عندك. بيتحفظ في قاعدة البيانات بس ومش بيظهر في الموقع.</p>
             </div>
             <div>
               <label className={label} htmlFor="desc">الاسم والوصف</label>

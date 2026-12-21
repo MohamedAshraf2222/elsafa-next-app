@@ -8,8 +8,7 @@ export type Product = {
   old_price?: number | null; // السعر قبل التخفيض
   tags?: string[]; // الأقسام اللي بيظهر فيها في الرئيسية: sale / bestseller / clearance / new
   available?: boolean; // false = مش متاح للبيع (بيتشال من الموقع)
-  sort_order?: number | null; // ترتيب المنتج جوه قسمه (من صفحة ترتيب المنتجات في الأدمن). null = لسه مالهوش ترتيب
-  home_order?: number | null; // ترتيبه في الصفحة الرئيسية (منفصل عن ترتيب القسم)
+  model?: string | null; // كود/موديل المنتج — بيتحرر من لوحة التحكم بس، ومش بيظهر في واجهة العميل
 };
 
 // عرض العروسة (باقة منتجات بسعر واحد)

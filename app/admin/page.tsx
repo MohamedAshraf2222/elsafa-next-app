@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { can, getSession } from "../lib/admin-auth";
 import { adminClient, adminConfigured } from "../lib/supabase-server";
-import { fetchAllRows } from "../lib/products";
+import { fetchAllRows, fetchModels } from "../lib/products";
 import AdminLogin from "./AdminLogin";
 import AdminPanel from "./AdminPanel";
 import NoAccess from "./NoAccess";
@@ -21,7 +21,8 @@ async function Gate() {
   if (!session) return <AdminLogin />;
   if (!can(session, "products")) return <NoAccess />;
   const products = await fetchAllRows(adminClient()); // بيانات طازجة دايماً، مش من الكاش
-  return <AdminPanel products={products} role={session.role} />;
+  const models = await fetchModels(adminClient()); // الموديل (لو العمود لسه مش موجود بيرجع فاضي)
+  return <AdminPanel products={products} models={models} role={session.role} />;
 }
 
 export default function AdminPage() {

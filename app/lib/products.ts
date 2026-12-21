@@ -5,9 +5,9 @@ import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
 
 // الأعمدة المسموح بقراءتها في أي مكان. التكلفة مش منهم — بتتقرا بس من fetchCosts في الأدمن.
-const PUBLIC_COLS = "id, category, description, price, images, created_at, old_price, tags, available, sort_order, home_order";
+const PUBLIC_COLS = "id, category, description, price, images, created_at, old_price, tags, available";
 
-type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null; old_price?: number | null; tags?: string[] | null; available?: boolean | null; sort_order?: number | null; home_order?: number | null };
+type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null; old_price?: number | null; tags?: string[] | null; available?: boolean | null };
 
 export function mapRow(r: Row): Product {
   return {
@@ -20,9 +20,22 @@ export function mapRow(r: Row): Product {
     old_price: r.old_price ?? null,
     tags: r.tags ?? [],
     available: r.available !== false,
-    sort_order: r.sort_order ?? null,
-    home_order: r.home_order ?? null,
   };
+}
+
+// «الموديل» عمود اختياري في products، وبيتقرا للأدمن بس (مش داخل PUBLIC_COLS عشان واجهة العميل ما تتأثرش).
+// لو العمود لسه مش موجود في الداتابيز (الـSQL ماشتغلش) بنرجّع map فاضي بدل ما نوقع الصفحة.
+export async function fetchModels(client: SupabaseClient): Promise<Record<number, string>> {
+  const out: Record<number, string> = {};
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client.from("products").select("id, model").order("id").range(from, from + 999);
+    if (error) return {};
+    for (const r of (data ?? []) as { id: number; model: string | null }[]) {
+      if (r.model) out[r.id] = String(r.model);
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return out;
 }
 
 // Supabase بيرجّع 1000 صف بس في الطلب الواحد، فبنجيب على دفعات
@@ -33,10 +46,7 @@ export async function fetchAllRows(client: SupabaseClient): Promise<Product[]> {
     const { data, error } = await client
       .from("products")
       .select(PUBLIC_COLS)
-      // الترتيب اللي بيديره من صفحة «ترتيب المنتجات» في الأدمن هو الأول،
-      // وبعده الأحدث، وبعده كود المنتج. المنتج اللي لسه مالهوش رقم (sort_order = null) بييجي بعد المرتّبين.
-      .order("sort_order", { ascending: true, nullsFirst: false })
-      .order("created_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false, nullsFirst: false }) // الأحدث الأول، والقديم بترتيبه الأصلي
       .order("id", { ascending: true })
       .range(from, from + 999);
     if (error) {
