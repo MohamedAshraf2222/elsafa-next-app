@@ -103,7 +103,7 @@ async function List() {
                 {covers.length > 0 ? (
                   <div className={`grid gap-2 ${covers.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                     {covers.map((c, j) => (
-                      <SmartImg key={j} src={imgSrc(c)} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async"
+                      <SmartImg key={j} src={imgSrc(c)} alt="" quality={90} loading={i === 0 ? "eager" : "lazy"} decoding="async"
                         className={`w-full object-cover rounded-2xl ${covers.length > 1 ? "h-36" : "h-72"}`} />
                     ))}
                   </div>

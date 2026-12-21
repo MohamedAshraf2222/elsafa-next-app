@@ -53,7 +53,7 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
                 className="absolute inset-0 z-10 rounded-2xl transition-colors hover:bg-black/[0.02] active:bg-black/[0.07]" />
               {/* الصورة: مربع ثابت، والصورة بتملاه بالكامل (من غير ما تكبّر الكارت) */}
               <div className="relative aspect-square bg-gray-100 overflow-hidden">
-                {main && <SmartImg src={imgSrc(main)} alt={it.name} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
+                {main && <SmartImg src={imgSrc(main)} alt={it.name} sizes="(min-width: 1536px) 185px, (min-width: 1024px) 12vw, (min-width: 640px) 31vw, 46vw" quality={90} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
                 {main && (
                   <button type="button" onClick={() => setBox({ item: idx, img: sel })} className="absolute bottom-2 left-2 z-20 h-11 w-11 flex items-center justify-center rounded-full bg-white/90 text-gray-700 shadow cursor-zoom-in transition-colors hover:bg-white active:scale-95" aria-label={`تكبير صورة ${it.name}`}>
                     <ZoomIn size={18} />
@@ -69,8 +69,8 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
                 <div className="relative z-20 flex gap-1.5 px-2 pt-2 overflow-x-auto" aria-label="ألوان المنتج">
                   {it.images.slice(0, 8).map((im, k) => (
                     <button key={k} type="button" onClick={() => setPicked((p) => ({ ...p, [it.id]: k }))} aria-label={`اللون ${k + 1}`}
-                      className={`shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 ${k === sel ? "border-[color:var(--brass)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                      <SmartImg src={imgSrc(im)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                      className={`relative shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 ${k === sel ? "border-[color:var(--brass)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                      <SmartImg src={imgSrc(im)} alt="" sizes="40px" quality={90} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

@@ -36,13 +36,15 @@ export default function CartPage() {
               className="rise p-4 flex flex-col sm:flex-row items-center gap-4"
               style={{ "--i": Math.min(i, 8) } as React.CSSProperties}
             >
-              <SmartImg
-                src={imgSrc(item.image)}
-                alt={item.description}
-                loading="lazy"
-                decoding="async"
-                className="w-24 h-24 object-cover rounded-lg bg-gray-100"
-              />
+              <div className="relative w-24 h-24 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                <SmartImg
+                  src={imgSrc(item.image)}
+                  alt={item.description}
+                  sizes="96px"
+                  quality={90}
+                  className="h-full w-full object-cover"
+                />
+              </div>
 
               <div className="flex-grow text-center sm:text-right">
                 <h3 className="font-semibold text-gray-800 line-clamp-1">{item.description.split("|")[0]}</h3>

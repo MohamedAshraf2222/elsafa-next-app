@@ -67,7 +67,7 @@ export default function BundleCarousel({ slides }: { slides: BundleSlide[] }) {
               {/* الصورة (يمين في العربي) */}
               <div className="relative md:col-span-5 h-44 md:h-52 rounded-xl overflow-hidden bg-white/50">
                 {s.covers[0] ? (
-                  <SmartImg src={imgSrc(s.covers[0])} alt={s.title} priority={idx === 0} sizes="(min-width: 768px) 38vw, 90vw" className="object-cover" />
+                  <SmartImg src={imgSrc(s.covers[0])} alt={s.title} priority={idx === 0} sizes="(min-width: 1536px) 592px, (min-width: 768px) 38vw, 79vw" quality={90} className="object-cover" />
                 ) : (
                   <div className="w-full h-44 md:h-52" />
                 )}

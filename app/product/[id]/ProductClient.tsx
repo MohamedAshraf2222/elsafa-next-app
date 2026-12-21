@@ -182,7 +182,7 @@ export default function ProductClient({ product, suggested }: { product: Product
               <Link href={`/product/${p.id}`} key={p.id} className="rise group block h-full" style={{ "--i": i } as React.CSSProperties}>
                 <article className="shop-card flex h-full flex-col overflow-hidden transition-shadow duration-150 hover:shadow-md">
                   <div className="relative aspect-square overflow-hidden bg-gray-100">
-                    {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} sizes="(min-width: 1024px) 280px, (min-width: 640px) 46vw, 92vw" quality={90} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
+                    {p.images[0] && <SmartImg src={imgSrc(p.images[0])} alt={p.description} sizes="(min-width: 1280px) 276px, (min-width: 1024px) 23vw, (min-width: 640px) 46vw, 92vw" quality={90} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-3.5">
                     <h3 className="line-clamp-2 text-[13.5px] font-bold leading-relaxed text-gray-900">{titleOf(p.description)}</h3>
