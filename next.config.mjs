@@ -52,7 +52,22 @@ const nextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // القاعدة العامة الأول: كل صفحة في الموقع no-store زي ما كانت بالظبط،
+    // وبعدها القاعدتين اللي مسموح ليهم بالكاش. القاعدة الأخيرة هي اللي بتفوز،
+    // فالسلة والدفع والأدمن والـAPI كلهم بيفضلوا no-store حتى لو دخلوا في /:path*.
+    return [
+      {
+        source: "/:path*",
+        headers: [...securityHeaders, { key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" }],
+      },
+      // كاش ٦٠ ثانية (الحد الأقصى) لصفحات المنتج والقسم بس.
+      // max-age=0: المتصفح مايخزّنش نسخة، فمفيش زائر بيشوف صفحة قديمة من جهازه.
+      // s-maxage=60: أي كاش مشترك (CDN/بروكسي قدام السيرفر) يخزّن ٦٠ ثانية بالكتير.
+      // الصفحات دي HTML واحد لكل الزوار — مفيش أي حاجة شخصية جوّاها (جلسة الأدمن بقت بتتقرأ
+      // من البراوزر)، فالكاش المشترك مايقدرش يخدم بيانات مستخدم لمستخدم تاني.
+      { source: "/product/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=60" }] },
+      { source: "/category/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=60" }] },
+    ];
   },
 };
 export default nextConfig;

@@ -147,7 +147,9 @@ export async function saveProduct(input: Input) {
     if (!newId) return { ok: false as const, error: "فشل الحفظ" + hint };
     await logAudit(session, { action: "product.create", entity: "product", entityId: newId, summary: name, after: savedRow });
   }
-  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return warning ? { ok: true as const, warning } : { ok: true as const };
 }
 
@@ -165,7 +167,9 @@ export async function deleteProduct(id: number) {
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   await logAudit(session, { action: "product.delete", entity: "product", entityId: id, summary: String(data?.description ?? "").split("|")[0].trim(), before: data ?? null });
-  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return { ok: true as const };
 }
 
@@ -194,7 +198,9 @@ export async function adjustPrices(pct: number, roundTo: number) {
     summary: `عدّل ${count} سعر بنسبة ${pct > 0 ? "+" : ""}${pct}% (تقريب لـ ${round_to})`,
     after: { count, pct, round_to },
   });
-  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return { ok: true as const, count };
 }
 
@@ -229,7 +235,9 @@ export async function undoPriceChange() {
   if (error) return { ok: false as const, error: error.message };
   const count = Number(data);
   await logAudit(session, { action: "prices.undo", entity: "price_batch", entityId: batchId, summary: `رجّع ${count} سعر لسعرهم القديم`, after: { count, lines } });
-  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return { ok: true as const, count };
 }
 
@@ -272,7 +280,9 @@ export async function saveBundle(input: BundleInput) {
     action: input.id ? "bundle.update" : "bundle.create", entity: "bundle", entityId: input.id ?? null,
     summary: title, before: beforeRow ?? null, after: row,
   });
-  try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("bundles"); } catch { try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return { ok: true as const };
 }
 
@@ -284,7 +294,9 @@ export async function deleteBundle(id: number) {
   const { error } = await sb.from("bundles").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   await logAudit(session, { action: "bundle.delete", entity: "bundle", entityId: id, summary: String(beforeRow?.title ?? ""), before: beforeRow ?? null });
-  try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("bundles"); } catch { try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return { ok: true as const };
 }
 
@@ -309,7 +321,9 @@ export async function setSection(productId: number, key: string, on: boolean) {
     before: { tags: (data?.tags as string[] | null) ?? [], old_price: data?.old_price ?? null },
     after: patch,
   });
-  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return { ok: true as const };
 }
 
@@ -328,7 +342,9 @@ export async function setOldPrice(productId: number, value: string) {
     summary: String(beforeRow?.description ?? "").split("|")[0].trim() || undefined,
     before: { old_price: beforeRow?.old_price ?? null }, after: { old_price: n },
   });
-  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
+  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
+  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
+  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
   return { ok: true as const };
 }
 
