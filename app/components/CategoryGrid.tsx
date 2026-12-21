@@ -50,7 +50,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
         <input className="field" inputMode="numeric" value={draft.min} onChange={(e) => push({ ...draft, min: e.target.value }, 500)} placeholder="السعر من" aria-label="السعر من" />
         <input className="field" inputMode="numeric" value={draft.max} onChange={(e) => push({ ...draft, max: e.target.value }, 500)} placeholder="السعر إلى" aria-label="السعر إلى" />
         <select className="field col-span-2 md:col-span-1" value={draft.sort} onChange={(e) => push({ ...draft, sort: e.target.value as Filters["sort"] })} aria-label="الترتيب">
-          <option value="new">الأحدث</option>
+          <option value="new">الترتيب</option>
           <option value="asc">الأقل سعراً</option>
           <option value="desc">الأعلى سعراً</option>
         </select>

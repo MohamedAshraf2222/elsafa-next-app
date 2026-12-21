@@ -42,6 +42,7 @@ export const ACTION_LABEL: Record<string, string> = {
   "product.cost": "عدّل تكلفة منتج",
   "product.section": "غيّر أقسام منتج",
   "product.old_price": "عدّل السعر قبل التخفيض",
+  "products.order": "رتّب المنتجات",
   "prices.adjust": "عدّل كل الأسعار بنسبة",
   "prices.undo": "رجّع آخر تعديل أسعار",
   "bundle.create": "أضاف عرض",

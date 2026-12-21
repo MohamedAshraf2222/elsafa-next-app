@@ -5,9 +5,9 @@ import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
 
 // الأعمدة المسموح بقراءتها في أي مكان. التكلفة مش منهم — بتتقرا بس من fetchCosts في الأدمن.
-const PUBLIC_COLS = "id, category, description, price, images, created_at, old_price, tags, available";
+const PUBLIC_COLS = "id, category, description, price, images, created_at, old_price, tags, available, sort_order, home_order";
 
-type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null; old_price?: number | null; tags?: string[] | null; available?: boolean | null };
+type Row = { id: number; category: string; description: string; price: number | string; images: string[] | null; created_at: string | null; old_price?: number | null; tags?: string[] | null; available?: boolean | null; sort_order?: number | null; home_order?: number | null };
 
 export function mapRow(r: Row): Product {
   return {
@@ -20,6 +20,8 @@ export function mapRow(r: Row): Product {
     old_price: r.old_price ?? null,
     tags: r.tags ?? [],
     available: r.available !== false,
+    sort_order: r.sort_order ?? null,
+    home_order: r.home_order ?? null,
   };
 }
 
@@ -31,7 +33,10 @@ export async function fetchAllRows(client: SupabaseClient): Promise<Product[]> {
     const { data, error } = await client
       .from("products")
       .select(PUBLIC_COLS)
-      .order("created_at", { ascending: false, nullsFirst: false }) // الأحدث الأول، والقديم بترتيبه الأصلي
+      // الترتيب اللي بيديره من صفحة «ترتيب المنتجات» في الأدمن هو الأول،
+      // وبعده الأحدث، وبعده كود المنتج. المنتج اللي لسه مالهوش رقم (sort_order = null) بييجي بعد المرتّبين.
+      .order("sort_order", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false, nullsFirst: false })
       .order("id", { ascending: true })
       .range(from, from + 999);
     if (error) {

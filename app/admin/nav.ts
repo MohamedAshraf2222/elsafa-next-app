@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, Gift, LayoutGrid, Send, ShoppingBag, Users, Calculator, History, Megaphone, BarChart3, UserRound, Ticket, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Package, Gift, LayoutGrid, Send, ShoppingBag, Users, Calculator, History, Megaphone, BarChart3, UserRound, Ticket, ArrowUpDown, type LucideIcon } from "lucide-react";
 import type { AdminRole } from "./_auth";
 
 // قايمة الداشبورد في مكان واحد: لإضافة صفحة جديدة ضيف سطر واحد هنا وهتظهر في القايمة لوحدها.
@@ -22,6 +22,7 @@ export const NAV: NavGroup[] = [
     title: "الكتالوج",
     items: [
       { label: "المنتجات", href: "/admin", icon: Package, exact: true },
+      { label: "ترتيب المنتجات", href: "/admin/order", icon: ArrowUpDown, roles: ["owner", "editor"] },
       { label: "عرض العروسة", href: "/admin/bride", icon: Gift, roles: ["owner", "editor"] },
       { label: "أقسام الرئيسية", href: "/admin/sections", icon: LayoutGrid, roles: ["owner"] },
       { label: "التكلفة والربح", href: "/admin/margin", icon: Calculator, roles: ["owner"] },

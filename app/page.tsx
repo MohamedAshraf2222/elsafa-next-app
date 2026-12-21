@@ -11,9 +11,12 @@ export const metadata = {
 
 async function Catalog() {
   const [products, bundles] = await Promise.all([getProducts(), getBundles()]);
+  // ترتيب الرئيسية: المنتجات اللي ليها رقم home_order الأول (بالترتيب اللي اتعمل في صفحة «ترتيب المنتجات»)،
+  // والباقي بعدهم بنفس ترتيبه القديم. الترتيب في JS مستقر، فالصفوف اللي مالهاش رقم مابتتبدلش أماكنها.
+  const home = [...products].sort((a, b) => (a.home_order ?? Number.MAX_SAFE_INTEGER) - (b.home_order ?? Number.MAX_SAFE_INTEGER));
   // الرئيسية بتستخدم أول صورة بس من كل منتج، فمش محتاجين نبعت كل صور المنتج (وكمان اللي معاهم في السلة)
   // للمتصفح: 837 منتج × 4 صور = حوالي نص ميجا في الـ HTML ببلاش.
-  const slim = products.map((p) => (p.images.length > 1 ? { ...p, images: p.images.slice(0, 1) } : p));
+  const slim = home.map((p) => (p.images.length > 1 ? { ...p, images: p.images.slice(0, 1) } : p));
   return <HomeClient products={slim} bundles={bundles} />;
 }
 
