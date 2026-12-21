@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
@@ -48,14 +49,16 @@ export async function fetchAllRows(client: SupabaseClient): Promise<Product[]> {
 }
 
 // مخزّنة (cache) وبتتحدث فوراً لما الأدمن يضيف أو يعدّل أو يحذف (tag: products)
-export async function getProducts(): Promise<Product[]> {
+// cache(): كل نداء في نفس الريكوست بيرجّع نفس النتيجة من غير قراءة تانية،
+// و"use cache" + cacheTag("products") هي كاش الداتا اللي بيتفضّى لما الأدمن يحفظ.
+export const getProducts = cache(async (): Promise<Product[]> => {
   "use cache";
   cacheLife("hours");
   cacheTag("products");
   if (!supabaseConfigured) return []; // كل البيانات من Supabase بس، لو المتغيرات مش متضبطة الموقع بيظهر فاضي بدل ما يقع
   // المنتجات اللي مش متاحة بتتشال من كل الموقع (الرئيسية، الأقسام، البحث)
   return (await fetchAllRows(publicClient())).filter((p) => p.available !== false);
-}
+});
 
 // نفس القراءة بس من غير فلتر — بتستخدمها صفحة المنتج عشان تقول "غير متاح" بدل 404
 export async function getAllProductsIncludingHidden(): Promise<Product[]> {

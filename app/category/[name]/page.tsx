@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,46 +8,75 @@ import { categoriesOf, safeDecode } from "../../lib/categories";
 import { SITE_URL, abs, productTitle } from "../../lib/seo";
 import { SITE, imgSrc, waLink } from "../../lib/utils";
 import CategoryGrid from "../../components/CategoryGrid";
+import { NO_FILTERS, PER_PAGE, applyFilters, facetsFor, filtersFrom, hasFilters, pageFrom, pageHref } from "../../lib/category-filter";
 
-async function load(name: string) {
+type SP = Record<string, string | string[] | undefined>;
+
+// cache() بتخلي generateMetadata وContent يستخدموا نفس نتيجة التحميل في نفس الريكوست
+// (قبل كده كان كل واحد فيهم بيجيب كل المنتجات ويعمل categoriesOf من الأول)
+const load = cache(async (name: string) => {
   const cats = categoriesOf(await getProducts());
   const slug = safeDecode(name);
   return { cats, cat: cats.find((c) => c.slug === slug) };
-}
+});
 
 export async function generateStaticParams() {
   const cats = categoriesOf(await getProducts());
   return cats.length ? cats.map((c) => ({ name: c.slug })) : [{ name: "x" }];
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ name: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ name: string }>; searchParams: Promise<SP> }): Promise<Metadata> {
   const { cat } = await load((await params).name);
   if (!cat) return { title: "القسم غير موجود", robots: { index: false, follow: false } };
+  const sp = await searchParams;
+  const f = filtersFrom(sp);
+  const page = pageFrom(sp);
+  const filtered = hasFilters(f);
+  const total = filtered ? applyFilters(cat.items, f).length : cat.count;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const base = `/category/${cat.slug}`;
+  // الصفحة ١ = المسار النضيف، وكل صفحة N بتشاور على نفسها. أي فلتر بيرجّع الـcanonical للأصل
+  // وبيتحط noindex عشان نسخ الفلترة ما تتنافسش مع الصفحة الأصلية.
+  const canonical = filtered ? base : pageHref(base, NO_FILTERS, Math.min(page, pages));
   const from = Number.isFinite(cat.min) ? ` بأسعار تبدأ من ${cat.min.toLocaleString("en-US")} ج.م` : "";
-  const title = `${cat.label} جملة وقطاعي بالمحلة الكبرى`;
-  const description = `${cat.label} بسعر المصنع من مصنع الصفا بالمحلة الكبرى: ${cat.count} منتج${from}. متوفرة جملة للتجار وقطاعي لتجهيز العرائس، وشحن لكل المحافظات.`;
+  const title = page > 1 && !filtered ? `${cat.label} جملة وقطاعي بالمحلة الكبرى — صفحة ${page}` : `${cat.label} جملة وقطاعي بالمحلة الكبرى`;
+  const description = `${cat.label} بسعر المصنع من مصنع الصفا بالمحلة الكبرى: ${cat.count} منتج${from}. متوفرة جملة للتجار وقطاعي لتجهيز العرائس، وشحن لكل المحافظات.${page > 1 && !filtered ? ` صفحة ${page} من ${pages}.` : ""}`;
   const img = cat.cover ? abs(imgSrc(cat.cover)) : undefined;
   return {
-    title, description, alternates: { canonical: `/category/${cat.slug}` },
-    openGraph: { type: "website", locale: "ar_EG", title, description, url: `/category/${cat.slug}`, ...(img ? { images: [{ url: img }] } : {}) },
+    title, description,
+    alternates: { canonical },
+    ...(filtered ? { robots: { index: false, follow: true } } : {}),
+    openGraph: { type: "website", locale: "ar_EG", title, description, url: canonical, ...(img ? { images: [{ url: img }] } : {}) },
   };
 }
 
-async function Content({ params }: { params: Promise<{ name: string }> }) {
+async function Content({ params, searchParams }: { params: Promise<{ name: string }>; searchParams: Promise<SP> }) {
   const { cats, cat } = await load((await params).name);
   if (!cat) notFound();
-  const url = `${SITE_URL}/category/${cat.slug}`;
+  const sp = await searchParams;
+  const f = filtersFrom(sp);
+  const filtered = hasFilters(f);
+  const all = filtered ? applyFilters(cat.items, f) : cat.items;
+  const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
+  // أي رقم صفحة بره المدى بيتثبت على آخر صفحة (بدل 404 جوه الستريم) فاللينكات ما تعملش لوب
+  const page = Math.min(Math.max(1, pageFrom(sp)), pages);
+  const base = `/category/${cat.slug}`;
+  const slice = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const url = `${SITE_URL}${pageHref(base, filtered ? f : NO_FILTERS, page)}`;
   const ld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${SITE_URL}/` },
-      { "@type": "ListItem", position: 2, name: cat.label, item: url } ] },
+      { "@type": "ListItem", position: 2, name: cat.label, item: `${SITE_URL}${base}` } ] },
     { "@context": "https://schema.org", "@type": "CollectionPage", name: `${cat.label} جملة`, url, mainEntity: { "@type": "ItemList",
-      itemListElement: cat.items.slice(0, 30).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/product/${p.id}`, name: productTitle(p.description) })) } },
+      itemListElement: slice.map((p, i) => ({ "@type": "ListItem", position: (page - 1) * PER_PAGE + i + 1, url: `${SITE_URL}/product/${p.id}`, name: productTitle(p.description) })) } },
   ];
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <nav aria-label="مسار التنقل" className="text-sm text-gray-500 mb-4"><Link href="/" className="hover:underline">الرئيسية</Link> <span>›</span> <span className="text-gray-800">{cat.label}</span></nav>
+      {/* rel=prev/next بتتبعت في الهيد عشان جوجل يمشي على سلسلة الصفحات */}
+      {page > 1 && <link rel="prev" href={abs(pageHref(base, filtered ? f : NO_FILTERS, page - 1))} />}
+      {page < pages && <link rel="next" href={abs(pageHref(base, filtered ? f : NO_FILTERS, page + 1))} />}
+      <nav aria-label="مسار التنقل" className="text-sm text-gray-500 mb-4"><Link href="/" className="hover:underline">الرئيسية</Link> <span>›</span> <Link href={base} className="hover:underline">{cat.label}</Link>{page > 1 && <> <span>›</span> <span className="text-gray-800">صفحة {page}</span></>}</nav>
       <h1 className="text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي من مصنع الصفا بالمحلة الكبرى</h1>
       <p className="text-gray-700 leading-loose max-w-3xl mb-2">
         {cat.intro} عندنا {cat.count} منتج في القسم{Number.isFinite(cat.min) ? `، وأسعارهم من ${cat.min.toLocaleString("en-US")} إلى ${cat.max.toLocaleString("en-US")} ج.م` : ""}. المصنع في {SITE.address.split("،")[0]} وبنشحن لكل محافظات مصر.
@@ -60,7 +89,15 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
         <Link href="/shipping" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">الشحن لكل المحافظات</Link>
       </div>
 
-      <CategoryGrid items={cat.items.map((p) => ({ id: p.id, title: productTitle(p.description), text: p.description, price: p.price, image: p.images?.[0] ?? "" }))} />
+      <CategoryGrid
+        basePath={base}
+        page={page}
+        pages={pages}
+        total={all.length}
+        filters={f}
+        facets={facetsFor(cat.items, f)}
+        items={slice.map((p) => ({ id: p.id, title: productTitle(p.description), text: p.description, price: p.price, image: p.images?.[0] ?? "" }))}
+      />
 
       <section className="mt-12">
         <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>
@@ -72,21 +109,49 @@ async function Content({ params }: { params: Promise<{ name: string }> }) {
   );
 }
 
-export default function CategoryPage({ params }: { params: Promise<{ name: string }> }) {
+export default function CategoryPage({ params, searchParams }: { params: Promise<{ name: string }>; searchParams: Promise<SP> }) {
   return (
     <Suspense
       fallback={
-        <div className="animate-pulse" aria-busy="true" aria-label="جاري التحميل">
-          <div className="h-4 w-40 bg-gray-200 rounded mb-4" />
+        // الهيكل ده مرسوم بنفس مقاسات المحتوى الحقيقي بالظبط (نفس الكروت ونفس عددها)،
+        // عشان لحظة ما المحتوى يوصل مايحصلش أي زحزحة للصفحة (ده كان أكبر مصدر CLS).
+        <div aria-busy="true" aria-label="جاري التحميل">
+          <div className="h-5 w-40 bg-gray-200 rounded mb-4" />
           <div className="h-9 w-2/3 bg-gray-200 rounded mb-3" />
-          <div className="h-4 w-full max-w-3xl bg-gray-200 rounded mb-8" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="aspect-square rounded-2xl bg-gray-200" />)}
+          <div className="h-5 w-full max-w-3xl bg-gray-200 rounded mb-2" />
+          <div className="h-5 w-2/3 max-w-3xl bg-gray-200 rounded mb-3" />
+          <div className="h-11 w-44 bg-gray-200 rounded-full mb-4" />
+          <div className="flex flex-wrap gap-2 mt-4 mb-8">
+            <div className="h-10 w-64 bg-gray-200 rounded-full" />
+            <div className="h-10 w-40 bg-gray-200 rounded-full" />
           </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-11 bg-gray-200 rounded col-span-2 md:col-span-1" />)}
+          </div>
+          <div className="flex flex-wrap gap-2 mb-4">
+            {[64, 72, 88, 96].map((w) => <div key={w} className="h-8 bg-gray-200 rounded-full" style={{ width: w }} />)}
+          </div>
+          <div className="h-5 w-24 bg-gray-200 rounded mb-4" />
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
+            {Array.from({ length: 24 }).map((_, i) => (
+              <div key={i} className="shop-card h-full flex flex-col overflow-hidden">
+                <div className="relative aspect-square bg-gray-200" />
+                <div className="p-4 flex flex-col gap-1.5 flex-1">
+                  <div className="min-h-[3.25rem] flex flex-col gap-1.5">
+                    <div className="h-4 w-5/6 bg-gray-200 rounded" />
+                    <div className="h-4 w-2/3 bg-gray-200 rounded" />
+                  </div>
+                  <div className="h-5 w-20 bg-gray-200 rounded mt-auto" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="h-10 mt-8" />
+          <div className="mt-12 h-24" />
         </div>
       }
     >
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

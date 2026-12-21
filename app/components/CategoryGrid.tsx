@@ -1,131 +1,109 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { imgSrc, norm, parsePrice, pricedOf, PRICE_ON_REQUEST } from "../lib/utils";
+import { useRouter } from "next/navigation";
+import { imgSrc, pricedOf, PRICE_ON_REQUEST } from "../lib/utils";
+import { pageHref, pageWindow, type Filters } from "../lib/category-filter";
 import SmartImg from "./SmartImg";
 
 export type GridItem = { id: number; title: string; text: string; price: string; image: string };
 
-const PAGE_SIZE = 24;
-const INITIAL = { q: "", min: "", max: "", sort: "new", n: PAGE_SIZE, pieces: "", size: "" };
-
-// المقاسات وعدد القطع بتتقرا من نص المنتج نفسه، فالفلاتر بتظهر بس بالقيم اللي موجودة فعلاً في القسم
-const SIZE_WORDS: { key: string; label: string; match: RegExp }[] = [
-  { key: "big", label: "كبير", match: /كبير/ },
-  { key: "kids", label: "أطفال", match: /اطفال|أطفال/ },
-  { key: "single", label: "مفرد", match: /مفرد/ },
-];
-const piecesOfTitle = (t: string) => {
-  const m = norm(t).match(/(\d{1,2})\s*قطع/);
-  return m ? Number(m[1]) : 0;
+type Props = {
+  items: GridItem[]; // منتجات الصفحة الحالية بس — السيرفر هو اللي بيقطّعها
+  total: number;
+  page: number;
+  pages: number;
+  filters: Filters;
+  facets: { pieces: [number, number][]; sizes: { key: string; label: string; count: number }[] };
+  basePath: string; // /category/<slug>
 };
 
-export default function CategoryGrid({ items }: { items: GridItem[] }) {
-  const [f, setF] = useState(INITIAL);
-  const [ready, setReady] = useState(false);
+export default function CategoryGrid({ items, total, page, pages, filters, facets, basePath }: Props) {
+  const router = useRouter();
+  const [draft, setDraft] = useState<Filters>(filters);
+  const [pending, startTransition] = useTransition();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sig = JSON.stringify(filters);
 
-  // الفلاتر محفوظة في الرابط، فزرار الرجوع من صفحة المنتج بيرجّعك لنفس المكان
+  // الفلاتر جاية من الرابط، فلما الرابط يتغيّر (زرار صفحة أو رجوع) الخانات بتتزامن معاه
   useEffect(() => {
-    const u = new URLSearchParams(window.location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setF({ q: u.get("q") ?? "", min: u.get("min") ?? "", max: u.get("max") ?? "", sort: u.get("sort") ?? "new", n: Math.max(PAGE_SIZE, Number(u.get("n")) || PAGE_SIZE), pieces: u.get("pieces") ?? "", size: u.get("size") ?? "" });
-    setReady(true);
-  }, []);
+    setDraft(filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
 
-  useEffect(() => {
-    if (!ready) return;
-    const u = new URLSearchParams();
-    for (const [k, v] of Object.entries(f)) if (v !== INITIAL[k as keyof typeof INITIAL]) u.set(k, String(v));
-    const qs = u.toString();
-    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-  }, [f, ready]);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const set = (patch: Partial<typeof INITIAL>) => setF((p) => ({ ...p, n: PAGE_SIZE, ...patch }));
-
-  // القيم المتاحة فعلاً في القسم (بعدد كل قيمة) — مفيش فلتر مخترع
-  const facets = useMemo(() => {
-    const pieces = new Map<number, number>();
-    const sizes = new Map<string, number>();
-    for (const p of items) {
-      const n = piecesOfTitle(p.title);
-      if (n > 0) pieces.set(n, (pieces.get(n) ?? 0) + 1);
-      const t = norm(p.title + " " + p.text);
-      for (const s of SIZE_WORDS) if (s.match.test(t)) sizes.set(s.key, (sizes.get(s.key) ?? 0) + 1);
-    }
-    return {
-      pieces: [...pieces.entries()].sort((a, b) => a[0] - b[0]),
-      sizes: SIZE_WORDS.filter((s) => sizes.has(s.key)).map((s) => ({ ...s, count: sizes.get(s.key) ?? 0 })),
-    };
-  }, [items]);
-
-  const results = useMemo(() => {
-    const tokens = norm(f.q).split(" ").filter(Boolean);
-    const min = f.min ? parsePrice(f.min) : NaN;
-    const max = f.max ? parsePrice(f.max) : NaN;
-    const list = items.filter((p) => {
-      const price = parsePrice(p.price);
-      if (price < min || price > max) return false;
-      const text = norm(p.text);
-      if (f.pieces && piecesOfTitle(p.title) !== Number(f.pieces)) return false;
-      if (f.size) {
-        const word = SIZE_WORDS.find((s) => s.key === f.size);
-        if (word && !word.match.test(norm(p.title + " " + p.text))) return false;
-      }
-      return tokens.every((t) => text.includes(t));
-    });
-    if (f.sort === "asc") list.sort((a, b) => (parsePrice(a.price) || 0) - (parsePrice(b.price) || 0));
-    if (f.sort === "desc") list.sort((a, b) => (parsePrice(b.price) || 0) - (parsePrice(a.price) || 0));
-    return list;
-  }, [items, f.q, f.min, f.max, f.sort, f.pieces, f.size]);
+  // أي تغيير في فلتر بيرجّع لصفحة ١، عشان مايبقاش فيه ?page=5 مع نتيجة فيها صفحتين.
+  // التنقل جوه startTransition عشان الشبكة الحالية تفضل ظاهرة لحد ما الجديدة تجهز
+  // (من غير ما الصفحة تتحول لسكلتون في وش العميل).
+  const push = (next: Filters, wait = 0) => {
+    setDraft(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => startTransition(() => router.replace(pageHref(basePath, next, 1), { scroll: false })), wait);
+  };
 
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <input type="search" className="field col-span-2 md:col-span-1" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="ابحث في القسم" aria-label="ابحث في القسم" />
-        <input className="field" inputMode="numeric" value={f.min} onChange={(e) => set({ min: e.target.value })} placeholder="السعر من" aria-label="السعر من" />
-        <input className="field" inputMode="numeric" value={f.max} onChange={(e) => set({ max: e.target.value })} placeholder="السعر إلى" aria-label="السعر إلى" />
-        <select className="field col-span-2 md:col-span-1" value={f.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="الترتيب">
+        <input type="search" className="field col-span-2 md:col-span-1" value={draft.q} onChange={(e) => push({ ...draft, q: e.target.value }, 400)} placeholder="ابحث في القسم" aria-label="ابحث في القسم" />
+        <input className="field" inputMode="numeric" value={draft.min} onChange={(e) => push({ ...draft, min: e.target.value }, 500)} placeholder="السعر من" aria-label="السعر من" />
+        <input className="field" inputMode="numeric" value={draft.max} onChange={(e) => push({ ...draft, max: e.target.value }, 500)} placeholder="السعر إلى" aria-label="السعر إلى" />
+        <select className="field col-span-2 md:col-span-1" value={draft.sort} onChange={(e) => push({ ...draft, sort: e.target.value as Filters["sort"] })} aria-label="الترتيب">
           <option value="new">الأحدث</option>
           <option value="asc">الأقل سعراً</option>
           <option value="desc">الأعلى سعراً</option>
         </select>
       </div>
+      {/* شيبس المقاس وعدد القطع: لينكات جاهزة محسوبة من فلتر السيرفر (props) — مفيش حالة كلاينت هنا.
+          المقاس وعدد القطع اختيار واحد بس في المرة: لينك أي شيب بيفضّي المجموعة التانية،
+          ولينك الشيب الشغال بيفضّيه هو نفسه (toggle off). */}
       {(facets.pieces.length > 0 || facets.sizes.length > 0) && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          {facets.sizes.map((s) => (
-            <button key={s.key} onClick={() => set({ size: f.size === s.key ? "" : s.key })}
-              className={`px-3 py-1.5 rounded-full border text-sm font-semibold ${f.size === s.key ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
-              style={f.size === s.key ? { background: "var(--forest)" } : undefined}>
-              {s.label} ({s.count})
-            </button>
-          ))}
-          {facets.pieces.map(([n, c]) => (
-            <button key={n} onClick={() => set({ pieces: f.pieces === String(n) ? "" : String(n) })}
-              className={`px-3 py-1.5 rounded-full border text-sm font-semibold ${f.pieces === String(n) ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
-              style={f.pieces === String(n) ? { background: "var(--forest)" } : undefined}>
-              {n} قطع ({c})
-            </button>
-          ))}
+          {facets.sizes.map((s) => {
+            const on = filters.size === s.key;
+            const href = pageHref(basePath, on ? { ...filters, size: "" } : { ...filters, size: s.key, pieces: "" }, 1);
+            return (
+              <Link key={s.key} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
+                className={`px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
+                style={on ? { background: "var(--forest)" } : undefined}>
+                {s.label} ({s.count})
+              </Link>
+            );
+          })}
+          {facets.pieces.map(([n, c]) => {
+            const on = filters.pieces === String(n);
+            const href = pageHref(basePath, on ? { ...filters, pieces: "" } : { ...filters, pieces: String(n), size: "" }, 1);
+            return (
+              <Link key={n} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
+                className={`px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
+                style={on ? { background: "var(--forest)" } : undefined}>
+                {n} قطع ({c})
+              </Link>
+            );
+          })}
         </div>
       )}
 
-      <p className="text-sm text-gray-500 mb-4">{results.length} منتج</p>
+      <p className="text-sm text-gray-500 mb-4">
+        {total} منتج{pages > 1 ? ` — صفحة ${page} من ${pages}` : ""}
+      </p>
 
-      {results.length === 0 ? (
+      {items.length === 0 ? (
         <div className="shop-card p-10 text-center">
           <p className="text-gray-600 mb-4">مفيش منتجات مطابقة.</p>
-          <button onClick={() => setF(INITIAL)} className="btn-primary btn-md">مسح الفلاتر</button>
+          <Link href={basePath} className="btn-primary btn-md">مسح الفلاتر</Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
-          {results.slice(0, f.n).map((p, i) => (
+        <div aria-busy={pending} className={`grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch transition-opacity duration-150 ${pending ? "opacity-60" : "opacity-100"}`}>
+          {items.map((p, i) => (
             <Link key={p.id} href={`/product/${p.id}`} className="group block h-full">
               <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
                 <div className="relative aspect-square bg-gray-100 overflow-hidden">
                   {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 4} sizes="(min-width: 1024px) 300px, 46vw" quality={90} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                 </div>
                 <div className="p-4 flex flex-col gap-1.5 flex-1">
-                  <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base">{p.title}</h2>
+                  <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base min-h-[3.25rem]">{p.title}</h2>
                   <span className="price-card mt-auto">{pricedOf(p.price) !== null ? <>{p.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
                 </div>
               </article>
@@ -134,10 +112,32 @@ export default function CategoryGrid({ items }: { items: GridItem[] }) {
         </div>
       )}
 
-      {f.n < results.length && (
-        <div className="text-center mt-8">
-          <button onClick={() => setF((p) => ({ ...p, n: p.n + PAGE_SIZE }))} className="btn-primary btn-md px-8">عرض المزيد ({results.length - f.n})</button>
-        </div>
+      {pages > 1 && (
+        <nav aria-label="صفحات القسم" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+          {page > 1 ? (
+            <Link href={pageHref(basePath, filters, page - 1)} rel="prev" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">
+              السابق
+            </Link>
+          ) : (
+            <span aria-hidden="true" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white text-sm font-semibold text-gray-300">السابق</span>
+          )}
+          {pageWindow(page, pages).map((n, i) =>
+            n === "gap" ? (
+              <span key={`gap-${i}`} className="px-1 text-gray-400">…</span>
+            ) : n === page ? (
+              <span key={n} aria-current="page" className="min-w-10 text-center px-3 py-2 rounded-full text-sm font-bold text-white" style={{ background: "var(--forest)" }}>{n}</span>
+            ) : (
+              <Link key={n} href={pageHref(basePath, filters, n)} className="min-w-10 text-center px-3 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">{n}</Link>
+            )
+          )}
+          {page < pages ? (
+            <Link href={pageHref(basePath, filters, page + 1)} rel="next" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">
+              التالي
+            </Link>
+          ) : (
+            <span aria-hidden="true" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white text-sm font-semibold text-gray-300">التالي</span>
+          )}
+        </nav>
       )}
     </div>
   );

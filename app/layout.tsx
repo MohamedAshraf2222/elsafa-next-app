@@ -17,7 +17,9 @@ import { categoriesOf } from "./lib/categories";
 import { SITE_URL, businessLd } from "./lib/seo";
 import ScrollGuard from "./components/ScrollGuard";
 
-const cairo = Cairo({ subsets: ["arabic"], display: "swap" });
+// display: "optional" — لو الخط ما وصلش في أول ١٠٠ مللي، الصفحة تفضل بخط النظام ومفيش
+// تبديل بعد كده. مع swap كان التبديل بيزق الصفحة كلها (CLS 0.16) وده سبب الرعشة.
+const cairo = Cairo({ subsets: ["arabic"], display: "optional", preload: true, adjustFontFallback: true });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -27,38 +27,58 @@ export default function SmartImg({ src, alt = "", className = "", sizes, priorit
   const [st, setSt] = useState<State>("ld");
   const [tries, setTries] = useState(0);
 
+  // الصورة ممكن تكون خلصت تحميل قبل ما React يشتغل خالص: كاش المتصفح، أو رجوع بالزرار
+  // لصفحة اتفتحت قبل كده. في الحالة دي onLoad مبيتنادىش أبداً، وكانت الصورة تفضل مخفية
+  // للأبد. هنا بنسأل العنصر نفسه: لو complete وعنده عرض حقيقي، نعرضها فوراً.
   useEffect(() => {
-    setSt("ld");
-    setTries(0);
     const el = ref.current;
-    if (el && el.complete) setSt(el.naturalWidth > 0 ? "done" : "err"); // اتحمّلت قبل ما الصفحة تشتغل (من الكاش)
-  }, [src]);
+    if (!el) return;
+    if (el.complete) setSt(el.naturalWidth > 0 ? "done" : "err");
+  }, [src, tries]);
+
+  // حزام أمان أخير: لو فضلت «بتحمّل» ١٠ ثواني، بنعرضها زي ما هي بدل ما تفضل مستخبية
+  useEffect(() => {
+    if (st !== "ld") return;
+    const t = setTimeout(() => setSt((s) => (s === "ld" ? "done" : s)), 10000);
+    return () => clearTimeout(t);
+  }, [st, src]);
 
   const url = tries && typeof src === "string" ? `${src}${src.includes("?") ? "&" : "?"}r=${tries}` : src;
+  const onLoad = () => setSt("ok");
   const onError = () => {
-    if (tries < 1) setTimeout(() => setTries(1), 1200);
-    else setSt("err");
+    // مفيش صورة تفضل مخفية: أول فشل بيظهر البديل فوراً، وبعدها محاولة تانية في الخلفية
+    if (tries < 1) {
+      setSt("err");
+      setTimeout(() => { setSt("ld"); setTries(1); }, 1200);
+    } else setSt("err");
   };
 
   if (st === "err") return <img {...rest} src={FALLBACK} alt={alt} className={className} />;
   const cls = `${className} ${st === "ld" ? "img-ld" : st === "ok" ? "img-in" : ""}`.trim();
+  const shown = st !== "ld";
 
-  // next/image: بياخد المقاس من الأب (fill)، والـ className فيه object-cover/contain زي ما هو
+  // next/image: بياخد المقاس من الأب (fill)، والـ className فيه object-cover/contain زي ما هو.
+  // الصورة نفسها مش بتترسم غير لما تتحمّل خلاص: بليس هولدر ناعم في نفس المساحة المحجوزة،
+  // وبعدين فيد ٢٠٠ مللي. كده مفيش «نص صورة» بيبان والصندوق مايتحركش.
   if (sizes && typeof url === "string" && url) {
     return (
-      <Image
-        src={url}
-        alt={alt}
-        fill
-        sizes={sizes}
-        priority={priority}
-        quality={quality}
-        className={cls}
-        onLoad={() => setSt((s) => (s === "ld" ? "ok" : s))}
-        onError={onError}
-      />
+      <>
+        {!shown && <span aria-hidden="true" className="img-ld absolute inset-0" />}
+        <Image
+          ref={ref}
+          src={url}
+          alt={alt}
+          fill
+          sizes={sizes}
+          priority={priority}
+          quality={quality}
+          className={`${className} transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
+          onLoad={onLoad}
+          onError={onError}
+        />
+      </>
     );
   }
 
-  return <img {...rest} ref={ref} src={url} alt={alt} className={cls} onLoad={() => setSt((s) => (s === "ld" ? "ok" : s))} onError={onError} />;
+  return <img {...rest} ref={ref} src={url} alt={alt} className={cls} onLoad={onLoad} onError={onError} />;
 }
