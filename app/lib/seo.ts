@@ -83,10 +83,76 @@ export function productLd(p: { id: number; description: string; category: string
     name: productTitle(p.description),
     description: p.description.replace(/\|/g, " - "),
     category: p.category,
+    // الكود الحقيقي بتاع المنتج: هو نفسه الرقم اللي العميل بيشوفه «كود 462»
+    // وفي رسالة واتساب وفي عنوان الصفحة لو الاسم مكرر. مفيش sku مخترع.
+    sku: String(p.id),
+    url: abs(`/product/${p.id}`),
     image: p.images.slice(0, 5).map(absImg),
     brand: { "@type": "Brand", name: "مصنع الصفا" },
     ...(Number.isFinite(price) && price > 0
       ? { offers: { "@type": "Offer", url: abs(`/product/${p.id}`), priceCurrency: "EGP", price, availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition", seller: { "@type": "Organization", name: "مصنع الصفا" }, shippingDetails: shippingDetailsLd(), hasMerchantReturnPolicy: RETURN_POLICY_LD } }
       : {}),
+  };
+}
+
+// ---------------------------------------------------------------
+// صفحة عروض العروسة (/bride): مش منتج واحد، دي مجموعة باقات جاهزة بسعر واحد.
+// فالتوصيف الصح: CollectionPage فيها ItemList، وكل باقة Product بعرض (Offer) بسعرها الحقيقي.
+// كل القيم بتيجي من الباقة نفسها (الاسم/الوصف/السعر/الصور) — مفيش حقل متخترع،
+// والباقة اللي سعرها مش متحدد بتطلع من غير offers، زي ما بيحصل في صفحة المنتج.
+export type BrideBundleLd = {
+  title: string;
+  description: string;
+  price: number;
+  images: string[];
+};
+
+export function brideLd(bundles: BrideBundleLd[]) {
+  const url = abs("/bride");
+  const items = bundles.map((b, i) => {
+    const name = b.title.trim();
+    const desc = b.description.trim();
+    const images = b.images.filter(Boolean).slice(0, 5).map(absImg);
+    return {
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "Product",
+        name,
+        ...(desc ? { description: desc.replace(/\|/g, " - ") } : {}),
+        ...(images.length ? { image: images } : {}),
+        brand: { "@type": "Brand", name: "مصنع الصفا" },
+        ...(Number.isFinite(b.price) && b.price > 0
+          ? {
+              offers: {
+                "@type": "Offer",
+                url,
+                priceCurrency: "EGP",
+                price: b.price,
+                availability: "https://schema.org/InStock",
+                itemCondition: "https://schema.org/NewCondition",
+                seller: { "@type": "Organization", name: "مصنع الصفا" },
+                shippingDetails: shippingDetailsLd(),
+                hasMerchantReturnPolicy: RETURN_POLICY_LD,
+              },
+            }
+          : {}),
+      },
+    };
+  });
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "عروض جهاز العروسة",
+    description:
+      "باقات جهاز عروسة جاهزة من مصنع الصفا للمفروشات: عدد الأصناف والقطع والسعر لكل باقة، بسعر المصنع وشحن لكل المحافظات.",
+    url,
+    isPartOf: { "@type": "WebSite", name: "مصنع الصفا للمفروشات", url: SITE_URL },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: items.length,
+      itemListElement: items,
+    },
   };
 }

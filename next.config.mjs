@@ -36,6 +36,21 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400, // 31 يوم
   },
+  // www → الدومين الأساسي، 301 دائم، من طبقة الـrouting بتاعة Next نفسها.
+  // مكانه هنا مش في proxy.ts عن قصد: البروكسي بيمشي على كل طلب وبيتضاف على TTFB،
+  // والتحويل ده بيحصل قبل ما أي صفحة تشتغل، ومن غير أي كود زيادة على الريكوستات.
+  // الـpath والـquery بيتنقلوا زي ما هما: الوجهة فيها :path*، والكويري بيتحافظ عليها لوحده.
+  // 301 بالكود الصريح مش permanent:true — لأن Next بيحوّل permanent لـ308، والمطلوب 301.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.elsafafactory.com" }],
+        destination: "https://elsafafactory.com/:path*",
+        statusCode: 301,
+      },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

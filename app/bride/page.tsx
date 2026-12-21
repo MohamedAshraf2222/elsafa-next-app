@@ -5,7 +5,8 @@ import { getBundles } from "../lib/bundles";
 import { offerMath } from "../lib/offer";
 import { getProducts } from "../lib/products";
 import { categoriesOf } from "../lib/categories";
-import { pageMeta } from "../lib/seo";
+import { brideLd, pageMeta } from "../lib/seo";
+import type { Bundle, Product } from "../lib/types";
 import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
 import BundleItems from "../components/BundleItems";
 import OfferCountdown from "../components/OfferCountdown";
@@ -37,6 +38,25 @@ const piecesOf = (name: string, id?: number) => {
   return m ? Number(m[1]) : 1;
 };
 
+// كل الأرقام اللي الباقة بتعرضها بتتحسب هنا مرة واحدة، عشان الصفحة والبيانات المنظمة
+// ياخدوا نفس السعر ونفس عدد الأصناف والقطع بالظبط، ومفيش رقم يختلف بين الاتنين.
+function bundleView(b: Bundle, byId: Map<number, Product>) {
+  const comps = b.product_items.flatMap((it) => {
+    const p = byId.get(it.id);
+    return p ? [{ p, qty: it.qty, unit: parsePrice(p.price) || 0 }] : [];
+  });
+  // كل الأرقام من منتجات العرض نفسه (شوف offerMath)
+  const kinds = new Set(comps.map((c) => c.p.id)).size;
+  const m = offerMath(b.price, comps.map((c) => ({ unit: c.unit, qty: c.qty })));
+  const pieces = comps.reduce((n, c) => n + piecesOf(c.p.description.split("|")[0], c.p.id) * c.qty, 0);
+  const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
+  const msg =
+    `أريد طلب عرض العروسة: ${withCounts(b.title, kinds, pieces)}\n` +
+    comps.map((c) => `• ${c.p.description.split("|")[0].trim()} × ${c.qty}`).join("\n") +
+    (m.price > 0 ? `\nسعر العرض: ${m.price.toLocaleString()} ج.م` : "");
+  return { comps, kinds, m, pieces, covers, msg };
+}
+
 async function List() {
   const [bundles, products] = await Promise.all([getBundles(), getProducts()]);
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -53,26 +73,26 @@ async function List() {
     );
   }
 
+  const views = bundles.map((b) => bundleView(b, byId));
+  // البيانات المنظمة للصفحة: نفس الباقات اللي فوق، بنفس الاسم والسعر والصور الظاهرة
+  const ld = brideLd(
+    bundles.map((b, i) => ({
+      title: withCounts(b.title, views[i].kinds, views[i].pieces),
+      description: withCounts(b.description, views[i].kinds, views[i].pieces),
+      price: views[i].m.price,
+      images: views[i].covers.length ? views[i].covers : b.images,
+    }))
+  );
+
   return (
     <div className="space-y-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {bundles.map((b, i) => {
-        const comps = b.product_items.flatMap((it) => {
-          const p = byId.get(it.id);
-          return p ? [{ p, qty: it.qty, unit: parsePrice(p.price) || 0 }] : [];
-        });
-        // كل الأرقام من منتجات العرض نفسه (شوف offerMath)
-        const kinds = new Set(comps.map((c) => c.p.id)).size;
-        const m = offerMath(b.price, comps.map((c) => ({ unit: c.unit, qty: c.qty })));
+        const { comps, kinds, m, pieces, covers, msg } = views[i];
         const sum = m.sum;
-        const pieces = comps.reduce((n, c) => n + piecesOf(c.p.description.split("|")[0], c.p.id) * c.qty, 0);
         const price = m.price;
         const saving = m.saving;
         const disc = m.disc;
-        const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
-        const msg =
-          `أريد طلب عرض العروسة: ${withCounts(b.title, kinds, pieces)}\n` +
-          comps.map((c) => `• ${c.p.description.split("|")[0].trim()} × ${c.qty}`).join("\n") +
-          (price > 0 ? `\nسعر العرض: ${price.toLocaleString()} ج.م` : "");
 
         return (
           <OfferGate key={b.id} endsAt={b.offer_ends_at}>
