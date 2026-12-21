@@ -36,7 +36,8 @@ const nextConfig = {
     // والنتيجة بتتكاش على السيرفر ٣١ يوم، فمفيش شغل متكرر على المعالج.
     qualities: [75, 90, 95],
     remotePatterns: SUPABASE_HOSTS.map((hostname) => ({ protocol: "https", hostname, pathname: "/storage/v1/**" })),
-    formats: ["image/avif", "image/webp"],
+    // WebP بس: أودي طلبها بعد ما حس إن AVIF باهت. شيلنا avif من القايمة عشان المتصفح مايطلبهاش.
+    formats: ["image/webp"],
     minimumCacheTTL: 2678400, // 31 يوم
   },
   // www → الدومين الأساسي، 301 دائم، من طبقة الـrouting بتاعة Next نفسها.

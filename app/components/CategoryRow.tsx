@@ -46,7 +46,7 @@ export default function CategoryRow({
     <div className="relative">
       <div ref={ref} onScroll={update} className="flex gap-4 overflow-x-auto scroll-smooth snap-x scrollbar-hide">
         <button onClick={() => onPick(null)} className={tile} style={{ background: "var(--forest)" }}>
-          {heroImage && <SmartImg src={heroImage} alt="" sizes="(min-width: 1024px) 200px, 46vw" className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
+          {heroImage && <SmartImg src={heroImage} alt="" sizes="(min-width: 1024px) 200px, 46vw" quality={90} className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
           <span className="absolute inset-0 bg-gradient-to-t from-[#001E17] via-[#001E17]/40 to-transparent" />
           <span className="absolute bottom-3 inset-x-3 text-white">
             <span className="block font-bold">كل المنتجات</span>
@@ -56,7 +56,7 @@ export default function CategoryRow({
 
         {items.map((c) => (
           <Link key={c.name} href={`/category/${categorySlug(c.name)}`} className={tile} style={{ background: "var(--forest)" }}>
-            {c.cover && <SmartImg src={imgSrc(c.cover)} alt="" sizes="(min-width: 1024px) 200px, 46vw" className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
+            {c.cover && <SmartImg src={imgSrc(c.cover)} alt="" sizes="(min-width: 1024px) 200px, 46vw" quality={90} className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
             <span className="absolute inset-0 bg-gradient-to-t from-[#001E17] via-[#001E17]/40 to-transparent" />
             <span className="absolute bottom-3 inset-x-3 text-white">
               <span className="block font-bold leading-snug line-clamp-1">{categoryInfo(c.name).label}</span>

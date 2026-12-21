@@ -86,7 +86,7 @@ export default function ProductClient({ product, suggested }: { product: Product
               {product.images.map((img, index) => (
                 <button key={index} onClick={() => setMainImage(img)}
                   className={`shop-tile relative h-20 w-20 flex-shrink-0 border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                  <SmartImg src={imgSrc(img)} alt="" sizes="80px" className="h-full w-full object-cover" />
+                  <SmartImg src={imgSrc(img)} alt="" sizes="80px" quality={90} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
