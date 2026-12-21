@@ -7,7 +7,55 @@ import { NextResponse, type NextRequest } from "next/server";
 // ومش عايزين نسحب معاه crypto بتاع Node.
 const ADMIN_COOKIE = "safa_session";
 
-export function proxy(req: NextRequest) {
+// عدد المنتجات في صفحة القسم (نفس PER_PAGE اللي في app/lib/category-filter.ts)
+const PER_PAGE = 24;
+
+// عدد منتجات كل قسم. بنجيب قايمة الأقسام مرة واحدة كل شوية ونحسبها هنا،
+// لأن اسم القسم في الداتابيز ممكن يكون فيه مسافة والرابط فيه شرطة (طقم سرير ↔ طقم-سرير).
+const slugify = (name: string) => name.trim().replace(/\s+/g, "-");
+let catCache: { map: Map<string, number>; at: number } | null = null;
+const COUNT_TTL = 5 * 60_000;
+
+async function categoryCounts(): Promise<Map<string, number> | null> {
+  if (catCache && Date.now() - catCache.at < COUNT_TTL) return catCache.map;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url}/rest/v1/products?select=category&limit=2000`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { category: string | null }[];
+    const map = new Map<string, number>();
+    for (const r of rows) {
+      const name = (r.category ?? "").trim();
+      if (!name) continue;
+      const slug = slugify(name);
+      map.set(slug, (map.get(slug) ?? 0) + 1);
+    }
+    catCache = { map, at: Date.now() };
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+// 404 حقيقي من البروكسي: الستاتس بيتحدد قبل ما الصفحة تتبني، فالترقيم اللي بره المدى
+// مابيرجعش 200 بصفحة فاضية زي ما كان بيحصل.
+const notFoundPage = (base: string) => new NextResponse(
+  `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+  `<meta name="robots" content="noindex, follow"><title>الصفحة غير موجودة | مصنع الصفا للمفروشات</title>` +
+  `<style>body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f7f5f1;color:#1f2937;display:flex;min-height:100vh;align-items:center;justify-content:center}` +
+  `.box{background:#fff;border:1px solid #e5e0d8;border-radius:16px;padding:40px 28px;max-width:520px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}` +
+  `h1{font-size:22px;margin:0 0 10px}p{color:#4b5563;line-height:1.9;margin:0 0 22px}` +
+  `a{display:inline-block;background:#14352e;color:#fff;text-decoration:none;padding:11px 22px;border-radius:999px;font-weight:700}</style></head>` +
+  `<body><div class="box"><h1>الصفحة غير موجودة</h1><p>الصفحة اللي بتدور عليها مش موجودة أو رقم الصفحة أكبر من عدد صفحات القسم.</p>` +
+  `<a href="${base}">رجوع للقسم</a></div></body></html>`,
+  { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, follow" } }
+);
+
+export async function proxy(req: NextRequest) {
   // لينك قديم فيه pieces وsize مع بعض: المقاس هو اللي بيفضل وعدد القطع بيتشال،
   // وبنعمل 301 للينك النضيف عشان الشريط والـcanonical يبقوا مطابقين والزائر مايشوفش حالة مزدوجة.
   if (req.method === "GET" && req.nextUrl.pathname.startsWith("/category/")) {
@@ -17,6 +65,21 @@ export function proxy(req: NextRequest) {
       const clean = req.nextUrl.clone();
       clean.searchParams.delete("pieces");
       return NextResponse.redirect(clean, 301);
+    }
+
+    // ترقيم غلط: مش رقم صحيح، أو أقل من ١، أو أكبر من عدد الصفحات الحقيقي → 404 حقيقي
+    const rawPage = req.nextUrl.searchParams.get("page");
+    if (rawPage !== null && rawPage.trim() !== "") {
+      const n = Number(rawPage);
+      const base = "/category/" + req.nextUrl.pathname.split("/")[2];
+      if (!Number.isInteger(n) || n < 1) return notFoundPage(base);
+      const filtered = ["q", "min", "max"].some((k) => (req.nextUrl.searchParams.get(k) ?? "") !== "");
+      if (!filtered) {
+        const counts = await categoryCounts();
+        const slug = decodeURIComponent(req.nextUrl.pathname.split("/")[2] ?? "");
+        const count = counts?.get(slug);
+        if (typeof count === "number" && n > Math.max(1, Math.ceil(count / PER_PAGE))) return notFoundPage(base);
+      }
     }
   }
 
