@@ -92,11 +92,22 @@ export function parsePrice(v: string | number): number {
 // بتتحوّل هنا لرابط Supabase، والجديدة روابطها كاملة أصلاً. لو متغير Supabase مش متضبط بنرجع للمسار المحلي.
 const SB_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
 const STORAGE_BASE = SB_URL ? `${SB_URL}/storage/v1/object/public/product-images` : "";
+// الصور بقت بتتحمل من دومين الموقع نفسه (/img/...) مش من رابط Supabase المباشر،
+// عشان الصورة تتقرأ من Supabase مرة واحدة بس، والباقي من كاش المتصفح والـCDN.
+const STORAGE_PATH = "/storage/v1/object/public/product-images/";
 export const imgSrc = (p: string) => {
   if (!p) return "";
-  if (/^(https?:)?\/\//.test(p) || p.startsWith("data:") || p.startsWith("blob:")) return p;
+  if (p.startsWith("data:") || p.startsWith("blob:")) return p;
+  // لينك Supabase كامل (الصور الجديدة بتتخزن كده) → بنحوّله لمسار الموقع
+  if (SB_URL && p.startsWith(`${SB_URL}${STORAGE_PATH}`)) {
+    const rel = p.slice(`${SB_URL}${STORAGE_PATH}`.length);
+    return `/img/${rel.split("/").map(encodeURIComponent).join("/")}`;
+  }
+  // أي لينك خارجي تاني بيفضل زي ما هو
+  if (/^(https?:)?\/\//.test(p)) return p;
   const clean = p.replace(/^\/+/, "");
-  return STORAGE_BASE ? `${STORAGE_BASE}/${clean.split("/").map(encodeURIComponent).join("/")}` : `/${clean}`;
+  if (!STORAGE_BASE) return `/${clean}`;
+  return `/img/${clean.split("/").map(encodeURIComponent).join("/")}`;
 };
 
 // اللوجو محلي في public/photos/logo.png، وصورة الهيرو ملف بيحطه صاحب المتجر بنفسه في public/hero.webp.
