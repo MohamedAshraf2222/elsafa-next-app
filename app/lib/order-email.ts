@@ -37,6 +37,35 @@ const shippingLabel = (o: PlacedOrder) =>
 const placeLine = (o: PlacedOrder) =>
   [o.customer.gov, o.customer.address].map((s) => String(s ?? "").trim()).filter(Boolean).join(" · ");
 
+// رقم التليفون لرابط tel: — لازم يبقى بصيغة دولية من غير صفر في الأول.
+// بنغطي: 01208588969 و+201208588969 و201208588969 و00201208588969 ومسافات/شرطات.
+// أي رقم مش متأكدين منه بيرجع null، وساعتها بنعرضه نص عادي بدل لينك مش بيعمل اتصال.
+const AR_DIGITS: Record<string, string> = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+export function telHref(phone: string | null | undefined): string | null {
+  const raw = String(phone ?? "").replace(/[٠-٩]/g, (d) => AR_DIGITS[d] ?? d).trim();
+  if (!raw) return null;
+  let n = raw.replace(/[^\d+]/g, "");
+  if (!n) return null;
+  const hadPlus = n.startsWith("+");
+  n = n.replace(/\+/g, "");
+  if (n.startsWith("00")) n = n.slice(2);
+  if (hadPlus && !n.startsWith("20")) {
+    // رقم دولي مش مصري: منقبله لو طوله معقول
+    return n.length >= 10 && n.length <= 15 ? `+${n}` : null;
+  }
+  if (n.startsWith("20")) {
+    const rest = n.slice(2).replace(/^0+/, "");
+    return rest.length === 10 ? `+20${rest}` : null;
+  }
+  if (n.startsWith("0")) {
+    const rest = n.slice(1);
+    return rest.length === 10 ? `+20${rest}` : null;
+  }
+  // رقم مصري مكتوب من غير صفر (10 خانات بيبدأ بـ1)
+  if (n.length === 10 && n.startsWith("1")) return `+20${n}`;
+  return null;
+}
+
 const waHref = (text: string) => `https://wa.me/${SITE.phoneIntl}?text=${encodeURIComponent(text)}`;
 
 // الهيكل المشترك: ترويسة خضرا + اللوجو + الفوتر. جداول وستايلات inline بس، عشان Gmail وOutlook.
@@ -199,6 +228,9 @@ function customerMail(o: PlacedOrder) {
 
 // ---------- إشعار المالك ----------
 function ownerMail(o: PlacedOrder) {
+  // الملاحظات بتظهر بس لو فيه حاجة مكتوبة فعلاً
+  const notes = String(o.notes ?? "").trim();
+  const tel = telHref(o.customer.phone);
   const body = `
     <p style="margin:0 0 12px;font-size:15px;line-height:1.9;color:#1c1f1d;">
       طلب جديد على الموقع — <b dir="ltr" style="color:${ACCENT};">${esc(o.number)}</b>
@@ -206,9 +238,10 @@ function ownerMail(o: PlacedOrder) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background:${SOFT};border-radius:10px;margin:0 0 14px;">
       <tr><td style="padding:12px 14px;font-size:13px;color:#3d4a45;line-height:2;">
         <b style="color:${ACCENT};">الاسم:</b> ${esc(o.customer.name)}<br>
-        <b style="color:${ACCENT};">التليفون:</b> <a href="tel:+${esc(o.customer.phone)}" dir="ltr" style="color:${ACCENT};text-decoration:none;font-weight:700;">${esc(o.customer.phone)}</a><br>
+        <b style="color:${ACCENT};">التليفون:</b> ${tel ? `<a href="tel:${esc(tel)}" dir="ltr" style="color:${ACCENT};text-decoration:none;font-weight:700;">${esc(o.customer.phone)}</a>` : `<span dir="ltr">${esc(o.customer.phone)}</span>`}<br>
         <b style="color:${ACCENT};">المحافظة:</b> ${esc(o.customer.gov)}<br>
         <b style="color:${ACCENT};">العنوان:</b> ${esc(o.customer.address)}<br>
+        ${notes ? `<b style="color:${ACCENT};">ملاحظات العميل:</b> <span style="color:#7a1f3d;font-weight:700;">${esc(notes)}</span><br>` : ""}
         <b style="color:${ACCENT};">الدفع:</b> ${esc(PAYMENT_METHODS[o.payment])}
         ${o.customer.email ? `<br><b style="color:${ACCENT};">إيميل العميل:</b> <span dir="ltr">${esc(o.customer.email)}</span>` : ""}
       </td></tr>
@@ -227,6 +260,7 @@ function ownerMail(o: PlacedOrder) {
     `التليفون: ${o.customer.phone}`,
     `المحافظة: ${o.customer.gov}`,
     `العنوان: ${o.customer.address}`,
+    ...(notes ? [`ملاحظات العميل: ${notes}`] : []),
     `الدفع: ${PAYMENT_METHODS[o.payment]}`,
     ...(o.customer.email ? [`إيميل العميل: ${o.customer.email}`] : []),
     ``,

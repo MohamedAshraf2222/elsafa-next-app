@@ -19,6 +19,7 @@ export type PlacedOrder = {
   couponCode: string | null;
   total: number;
   payment: PaymentKey;
+  notes?: string; // ملاحظات العميل (اختياري) — بتظهر في إشعار المالك
 };
 
 // اللي المتصفح بيبعته للسيرفر: الكميات بس، والأسعار السيرفر بيقراها بنفسه

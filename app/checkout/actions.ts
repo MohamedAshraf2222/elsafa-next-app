@@ -184,6 +184,7 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     couponCode,
     total,
     payment: payment as PaymentKey,
+    notes: notes || undefined,
   };
 
   // إيميلات الطلب: تأكيد للعميل (لو كتب إيميل) + إشعار للمالك.
