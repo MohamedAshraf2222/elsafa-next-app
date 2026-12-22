@@ -20,21 +20,27 @@ export type InvoiceData = {
 };
 
 const money = (n: number) => `${n.toLocaleString("en-US")} جنيه`;
-const COLS = "52px 1fr 34px 62px 70px";
+// عرض الأعمدة: الصورة / الصنف (باقي المساحة) / الكمية / السعر / الإجمالي
+const COLS = "40px minmax(0,1fr) 34px 52px 62px";
+const NUM = { fontVariantNumeric: "tabular-nums", direction: "ltr" } as const;
+
+// سطر المكان: بيجمع المحافظة والعنوان ويشيل الفواصل الفاضية (كان بيطلع "--" لو العنوان فاضي)
+const placeLine = (gov: string, address: string) => [gov, address].map((s) => (s ?? "").trim()).filter(Boolean).join(" · ");
 
 export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.Ref<HTMLDivElement> }) {
   const pieces = data.items.reduce((s, i) => s + i.qty, 0);
   return (
-    <div ref={ref} dir="rtl" style={{ width: 360, background: "#fff", color: "#1c1f1d", padding: 16, borderRadius: 14, borderTop: `4px solid ${ACCENT}`, fontSize: 12 }}>
+    // flexShrink: 0 — من غيرها الفاتورة كانت بتتضغط جوه نافذة الموبايل (328px بدل 344) وعمود الصنف كان بيفضل 42px
+    <div ref={ref} dir="rtl" style={{ width: 344, boxSizing: "border-box", flexShrink: 0, background: "#fff", color: "#1c1f1d", padding: 14, borderRadius: 14, borderTop: `4px solid ${ACCENT}`, fontSize: 12 }}>
       {/* الهيدر */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBottom: 10, borderBottom: "1px solid #e2e5df" }}>
         <img src={LOGO_SRC} alt="" width={48} height={48} style={{ width: 48, height: 48, borderRadius: 8, objectFit: "contain", background: "#fff" }} />
-        <div style={{ flex: 1, lineHeight: 1.5 }}>
-          <div style={{ fontSize: 17, fontWeight: 800, color: ACCENT }}>{SITE.name} للمفروشات</div>
-          <div style={{ color: "#6b7571", fontSize: 11 }}>{SITE.address} · جملة للتجار</div>
+        <div style={{ flex: 1, minWidth: 0, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 16, fontWeight: 800, color: ACCENT }}>{SITE.name} للمفروشات</div>
+          <div style={{ color: "#6b7571", fontSize: 10.5 }}>{SITE.address} · جملة للتجار</div>
           <div style={{ color: GOLD, fontWeight: 700, fontSize: 11 }} dir="ltr" >واتساب / اتصال: {SITE.phoneLocal}</div>
         </div>
-        <div style={{ fontWeight: 800, fontSize: 13 }}>فاتورة طلب</div>
+        <div style={{ fontWeight: 800, fontSize: 12, flexShrink: 0, whiteSpace: "nowrap" }}>فاتورة طلب</div>
       </div>
 
       <div style={{ padding: "8px 0", lineHeight: 1.7, color: "#3d4a45" }}>
@@ -42,27 +48,26 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
         <div>التاريخ: {data.dateLabel}</div>
         {data.customer.name && (
           <div style={{ marginTop: 4, padding: "6px 8px", background: SOFT, borderRadius: 8 }}>
-            العميل: <b>{data.customer.name}</b> · <span dir="ltr">{data.customer.phone}</span><br />
-            {data.customer.gov} — {data.customer.address}
+            العميل: <b>{data.customer.name}</b> · <span dir="ltr">{data.customer.phone}</span>
+            {placeLine(data.customer.gov, data.customer.address) && <><br />{placeLine(data.customer.gov, data.customer.address)}</>}
           </div>
         )}
       </div>
 
       {/* الجدول */}
-      <div style={{ display: "grid", gridTemplateColumns: COLS, gap: 6, background: ACCENT, color: "#fff", padding: "8px 6px", borderRadius: "8px 8px 0 0", fontWeight: 700, fontSize: 11, textAlign: "center" }}>
-        <span>الصورة</span><span style={{ textAlign: "right" }}>الصنف</span><span>الكمية</span><span>السعر</span><span>الإجمالي</span>
+      <div style={{ display: "grid", gridTemplateColumns: COLS, gap: 5, background: ACCENT, color: "#fff", padding: "8px 4px", borderRadius: "8px 8px 0 0", fontWeight: 700, fontSize: 9.5, textAlign: "center" }}>
+        <span>الصورة</span><span style={{ textAlign: "right" }}>الصنف</span><span style={{ textAlign: "right" }}>الكمية</span><span style={{ textAlign: "right" }}>السعر</span><span style={{ textAlign: "right" }}>الإجمالي</span>
       </div>
       {data.items.map((it, i) => (
-        <div key={it.id} style={{ display: "grid", gridTemplateColumns: COLS, gap: 6, alignItems: "center", padding: "8px 6px", background: i % 2 ? SOFT : "#fff", borderBottom: "1px solid #eee", textAlign: "center" }}>
-          {it.image ? <img src={imgSrc(it.image)} alt="" crossOrigin="anonymous" style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 6 }} /> : <span />}
-          <span style={{ textAlign: "right", lineHeight: 1.4 }}>
-            {it.name}
-            <br />
-            <span dir="ltr" style={{ color: GOLD, fontSize: 10, fontWeight: 700 }}>{it.code}</span>
+        <div key={it.id} style={{ display: "grid", gridTemplateColumns: COLS, gap: 5, alignItems: "center", padding: "7px 4px", background: i % 2 ? SOFT : "#fff", borderBottom: "1px solid #eee", textAlign: "center" }}>
+          {it.image ? <img src={imgSrc(it.image)} alt="" crossOrigin="anonymous" style={{ width: 42, height: 42, objectFit: "cover", borderRadius: 6 }} /> : <span />}
+          <span style={{ textAlign: "right", lineHeight: 1.35, minWidth: 0 }}>
+            <span style={{ display: "block" }}>{it.name}</span>
+            <span dir="ltr" style={{ display: "block", color: GOLD, fontSize: 9.5, fontWeight: 700, marginTop: 1 }}>{it.code}</span>
           </span>
-          <b style={{ color: ACCENT }}>{it.qty}</b>
-          <span>{it.price.toLocaleString("en-US")}</span>
-          <b style={{ color: ACCENT }}>{(it.price * it.qty).toLocaleString("en-US")}</b>
+          <b style={{ color: ACCENT, ...NUM, textAlign: "right" }}>{it.qty}</b>
+          <span style={{ ...NUM, textAlign: "right" }}>{it.price.toLocaleString("en-US")}</span>
+          <b style={{ color: ACCENT, ...NUM, textAlign: "right" }}>{(it.price * it.qty).toLocaleString("en-US")}</b>
         </div>
       ))}
 
@@ -79,9 +84,9 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
         {data.paymentLabel && (
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>طريقة الدفع</span><b style={{ textAlign: "left" }}>{data.paymentLabel}</b></div>
         )}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, paddingTop: 6, borderTop: "1px dashed #c9cec8" }}>
+        <div style={{ marginTop: 4, paddingTop: 6, borderTop: "1px dashed #c9cec8" }}>
           <b style={{ fontSize: 15, color: ACCENT }}>{data.shipping == null && data.subtotal !== undefined ? "الإجمالي (غير شامل الشحن)" : "الإجمالي"}: {money(data.total)}</b>
-          <span style={{ color: "#6b7571", fontSize: 11 }}>الأصناف: {data.items.length} · القطع: {pieces}</span>
+          <div style={{ color: "#6b7571", fontSize: 11, marginTop: 1, textAlign: "left" }}>الأصناف: {data.items.length} · القطع: {pieces}</div>
         </div>
         {data.paymentNote && <div style={{ color: "#6b7571", fontSize: 11, marginTop: 2 }}>{data.paymentNote}</div>}
       </div>

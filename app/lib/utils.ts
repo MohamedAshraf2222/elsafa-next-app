@@ -62,6 +62,9 @@ export const COLOR_HEX: Record<string, string> = {
   "أصفر": "#F2C230",
   "بني": "#7A5540",
   "أسود": "#1A1A1A",
+  // الاتنين دول مسحوبين من صور المنتج نفسه (دفايات مورانو)
+  "رصاصي": "#9DA6A6",
+  "كشمير": "#C4A7A6",
 };
 export const hexOf = (c: string) => COLOR_HEX[(c ?? "").trim()] || "#CBD5E1";
 

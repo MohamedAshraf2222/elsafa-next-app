@@ -279,12 +279,12 @@ export default function CheckoutPage() {
       {/* نافذة الفاتورة */}
       {placed && open && (
         <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="min-h-full flex items-start justify-center p-4">
+          <div className="min-h-full flex items-start justify-center p-2">
             <div className="rise bg-white rounded-3xl p-4 w-full max-w-md relative my-4">
               <button onClick={() => setOpen(false)} aria-label="إغلاق" className="absolute top-3 left-3 p-2 text-gray-500 hover:text-gray-800"><X size={22} /></button>
               <h2 className="font-extrabold text-lg text-gray-800 text-center mb-3">فاتورة الطلب</h2>
 
-              <div className="overflow-x-auto flex justify-center">
+              <div className="overflow-x-auto flex justify-center -mx-4">
                 <Invoice ref={invoiceRef} data={invoiceOf(placed)} />
               </div>
 
