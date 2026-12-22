@@ -56,19 +56,35 @@ const nextConfig = {
     ];
   },
   async headers() {
-    // القاعدة العامة الأول: كل صفحة في الموقع no-store زي ما كانت بالظبط،
-    // وبعدها القاعدتين اللي مسموح ليهم بالكاش. القاعدة الأخيرة هي اللي بتفوز،
-    // فالسلة والدفع والأدمن والـAPI كلهم بيفضلوا no-store حتى لو دخلوا في /:path*.
+    // هيدرز الأمان على كل حاجة، من غير أي لمسة للكاش.
+    // (قبل كده كان فيه قاعدة /:path* بتحط no-store على كل الردود، ودي كانت بتغطي
+    //  كمان /_next/static و/img، فالمتصفح والـCDN كانوا بيعيدوا تحميل كل حاجة كل مرة.)
     return [
+      { source: "/:path*", headers: securityHeaders },
+
+      // صور المنتجات اللي بتتحمل من دومين الموقع: كاش سنة كاملة immutable.
+      // اسم الصورة فيه التاريخ ومبيتغيرش، فتغيير الصورة = اسم جديد.
       {
-        source: "/:path*",
-        headers: [...securityHeaders, { key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" }],
+        source: "/img/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable, stale-while-revalidate=86400" }],
       },
+
+      // ملفات البيلد (_next/static) أصول ثابتة أسماؤها فيها هاش: Next بيديها immutable أصلاً،
+      // والقاعدة دي بتضمن إن محدش بيحطها في no-store تاني.
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+
+      // كل الباقي زي ما كان: صفحات وAPI بـno-store (السلة والدفع والأدمن كلهم داخلين هنا).
+      {
+        source: "/((?!_next/static|_next/image|img/|photos/|favicon).*)",
+        headers: [{ key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" }],
+      },
+
       // كاش ٦٠ ثانية (الحد الأقصى) لصفحات المنتج والقسم بس.
       // max-age=0: المتصفح مايخزّنش نسخة، فمفيش زائر بيشوف صفحة قديمة من جهازه.
       // s-maxage=60: أي كاش مشترك (CDN/بروكسي قدام السيرفر) يخزّن ٦٠ ثانية بالكتير.
-      // الصفحات دي HTML واحد لكل الزوار — مفيش أي حاجة شخصية جوّاها (جلسة الأدمن بقت بتتقرأ
-      // من البراوزر)، فالكاش المشترك مايقدرش يخدم بيانات مستخدم لمستخدم تاني.
       { source: "/product/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=60" }] },
       { source: "/category/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=60" }] },
     ];
