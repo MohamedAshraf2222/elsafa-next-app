@@ -15,7 +15,7 @@ const govLabel = (n: number | null) => (n === null ? SHIPPING_PENDING_NOTE : n =
 export default function CheckoutPage() {
   const { cart, totalPrice, clearCart } = useCart();
   const toast = useToast();
-  const [form, setForm] = useState({ name: "", phone: "", gov: DEFAULT_GOVERNORATE, address: "", notes: "", payment: "cod" as PaymentKey });
+  const [form, setForm] = useState({ name: "", phone: "", gov: DEFAULT_GOVERNORATE, address: "", email: "", notes: "", payment: "cod" as PaymentKey });
   const [placed, setPlaced] = useState<PlacedOrder | null>(null); // الطلب المسجّل على السيرفر
   const [open, setOpen] = useState(false); // نافذة الفاتورة
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +31,7 @@ export default function CheckoutPage() {
   const phoneRef = useRef<HTMLInputElement>(null);
   const govRef = useRef<HTMLSelectElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
     setFieldErr((prev) => { if (!prev[k]) return prev; const next = { ...prev }; delete next[k]; return next; });
@@ -44,6 +45,9 @@ export default function CheckoutPage() {
     else if (digits.length < 10 || digits.length > 15) errs.phone = "اكتب رقم تليفون صحيح";
     if (!form.gov.trim()) errs.gov = "اختار المحافظة";
     if (!form.address.trim()) errs.address = "العنوان مطلوب";
+    // الإيميل اختياري: بنتحقق منه بس لو اتكتب — فاضي مش خطأ
+    const mail = form.email.trim();
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) errs.email = "الإيميل مش مظبوط — صحّحه أو سيب الخانة فاضية";
     return errs;
   };
   const errStyle = { borderColor: "#dc2626", background: "#fff5f5" };
@@ -93,7 +97,7 @@ export default function CheckoutPage() {
     const errs = checkForm();
     if (Object.keys(errs).length > 0) {
       setFieldErr(errs);
-      const first = errs.name ? nameRef.current : errs.phone ? phoneRef.current : errs.gov ? govRef.current : addressRef.current;
+      const first = errs.name ? nameRef.current : errs.phone ? phoneRef.current : errs.gov ? govRef.current : errs.address ? addressRef.current : emailRef.current;
       if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
       return;
     }
@@ -102,7 +106,7 @@ export default function CheckoutPage() {
     setError(null);
     try {
       const res = await createOrder({
-        customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address },
+        customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address, email: form.email.trim() || undefined },
         notes: form.notes,
         payment: form.payment,
         items: cart.map((i) => ({ id: i.id, qty: i.quantity })),
@@ -203,6 +207,13 @@ export default function CheckoutPage() {
             <input ref={addressRef} className="field" value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" aria-label="العنوان بالتفصيل"
               aria-invalid={!!fieldErr.address} aria-describedby={fieldErr.address ? "err-address" : undefined} style={fieldErr.address ? errStyle : undefined} />
             <ErrLine id="err-address" msg={fieldErr.address} />
+          </div>
+          <div>
+            <input ref={emailRef} className="field" value={form.email} onChange={set("email")} type="email" inputMode="email" dir="ltr" autoComplete="email"
+              placeholder="الإيميل (اختياري)" aria-label="الإيميل (اختياري)"
+              aria-invalid={!!fieldErr.email} aria-describedby={fieldErr.email ? "err-email" : "hint-email"} style={fieldErr.email ? errStyle : undefined} />
+            <ErrLine id="err-email" msg={fieldErr.email} />
+            {!fieldErr.email && <p id="hint-email" className="mt-1.5 text-[12.5px] text-gray-500">لو كتبت إيميلك، هيوصلك تأكيد الطلب عليه.</p>}
           </div>
           <textarea className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" aria-label="ملاحظات (اختياري)" />
           <fieldset className="space-y-2">

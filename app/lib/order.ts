@@ -11,7 +11,7 @@ export type PlacedOrder = {
   id: number;
   number: string;
   createdAt: string;
-  customer: { name: string; phone: string; gov: string; address: string };
+  customer: { name: string; phone: string; gov: string; address: string; email?: string }; // email اختياري
   items: OrderItem[];
   subtotal: number;
   shipping: number | null; // null = لسه بيتحسب بعد التأكيد
@@ -23,7 +23,7 @@ export type PlacedOrder = {
 
 // اللي المتصفح بيبعته للسيرفر: الكميات بس، والأسعار السيرفر بيقراها بنفسه
 export type CreateOrderInput = {
-  customer: { name: string; phone: string; gov: string; address: string };
+  customer: { name: string; phone: string; gov: string; address: string; email?: string };
   notes: string;
   payment: string;
   items: { id: number; qty: number }[];

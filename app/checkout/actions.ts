@@ -1,11 +1,13 @@
 "use server";
 // تسجيل الطلب: الأسعار والإجمالي بيتحسبوا هنا من قاعدة البيانات، مش من المتصفح.
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { adminClient, serviceConfigured } from "../lib/supabase-server";
 import { GOVERNORATES, PAYMENT_METHODS, shippingFor, type PaymentKey } from "../lib/shop-config";
 import { parsePrice } from "../lib/utils";
 import { blocked, hit } from "../lib/rate-limit";
 import type { CreateOrderInput, CreateOrderResult, OrderItem, PlacedOrder } from "../lib/order";
+import { sendOrderEmails } from "../lib/order-email";
 import { SOURCE_COOKIE, parseSource } from "../lib/source";
 
 const fail = (error: string, code?: "total_changed" | "unavailable" | "coupon"): CreateOrderResult => ({ ok: false, error, code });
@@ -40,6 +42,7 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   const phone = digits(String(input?.customer?.phone ?? ""));
   const gov = String(input?.customer?.gov ?? "").trim();
   const address = String(input?.customer?.address ?? "").trim();
+  const email = String(input?.customer?.email ?? "").trim().slice(0, 120);
   const notes = String(input?.notes ?? "").trim();
   const payment = String(input?.payment ?? "");
 
@@ -47,6 +50,8 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   if (phone.length < 10 || phone.length > 15) return fail("رقم التليفون مش صحيح");
   if (!(GOVERNORATES as readonly string[]).includes(gov)) return fail("اختار المحافظة");
   if (address.length < 1) return fail("اكتب عنوان التوصيل");
+  // الإيميل اختياري: بنتحقق منه بس لو العميل كتبه — خانة فاضية مش خطأ ومبتوقفش الطلب
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail("الإيميل مش مظبوط. صحّحه أو سيب الخانة فاضية.");
   if (notes.length > 600) return fail("الملاحظات طويلة أوي");
   if (!(payment in PAYMENT_METHODS)) return fail("اختار طريقة الدفع");
 
@@ -131,6 +136,16 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
 
   if (insErr || !row) return fail("مقدرناش نسجل الطلب. ابعتّه على واتساب وهنظبطه من عندنا.", "unavailable");
 
+  // الإيميل بيتحفظ بعد تسجيل الطلب وبأفضل مجهود — لو العمود customer_email لسه مش موجود، الطلب بيكمل عادي
+  if (email) {
+    try {
+      const { error: mailErr } = await sb.from("orders").update({ customer_email: email }).eq("id", row.id);
+      if (mailErr) console.error("order email save failed:", mailErr.message);
+    } catch (e) {
+      console.error("order email save failed:", (e as Error).message);
+    }
+  }
+
   // مصدر الطلب: بيتحفظ بعد تسجيل الطلب وبأفضل مجهود — لو العمود لسه مش موجود الطلب بيكمل عادي
   try {
     const src = parseSource((await cookies()).get(SOURCE_COOKIE)?.value);
@@ -161,7 +176,7 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     id: Number(row.id),
     number: String(row.number),
     createdAt: String(row.created_at),
-    customer: { name, phone, gov, address },
+    customer: { name, phone, gov, address, email: email || undefined },
     items,
     subtotal,
     shipping,
@@ -170,6 +185,21 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     total,
     payment: payment as PaymentKey,
   };
+
+  // إيميلات الطلب: تأكيد للعميل (لو كتب إيميل) + إشعار للمالك.
+  // after() بتشغلها بعد ما الرد يوصل للعميل، فأي تعطيل في Resend مبيأخرش الفاتورة ومبيوقفش الطلب.
+  try {
+    after(async () => {
+      try {
+        await sendOrderEmails(order);
+      } catch (e) {
+        console.error("order emails failed:", (e as Error).message);
+      }
+    });
+  } catch (e) {
+    console.error("order emails skipped:", (e as Error).message);
+  }
+
   return { ok: true, order };
 }
 
