@@ -18,7 +18,6 @@ import Reveal from "./Reveal";
 import { ProductCard, type Indexed } from "./ProductCard";
 import HowToOrder from "./HowToOrder";
 
-type Indexed = Product & { _text: string; _price: number; _old: number };
 type CategoryInfo = { name: string; count: number; cover: string };
 
 const PAGE_SIZE = 24;
