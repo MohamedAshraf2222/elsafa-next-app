@@ -24,6 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const pages: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1, ...stamp(siteDate) },
+    // صفحة المنتجات (الكتالوج الكامل) — صفحة أولى + صفحات الترقيم كلها في الخريطة
+    { url: `${SITE_URL}/products`, changeFrequency: "daily", priority: 0.9, ...stamp(siteDate) },
     { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.4, ...stamp(siteDate) },
     { url: `${SITE_URL}/contact`, changeFrequency: "monthly", priority: 0.4, ...stamp(siteDate) },
     // صفحة هبوط لبحث «مفروشات المحلة» — صفحة ثابتة بتتغير مع الكتالوج
@@ -31,6 +33,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...["faq", "shipping", "returns", "privacy", "terms"].map((s) => ({ url: `${SITE_URL}/${s}`, changeFrequency: "yearly" as const, priority: 0.3, ...stamp(siteDate) })),
     ...(bundles.length ? [{ url: `${SITE_URL}/bride`, changeFrequency: "weekly" as const, priority: 0.8, ...stamp(newest(bundles)) }] : []),
   ];
+  // صفحات ترقيم /products: صفحة لكل ٢٤ منتج، كل واحدة رابطها ?page=N
+  const PRODUCTS_PER_PAGE = 24;
+  const productsPages: MetadataRoute.Sitemap = Array.from(
+    { length: Math.max(0, Math.ceil(products.length / PRODUCTS_PER_PAGE) - 1) },
+    (_, i) => ({ url: `${SITE_URL}/products?page=${i + 2}`, changeFrequency: "weekly" as const, priority: 0.6, ...stamp(siteDate) })
+  );
   const catList = categoriesOf(products);
   const cats: MetadataRoute.Sitemap = catList.map((c) => ({ url: catUrl(c.slug), changeFrequency: "weekly" as const, priority: 0.9, ...stamp(newest(c.items)) }));
   // صفحات الأقسام ٢ وما بعدها: كل صفحة ليها رابطها الخاص (?page=N) وكلها في الخريطة
@@ -49,5 +57,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly" as const,
     priority: 0.6,
   }));
-  return [...pages, ...cats, ...catPages, ...items];
+  return [...pages, ...productsPages, ...cats, ...catPages, ...items];
 }

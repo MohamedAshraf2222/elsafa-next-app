@@ -272,3 +272,24 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
 .hero-weave .search-wrap:focus-within { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
 /* صفوف الاقتراحات: حلقة جوه الصف، مش بره، فمفيش أي تحرك */
 .search-row:focus-visible { outline: 2px solid var(--forest); outline-offset: -2px; border-radius: 12px; }
+
+/* كروت المميزات اللي على حرف الهيرو (كمبيوتر بس): ظل تحتيها بيدي إحساس إنها بارزة، وبيزيد مع الهوفر */
+.feature-card {
+  box-shadow: 0 14px 30px -12px rgba(20, 53, 46, .35), 0 2px 6px rgba(20, 53, 46, .08);
+  transition: box-shadow .22s ease, transform .22s ease, border-color .22s ease;
+}
+.feature-card:hover {
+  box-shadow: 0 26px 48px -14px rgba(20, 53, 46, .5), 0 4px 10px rgba(20, 53, 46, .12);
+  transform: translateY(-3px);
+  border-color: rgba(20, 53, 46, .25);
+}
+
+/* كارت المنتج على الموبايل: السعر والج.م مبيتقسموش على سطرين، والكارت بيضيق من غير ما يتكسر */
+.price-card, .price-old { white-space: nowrap; }
+.price-card .cur { white-space: nowrap; }
+.price-card-sm { font-size: .9375rem; }
+.btn-sm-card { padding: .45rem .7rem; font-size: .78rem; }
+@media (min-width: 640px) {
+  .price-card-sm { font-size: 1.125rem; }
+  .btn-sm-card { padding: .5rem 1rem; font-size: .8125rem; }
+}

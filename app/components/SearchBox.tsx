@@ -85,6 +85,24 @@ export default function SearchBox() {
 
   useEffect(() => setMounted(true), []);
 
+  // الصفحة ممكن تتفتح بـ ?q=... (رابط مشترك أو «شوف كل النتائج»)، فخانة البحث بتعرض الكلمة
+  // المفلتر بيها بدل ما تفضل فاضية. وبنحدّثها كمان لو العنوان اتغيّر بالرجوع/التقدّم.
+  useEffect(() => {
+    const read = () => {
+      const q = new URLSearchParams(window.location.search).get("q");
+      if (q) setQ(q);
+    };
+    read();
+    // والرئيسية بتقولنا لما الفلتر يتلغى (مسح الفلاتر / الضغط على الرئيسية) فبنفضّي الخانة
+    const onQuery = (e: Event) => setQ(String((e as CustomEvent).detail ?? ""));
+    window.addEventListener("popstate", read);
+    window.addEventListener("safa:query", onQuery);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener("safa:query", onQuery);
+    };
+  }, []);
+
   const warm = useCallback(() => { loadIndex().then(setIdx).catch(() => setIdx(null)); }, []);
 
   // البحث بيتنفذ بعد ما الزائر يبطّل يكتب 120 مللي — وفي المتصفح، مش على السيرفر
@@ -125,7 +143,7 @@ export default function SearchBox() {
   const correctionLine = res?.corrected ? `بنوريك نتائج «${res.corrected}»` : "";
   // «شوف كل النتائج» لازم يودّي على الكلمة اللي طلعت بيها النتايج فعلاً (المصححة لو فيه تصحيح)،
   // وإلا الكتالوج يفلتر بالكلمة الغلط ويرجع صفر.
-  const seeAllHref = `/?q=${encodeURIComponent(res?.corrected || trimmed)}`;
+  const seeAllHref = `/products?q=${encodeURIComponent(res?.corrected || trimmed)}`;
 
   const list = (onPick: () => void) => (
     <>
@@ -143,11 +161,13 @@ export default function SearchBox() {
       <button type="button" onClick={openMobile} aria-label="بحث"
         className="search-wrap md:hidden order-last w-full flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2.5">
         <Search size={17} className="text-gray-400 shrink-0" />
-        <span className="text-[15px] text-gray-400 font-semibold">ابحث بالاسم أو الكود</span>
+        <span className={`text-[15px] font-semibold truncate ${q ? "text-gray-800" : "text-gray-400"}`}>
+          {q || "ابحث بالاسم أو الكود"}
+        </span>
       </button>
 
       {/* ===== الكمبيوتر: خانة بحث في الناف بار + قائمة اقتراحات تحتها ===== */}
-      <div ref={boxRef} className="relative hidden md:block shrink-0 w-[240px] lg:w-[280px] xl:w-[280px] 2xl:w-[340px]">
+      <div ref={boxRef} className="relative hidden md:block shrink min-w-[200px] w-[240px] lg:w-[280px] xl:w-[280px] 2xl:w-[340px]">
         <div className="search-wrap flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2 w-full">
           <Search size={16} className="text-gray-400 shrink-0" />
           <input

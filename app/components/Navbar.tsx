@@ -76,7 +76,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   return (
     <>
     <nav ref={navRef} className="nav-glass sticky top-0 z-50">
-      <div className="container mx-auto px-4 min-h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 md:gap-4 py-2 md:py-0">
+      <div className="container mx-auto px-4 min-h-16 flex flex-wrap items-center justify-between gap-3 md:gap-4 py-2 md:py-0">
         <Link href="/" className="flex items-center gap-3 shrink-0" onClick={goHome}>
           <Logo size={44} />
           <span className="leading-tight">

@@ -39,7 +39,7 @@ export default function CategoryRow({
   // dir = -1: باقي الأقسام (شمال) ، dir = 1: رجوع (يمين)
   const slide = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.85, behavior: "smooth" });
 
-  const tile = "group relative block h-36 shrink-0 grow-0 snap-start rounded-2xl overflow-hidden text-right basis-[calc((100%-1rem)/2)] sm:basis-[calc((100%-2rem)/3)] lg:basis-[calc((100%-5rem)/6)]";
+  const tile = "group relative block h-36 shrink-0 grow-0 snap-start rounded-2xl overflow-hidden text-right basis-[calc((100%-2rem)/3)] sm:basis-[calc((100%-2rem)/3)] lg:basis-[calc((100%-5rem)/6)]";
   const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white shadow-md border border-[color:var(--line)] flex items-center justify-center text-gray-700 hover:bg-gray-50";
 
   return (

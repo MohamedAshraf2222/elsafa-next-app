@@ -6,15 +6,16 @@ import {
   LayoutGrid, SearchX, AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { norm, parsePrice, pricedOf, PRICE_ON_REQUEST, SITE, waLink, imgSrc, HERO_SRC, titleOf } from "../lib/utils";
 import { COLLECTIONS, badgeFor, discountPercent, inCollection } from "../lib/collections";
 import type { Product, Bundle } from "../lib/types";
 import { offerMath } from "../lib/offer";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
-import QuickPills, { type Pill } from "./QuickPills";
 import SmartImg from "./SmartImg";
-import Reveal, { useItemReveal } from "./Reveal";
+import Reveal from "./Reveal";
+import { ProductCard, type Indexed } from "./ProductCard";
 import HowToOrder from "./HowToOrder";
 
 type Indexed = Product & { _text: string; _price: number; _old: number };
@@ -29,68 +30,11 @@ const trust = [
   { icon: BadgeCheck, title: "طلب مرن ومضمون", text: "أونلاين أو عبر واتساب" },
 ];
 
-/* ---------- كارت المنتج ---------- */
-const ProductCard = memo(function ProductCard({
-  product, index, added, onAdd,
-}: { product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void }) {
-  const cardRef = useRef<HTMLAnchorElement | null>(null);
-  useItemReveal(cardRef, index);
-  const badge = badgeFor(product);
-  const disc = discountPercent(product._price, product._old);
-  const title = titleOf(product.description);
-  return (
-    <Link ref={cardRef} href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
-      <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
-        <div className="relative aspect-square bg-gray-100 overflow-hidden">
-          {product.images?.[0] ? (
-            <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
-              sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw"
-              quality={90}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
-          )}
-          {badge && (
-            <span className="shop-badge absolute top-3 right-3 z-10 text-white shadow-lg ring-2 ring-white/70" style={{ background: badge.color }}>
-              <Flame size={13} /> {badge.label}
-            </span>
-          )}
-        </div>
-
-        <div className="p-4 flex flex-col gap-1.5 flex-1">
-          <span className="text-[13px] font-semibold text-gray-500">{product.category}</span>
-          <h3 className="font-bold text-gray-900 line-clamp-2 leading-relaxed" title={title}>{title}</h3>
-        </div>
-
-        <footer className="px-4 pb-4 pt-3 border-t border-[color:var(--line)] flex items-center justify-between gap-2">
-          <div className="leading-tight">
-            {disc > 0 && <span className="price-old block">{product._old.toLocaleString()} ج.م</span>}
-            {product._price > 0 ? <span className="price-card">{product.price} <span className="cur">ج.م</span></span> : <span className="price-card">{PRICE_ON_REQUEST}</span>}
-          </div>
-          {product._price > 0 && (
-          <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm flex items-center gap-1.5`}>
-            {added ? <Check size={18} /> : <ShoppingBag size={18} />}
-            {added ? "تمت الإضافة" : "أضف"}
-          </button>
-          )}
-        </footer>
-      </article>
-    </Link>
-  );
-});
-
 /* ---------- الصفحة ---------- */
 export default function HomeClient({ products, bundles }: { products: Product[]; bundles: Bundle[] }) {
   const { addToCart } = useCart();
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
-  const [collection, setCollection] = useState<string | null>(null);
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sort, setSort] = useState<"default" | "asc" | "desc">("default");
-  const [visible, setVisible] = useState(PAGE_SIZE);
   const [addedId, setAddedId] = useState<number | null>(null);
-  const catalogRef = useRef<HTMLElement>(null);
+  const router = useRouter();
 
   const { allProducts, categoryList, heroImage } = useMemo(() => {
     const all: Indexed[] = products.map((p) => ({
@@ -113,6 +57,8 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   );
 
   const productById = useMemo(() => new Map(allProducts.map((p) => [p.id, p])), [allProducts]);
+  // أول ٨ منتجات بترتيب أودي نفسه (home_order) للصف المختصر في الرئيسية
+  const featured = useMemo(() => allProducts.slice(0, 8), [allProducts]);
   const slides: BundleSlide[] = useMemo(() => bundles.map((b) => {
     const comps = b.product_items.flatMap((it) => {
       const p = productById.get(it.id);
@@ -129,54 +75,17 @@ export default function HomeClient({ products, bundles }: { products: Product[];
     };
   }), [bundles, productById]);
 
-  const deferredQuery = useDeferredValue(query);
-  const min = minPrice ? parsePrice(minPrice) : null;
-  const max = maxPrice ? parsePrice(maxPrice) : null;
-  const rangeInvalid = min !== null && max !== null && !Number.isNaN(min) && !Number.isNaN(max) && min > max;
-  const hasFilter = deferredQuery.trim() !== "" || min !== null || max !== null;
-  const isLanding = category === null && collection === null && !hasFilter;
-  const collInfo = COLLECTIONS.find((c) => c.key === collection);
-
-  const results = useMemo(() => {
-    const tokens = norm(deferredQuery).split(" ").filter(Boolean);
-    let list = allProducts.filter((p) => {
-      if (collection && !inCollection(p, collection)) return false;
-      if (category && p.category !== category) return false;
-      if (!rangeInvalid) {
-        if (min !== null && !Number.isNaN(min) && p._price < min) return false;
-        if (max !== null && !Number.isNaN(max) && p._price > max) return false;
-      }
-      return tokens.every((t) => p._text.includes(t) || (/^\d+$/.test(t) && String(p._price).startsWith(t)));
-    });
-    if (sort !== "default") {
-      list = [...list].sort((a, b) => {
-        const an = Number.isNaN(a._price), bn = Number.isNaN(b._price);
-        if (an || bn) return an === bn ? 0 : an ? 1 : -1;
-        return sort === "asc" ? a._price - b._price : b._price - a._price;
-      });
-    }
-    return list;
-  }, [allProducts, deferredQuery, category, collection, min, max, rangeInvalid, sort]);
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setVisible(PAGE_SIZE), [deferredQuery, category, collection, minPrice, maxPrice, sort]);
-
-  // لو حد فتح الرئيسية بـ ?q=... (رابط مشترك أو «شوف كل النتائج» من البحث) بنحط الكلمة في الفلتر.
-  // الفلترة بتشيل أقسام من الصفحة والصور بتوصل بعد كده، فمكان الكتالوج بيتغيّر — بنعيد التمرير
-  // كام مرة لحد ما الشكل يستقر، وإلا الزائر بيهبط في نص النتايج أو تحتهم.
+  // الرئيسية مابقاش فيها كتالوج: أي رابط جاي بـ ?q= بيتحوّل لصفحة المنتجات
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("q");
-    if (!q) return;
-    setQuery(q);
-    const timers = [200, 700, 1300, 2000].map((t) =>
-      setTimeout(() => catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), t)
-    );
-    return () => timers.forEach(clearTimeout);
-  }, []);
+    if (q) router.replace(`/products?q=${encodeURIComponent(q)}`);
+  }, [router]);
 
   // الضغط على "الرئيسية" أو اللوجو (وإنت في الرئيسية) بيصفّر كل الفلاتر
   useEffect(() => {
-    const onHome = () => { setQuery(""); setMinPrice(""); setMaxPrice(""); setSort("default"); setCategory(null); setCollection(null); };
+    const onHome = () => {
+      window.dispatchEvent(new CustomEvent("safa:query", { detail: "" }));
+    };
     window.addEventListener("safa:home", onHome);
     return () => window.removeEventListener("safa:home", onHome);
   }, []);
@@ -191,43 +100,40 @@ export default function HomeClient({ products, bundles }: { products: Product[];
     setTimeout(() => setAddedId((cur) => (cur === product.id ? null : cur)), 1200);
   }, [addToCart]);
 
-  const goToCatalog = () => setTimeout(() => catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-  const pickCategory = (c: string | null) => { setCollection(null); setCategory(c); goToCatalog(); };
-  const pickCollection = (k: string) => { setCategory(null); setCollection(k); goToCatalog(); };
-  const clearAll = () => { setQuery(""); setMinPrice(""); setMaxPrice(""); setSort("default"); setCategory(null); setCollection(null); };
+  // أي اختيار قسم أو مجموعة بقى بيودّي لصفحة المنتجات المفلترة
+  const pickCategory = (c: string | null) => router.push(c ? `/products?cat=${encodeURIComponent(c)}` : "/products");
+  const pickCollection = (k: string) => router.push(`/products?collection=${encodeURIComponent(k)}`);
 
-  const fieldCls = "bg-[color:var(--stone)] border border-[color:var(--line)] rounded-[10px] px-3 py-1.5 text-sm outline-none focus:border-[color:var(--forest)] transition-colors tabular-nums";
-  const pills = isLanding ? categoryList.slice(0, 5) : categoryList;
-  const quickPills: Pill[] = [
-    { key: "__all", label: `كل المنتجات (${allProducts.length})`, active: category === null && collection === null, onClick: () => pickCategory(null) },
-    ...pills.map((c) => ({ key: c.name, label: `${c.name} (${c.count})`, active: category === c.name, onClick: () => pickCategory(c.name) })),
-    ...(isLanding && categoryList.length > 5 ? [{ key: "__more", label: "كل الأقسام ←", href: "#categories" }] : []),
-  ];
-  const catalogTitle = collInfo ? collInfo.title : category ? category : hasFilter ? "نتائج البحث" : "الكتالوج الكامل";
+  const pills = categoryList.slice(0, 5);
 
   return (
     <div>
       {/* ===== الهيرو ===== */}
       <section className="hero-weave rise rounded-3xl overflow-hidden mb-4 text-white">
-        <div className="grid lg:grid-cols-12 gap-8 items-center px-6 py-9 md:px-12 md:py-12">
-          <div className="lg:col-span-7 flex flex-col gap-5">
-            <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold">
+        <div className="grid lg:grid-cols-12 gap-3 sm:gap-8 items-center px-4 py-5 sm:px-6 sm:py-9 md:px-12 md:py-12">
+          <div className="lg:col-span-7 flex flex-col gap-2.5 sm:gap-5">
+            <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[11.5px] sm:px-3.5 sm:py-1.5 sm:text-[13px] font-semibold">
               <MapPin size={14} /> {SITE.address}
             </p>
-            <h1 className="text-[28px] lg:text-[40px] font-extrabold leading-[1.35]">مفروشات جملة بسعر المصنع في المحلة الكبرى</h1>
-            <p className="text-white/75 leading-relaxed max-w-xl">
+            <h1 className="text-[19px] sm:text-[28px] lg:text-[40px] font-extrabold leading-[1.28] sm:leading-[1.35]">مفروشات جملة بسعر المصنع في المحلة الكبرى</h1>
+            {/* على الموبايل الفقرة بتتقص لسطرين عشان أول منتج يبان أسرع */}
+            <p className="hidden sm:block text-white/75 leading-relaxed max-w-xl text-[15px]">
               أكثر من {allProducts.length} منتج في {categoryList.length} قسم: أطقم سرير، بطاطين، كوفرتات، فوط حمام وبشاكير، بسعر المصنع لتجار الجملة وتجهيز العرائس. أضف طلبك للسلة وأكده أونلاين أو عبر واتساب مباشرة.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <button onClick={() => pickCategory(null)} className="inline-flex items-center gap-2 bg-white text-[color:var(--forest)] font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-gray-100 transition-colors">
-                <LayoutGrid size={18} /> تصفح المنتجات
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <button onClick={() => pickCategory(null)} className="inline-flex items-center gap-2 bg-white text-[color:var(--forest)] font-bold text-[13px] sm:text-sm px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl hover:bg-gray-100 transition-colors">
+                <LayoutGrid size={17} /> تصفح المنتجات
               </button>
               <a href={waLink("مرحباً، أريد الاستفسار عن أسعار الجملة")} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 font-bold text-sm px-5 py-2.5 rounded-xl transition-colors hover:brightness-95" style={{ background: "#FFEFD6", color: "#5D4200" }}>
-                <MessageCircle size={18} /> اطلب عبر واتساب
+                className="inline-flex items-center gap-2 font-bold text-[13px] sm:text-sm px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl transition-colors hover:brightness-95" style={{ background: "#FFEFD6", color: "#5D4200" }}>
+                <MessageCircle size={17} /> اطلب عبر واتساب
               </a>
             </div>
+            {/* عدد المنتجات: على الموبايل مفيش صورة هيرو، فبنعرضه هنا */}
+            <p className="lg:hidden text-[11.5px] font-semibold text-white/70 tabular-nums">
+              {allProducts.length}+ منتج · أسعار المصنع مباشرة بدون وسطاء
+            </p>
           </div>
 
           {heroSrc && (
@@ -256,36 +162,64 @@ export default function HomeClient({ products, bundles }: { products: Product[];
         </div>
       </section>
 
-      {/* ===== تصفح سريع ===== */}
-      <QuickPills label="تصفح سريع:" pills={quickPills} />
+      {/* المميزات الأربعة على الكمبيوتر: نصها جوه الهيرو ونصها براه، بظل ورفعة عند الهوفر */}
+      <div className="hidden lg:block relative z-10 -mt-11 px-6 mb-10">
+        <Reveal as="section" stagger className="grid grid-cols-4 gap-4">
+          {trust.map((t, i) => (
+            <article key={t.title}
+              className="rise feature-card bg-white border border-[color:var(--line)] rounded-xl p-4 flex items-center gap-3.5"
+              style={{ "--i": i } as React.CSSProperties}>
+              <span className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center" style={{ background: "var(--stone)", color: "var(--forest)" }}><t.icon size={20} /></span>
+              <div className="leading-snug">
+                <h3 className="font-bold text-gray-900">{t.title}</h3>
+                <p className="text-sm text-gray-500">{t.text}</p>
+              </div>
+            </article>
+          ))}
+        </Reveal>
+      </div>
 
-      {isLanding && (
-        <>
-          {/* عروض العروسة (كاروسيل، بيختفي لو مفيش عروض) */}
-          <BundleCarousel slides={slides} />
+      {/* تصفح حسب القسم — أول حاجة بعد الهيرو، بدل شريط «تصفح سريع» المكرر */}
+      <section id="categories" className="mb-4 sm:mb-10 scroll-mt-24">
+        <Reveal className="mb-3 sm:mb-5">
+          <h2 className="text-[20px] sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
+          <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
+        </Reveal>
+        <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+      </section>
 
-          {/* المميزات */}
-          <Reveal as="section" stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-            {trust.map((t, i) => (
-              <article key={t.title} className="rise bg-white border border-[color:var(--line)] rounded-xl p-4 flex items-center gap-3.5" style={{ "--i": i } as React.CSSProperties}>
-                <span className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center" style={{ background: "var(--stone)", color: "var(--forest)" }}><t.icon size={20} /></span>
-                <div className="leading-snug">
-                  <h3 className="font-bold text-gray-900">{t.title}</h3>
-                  <p className="text-sm text-gray-500">{t.text}</p>
-                </div>
-              </article>
-            ))}
-          </Reveal>
+      {/* الموبايل: نفس الكروت لكن صف رفيع بيتسحب، من غير ما تعلق على الهيرو */}
+      <section className="lg:hidden mb-4">
+        <Reveal as="section" stagger className="flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1">
+          {trust.map((t, i) => (
+            <article key={t.title}
+              className="rise shrink-0 snap-start min-w-[44%] bg-white border border-[color:var(--line)] rounded-xl p-2.5 flex flex-col gap-1.5"
+              style={{ "--i": i } as React.CSSProperties}>
+              <span className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center" style={{ background: "var(--stone)", color: "var(--forest)" }}><t.icon size={18} /></span>
+              <div className="leading-snug">
+                <h3 className="font-bold text-gray-900 text-[13px]">{t.title}</h3>
+                <p className="text-[11.5px] text-gray-500">{t.text}</p>
+              </div>
+            </article>
+          ))}
+        </Reveal>
+      </section>
+
+      <div className="flex flex-col">
+          {/* عروض العروسة: على الموبايل بتنزل بعد أول صف منتجات عشان أول منتج يبان أسرع */}
+          <div className="order-2 lg:order-none">
+            <BundleCarousel slides={slides} />
+          </div>
 
           {/* أقسام: تخفيضات / الأكثر مبيعاً / تصفيات / وصل حديثاً (الفاضي مبيظهرش) */}
-          {sections.map((c) => (
-            <section key={c.key} className="mb-10">
-              <Reveal className="flex items-end justify-between gap-4 mb-5">
+          {sections.map((c, ci) => (
+            <section key={c.key} className={`mb-6 sm:mb-10 ${ci === 0 ? "order-1 lg:order-none" : "order-3 lg:order-none"}`}>
+              <Reveal className="flex items-end justify-between gap-4 mb-3 sm:mb-5">
                 <div className="flex items-center gap-3">
                   <span className="w-1.5 h-10 rounded-full" style={{ background: c.color }} />
                   <div>
                     <h2 className="text-[22px] font-extrabold" style={{ color: c.color }}>{c.title}</h2>
-                    <p className="text-sm text-gray-500">{c.blurb}</p>
+                    <p className="hidden sm:block text-sm text-gray-500">{c.blurb}</p>
                   </div>
                 </div>
                 <button onClick={() => pickCollection(c.key)} className="font-bold text-sm hover:underline shrink-0" style={{ color: "var(--forest)" }}>
@@ -300,75 +234,24 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             </section>
           ))}
 
-          {/* تصفح حسب القسم */}
-          <section id="categories" className="mb-10 scroll-mt-24">
-            <Reveal className="mb-5">
-              <h2 className="text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
-              <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
-            </Reveal>
-            <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
-          </section>
-        </>
-      )}
+      </div>
+
+      {/* ===== مدخل صفحة المنتجات: بديل الكتالوج الكامل اللي كان في الرئيسية ===== */}
+      <section className="mb-6 sm:mb-10">
+        <div className="shop-card flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-6 text-center sm:text-right">
+          <div>
+            <h2 className="text-[20px] font-extrabold text-gray-900">الكتالوج الكامل في صفحة واحدة</h2>
+            <p className="text-sm text-gray-500 mt-1">
+              {allProducts.length.toLocaleString("en-US")} منتج في {categoryList.length} قسم — ابحث بالاسم أو الكود، رتّب بالسعر، أو اختار قسمك.
+            </p>
+          </div>
+          <Link href="/products" className="btn-primary px-7 py-3 shrink-0">شوف كل المنتجات ←</Link>
+        </div>
+      </section>
 
       {/* ===== كيف تطلب ===== */}
       <HowToOrder />
 
-      {/* ===== الكتالوج ===== */}
-      <section ref={catalogRef} id="catalog" className="scroll-mt-[7.5rem]">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
-          <div>
-            <h2 className="text-[22px] font-extrabold" style={collInfo ? { color: collInfo.color } : undefined}>{catalogTitle}</h2>
-            <p className="text-sm text-gray-500">
-              {results.length} منتج
-              {!isLanding && <> · <button onClick={clearAll} className="font-bold hover:underline" style={{ color: "var(--brass)" }}>مسح الفلاتر والعودة للرئيسية</button></>}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 bg-white border border-[color:var(--line)] rounded-xl p-2.5">
-            <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">السعر من:
-              <input value={minPrice} onChange={(e) => setMinPrice(e.target.value)} inputMode="numeric" placeholder="500" className={`${fieldCls} w-24`} />
-            </label>
-            <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">إلى:
-              <input value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} inputMode="numeric" placeholder="2500" className={`${fieldCls} w-24`} />
-            </label>
-            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="ترتيب المنتجات" className={`${fieldCls} text-[13px] font-semibold`}>
-              <option value="default">الترتيب الافتراضي</option>
-              <option value="asc">الأقل سعراً</option>
-              <option value="desc">الأعلى سعراً</option>
-            </select>
-          </div>
-        </div>
-
-        {rangeInvalid && (
-          <div role="alert" className="mb-5 flex items-center justify-between gap-3 rounded-xl px-4 py-3" style={{ background: "#FFDAD6", color: "#93000A" }}>
-            <span className="flex items-center gap-2 text-sm"><AlertCircle size={18} /> نطاق السعر غير صحيح: قيمة «من» لازم تكون أقل من قيمة «إلى».</span>
-            <button onClick={() => { setMinPrice(""); setMaxPrice(""); }} className="font-bold text-[13px] underline">إعادة ضبط</button>
-          </div>
-        )}
-
-        {results.length === 0 ? (
-          <div className="shop-card p-10 text-center flex flex-col items-center gap-3">
-            <span className="w-12 h-12 rounded-full flex items-center justify-center text-gray-500" style={{ background: "var(--stone)" }}><SearchX size={24} /></span>
-            <h3 className="text-lg font-bold text-gray-900">لا توجد منتجات مطابقة لبحثك</h3>
-            <p className="text-sm text-gray-500 max-w-md">جرّب تعديل نطاق السعر أو اختيار قسم آخر لعرض جميع المنتجات المتوفرة.</p>
-            <button onClick={clearAll} className="btn-primary px-5 py-2.5 text-sm mt-1">مسح جميع الفلاتر</button>
-          </div>
-        ) : (
-          <>
-            <div key={`${category}-${collection}-${deferredQuery}-${sort}`} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
-              {results.slice(0, visible).map((p, i) => (
-                <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} />
-              ))}
-            </div>
-            {visible < results.length && (
-              <div className="text-center mt-8">
-                <button onClick={() => setVisible((v) => v + PAGE_SIZE)} className="btn-primary px-8 py-3">عرض المزيد ({results.length - visible})</button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
     </div>
   );
 }
