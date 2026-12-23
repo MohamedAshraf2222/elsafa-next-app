@@ -1,0 +1,242 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { Search, X, MessageCircle, ArrowLeft } from "lucide-react";
+import { buildIndex, search as runSearch, type CompiledIndex, type SearchDoc, type SearchResult, type SearchHit } from "../lib/search";
+import { parsePrice, waLink, PRICE_ON_REQUEST } from "../lib/utils";
+
+// الفهرس بيتجاب مرة واحدة ويتخزن في الذاكرة + sessionStorage، فالبحث بعد كده بيحصل في المتصفح
+// من غير أي طلب شبكة مع كل حرف. مناسب للخطوط الضعيفة وللكتالوج الصغير (853 منتج).
+const STORE_KEY = "safa-search-index-v1";
+let memIndex: CompiledIndex | null = null;
+let loading: Promise<CompiledIndex> | null = null;
+
+function loadIndex(): Promise<CompiledIndex> {
+  if (memIndex) return Promise.resolve(memIndex);
+  if (loading) return loading;
+  loading = (async () => {
+    try {
+      const raw = sessionStorage.getItem(STORE_KEY);
+      if (raw) {
+        const docs = JSON.parse(raw) as SearchDoc[];
+        if (Array.isArray(docs) && docs.length) {
+          memIndex = buildIndex(docs);
+          return memIndex;
+        }
+      }
+    } catch { /* التخزين متقفل أو الملف قديم — بنكمل بالطلب العادي */ }
+    const res = await fetch("/api/search-index");
+    const data = await res.json();
+    const docs: SearchDoc[] = Array.isArray(data?.docs) ? data.docs : [];
+    try { sessionStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch { /* مش مشكلة */ }
+    memIndex = buildIndex(docs);
+    return memIndex;
+  })();
+  return loading;
+}
+
+function Row({ hit, onPick }: { hit: SearchHit; onPick: () => void }) {
+  const price = parsePrice(hit.price);
+  return (
+    <Link href={`/product/${hit.id}`} onClick={onPick}
+      className="search-row flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-[color:var(--stone)] transition-colors">
+      <span className="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gray-100">
+        {hit.img ? <img src={hit.img} alt="" loading="lazy" className="w-full h-full object-cover" /> : null}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-bold leading-snug line-clamp-2">{hit.name}</span>
+        <span className="block text-[11.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
+      </span>
+      <span className="shrink-0 text-[14px] font-extrabold tabular-nums" style={{ color: "var(--forest)" }}>
+        {Number.isFinite(price) && price > 0 ? `${price.toLocaleString("en-US")} ج.م` : PRICE_ON_REQUEST}
+      </span>
+    </Link>
+  );
+}
+
+function WhatsAppFallback({ onPick, compact }: { onPick: () => void; compact?: boolean }) {
+  return (
+    <div className={compact ? "border-t border-[color:var(--line)] p-3" : "border-t border-[color:var(--line)] px-4 py-3 bg-white"}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-extrabold leading-tight">مش لاقي اللي بتدور عليه؟</p>
+          <p className="text-[11px] text-gray-500 font-semibold leading-tight">ابعت صورة أو كود على واتساب ونقولك عليه</p>
+        </div>
+        <a href={waLink("مش لاقي منتج على الموقع، ممكن أسأل عن")} target="_blank" rel="noopener noreferrer" onClick={onPick}
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[12.5px] font-extrabold text-white"
+          style={{ background: "#1faa54" }}>
+          <MessageCircle size={16} /> واتساب
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export default function SearchBox() {
+  const [idx, setIdx] = useState<CompiledIndex | null>(null);
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState<SearchResult | null>(null);
+  const [overlay, setOverlay] = useState(false); // شاشة كاملة على الموبايل
+  const [drop, setDrop] = useState(false);       // قائمة منسدلة على الكمبيوتر
+  const [mounted, setMounted] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const desktopInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setMounted(true), []);
+
+  const warm = useCallback(() => { loadIndex().then(setIdx).catch(() => setIdx(null)); }, []);
+
+  // البحث بيتنفذ بعد ما الزائر يبطّل يكتب 120 مللي — وفي المتصفح، مش على السيرفر
+  useEffect(() => {
+    if (!idx) return;
+    const t = setTimeout(() => setRes(runSearch(idx, q, 8)), 120);
+    return () => clearTimeout(t);
+  }, [q, idx]);
+
+  const openMobile = () => { setOverlay(true); setQ(""); setRes(null); warm(); };
+  const closeAll = useCallback(() => { setOverlay(false); setDrop(false); }, []);
+
+  useEffect(() => {
+    if (!overlay) return;
+    document.body.classList.add("nav-lock");
+    return () => document.body.classList.remove("nav-lock");
+  }, [overlay]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeAll(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [closeAll]);
+
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setDrop(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, []);
+
+  const trimmed = q.trim();
+  const countLine = res && trimmed
+    ? res.total > 0 ? `${res.total.toLocaleString("en-US")} نتيجة لـ «${trimmed}»` : `مفيش نتائج لـ «${trimmed}»`
+    : "";
+
+  const correctionLine = res?.corrected ? `بنوريك نتائج «${res.corrected}»` : "";
+
+  const list = (onPick: () => void) => (
+    <>
+      {res && res.hits.length > 0 && (
+        <div className="flex flex-col">
+          {res.hits.map((h) => <Row key={h.id} hit={h} onPick={onPick} />)}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {/* ===== الموبايل: خانة البحث في الهيدر بعرض الشاشة، بتفتح شاشة البحث الكاملة ===== */}
+      <button type="button" onClick={openMobile} aria-label="بحث"
+        className="search-wrap md:hidden order-last w-full flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2.5">
+        <Search size={17} className="text-gray-400 shrink-0" />
+        <span className="text-[15px] text-gray-400 font-semibold">ابحث بالاسم أو الكود</span>
+      </button>
+
+      {/* ===== الكمبيوتر: خانة بحث في الناف بار + قائمة اقتراحات تحتها ===== */}
+      <div ref={boxRef} className="relative hidden md:block shrink-0 w-[240px] lg:w-[280px] xl:w-[280px] 2xl:w-[340px]">
+        <div className="search-wrap flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2 w-full">
+          <Search size={16} className="text-gray-400 shrink-0" />
+          <input
+            ref={desktopInput}
+            value={q}
+            onFocus={() => { setDrop(true); warm(); }}
+            onChange={(e) => { setQ(e.target.value); setDrop(true); if (!idx) warm(); }}
+            placeholder="ابحث بالاسم أو الكود"
+            aria-label="بحث"
+            className="w-full bg-transparent text-[16px] outline-none placeholder:text-gray-400"
+          />
+          {q && (
+            <button type="button" onClick={() => { setQ(""); setRes(null); desktopInput.current?.focus(); }} aria-label="مسح البحث" className="text-gray-400 hover:text-gray-700">
+              <X size={15} />
+            </button>
+          )}
+        </div>
+
+        {drop && trimmed && (
+          <div className="absolute top-full mt-2 left-0 w-full bg-white border border-[color:var(--line)] rounded-2xl shadow-xl overflow-hidden z-[60]">
+            <div className="px-4 pt-3 pb-1">
+              {correctionLine && <p className="text-[12px] font-bold" style={{ color: "var(--brass)" }}>{correctionLine}</p>}
+              <p className="text-[12.5px] font-extrabold text-gray-600">{countLine}</p>
+            </div>
+            <div className="px-2 pb-2 max-h-[60vh] overflow-y-auto">
+              {list(closeAll)}
+              {res && res.total === 0 && (
+                <div className="px-2 py-3 text-[12.5px] text-gray-500 font-semibold">
+                  جرّب تكتب جزء من اسم المنتج أو الكود بتاعه.
+                </div>
+              )}
+            </div>
+            {res && res.total > 0 && (
+              <Link href={`/?q=${encodeURIComponent(trimmed)}`} onClick={closeAll}
+                className="flex items-center justify-center gap-1.5 border-t border-[color:var(--line)] px-4 py-3 text-[13px] font-extrabold" style={{ color: "var(--forest)" }}>
+                شوف كل النتائج <ArrowLeft size={15} />
+              </Link>
+            )}
+            {res && res.total === 0 && <WhatsAppFallback onPick={closeAll} compact />}
+          </div>
+        )}
+      </div>
+
+      {/* ===== شاشة البحث الكاملة (موبايل) — بورتال على body عشان الناف بار عنده backdrop-filter ===== */}
+      {mounted && overlay && createPortal((
+        <div className="md:hidden fixed inset-0 z-[70] bg-white flex flex-col">
+          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[color:var(--line)]">
+            <button type="button" onClick={closeAll} className="text-[13px] font-extrabold shrink-0" style={{ color: "var(--forest)" }}>
+              إلغاء
+            </button>
+            <div className="search-wrap flex-1 flex items-center gap-2 bg-[color:var(--stone)] border border-transparent rounded-xl px-3 py-2">
+              <Search size={17} className="text-gray-500 shrink-0" />
+              <input
+                autoFocus
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="ابحث بالاسم أو الكود"
+                aria-label="بحث"
+                className="w-full bg-transparent text-[16px] font-semibold outline-none placeholder:text-gray-400"
+              />
+              {q && (
+                <button type="button" onClick={() => setQ("")} aria-label="مسح البحث" className="text-gray-400">
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {trimmed && (
+            <div className="px-4 pt-2.5 pb-1">
+              {correctionLine && <p className="text-[12.5px] font-bold" style={{ color: "var(--brass)" }}>{correctionLine}</p>}
+              <p className="text-[13px] font-extrabold text-gray-700">{countLine}</p>
+            </div>
+          )}
+
+          <div className="flex-1 overflow-y-auto px-2 pb-4" style={{ overscrollBehavior: "contain" }}>
+            {list(closeAll)}
+            {!trimmed && (
+              <p className="px-3 py-6 text-center text-[12.5px] text-gray-500 font-semibold">
+                اكتب اسم المنتج أو كوده، والنتايج بتبان وانت بتكتب.
+              </p>
+            )}
+            {res && res.total === 0 && (
+              <p className="px-3 py-4 text-center text-[12.5px] text-gray-500 font-semibold">
+                جرّب تكتب جزء من الاسم، أو كلمة تانية، أو الكود.
+              </p>
+            )}
+          </div>
+
+          <WhatsAppFallback onPick={closeAll} />
+        </div>
+      ), document.body)}
+    </>
+  );
+}

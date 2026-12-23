@@ -261,3 +261,14 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
   select,
   textarea { font-size: 16px !important; }
 }
+
+/* ===== البحث: مؤشر تركيز بلون الموقع بدل الإطار الأصفر الافتراضي =====
+   بنستخدم box-shadow مش outline عشان مفيش أي إزاحة في الشكل وقت التركيز. */
+.search-wrap { transition: border-color .15s ease, box-shadow .15s ease; }
+.search-wrap:focus-within { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(20,53,46,.16); }
+.search-wrap input:focus, .search-wrap input:focus-visible { outline: none; }
+.search-wrap:focus-visible { outline: none; }
+/* على الخلفية الغامقة (الهيرو) الحلقة بتبقى فاتحة عشان تبان */
+.hero-weave .search-wrap:focus-within { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+/* صفوف الاقتراحات: حلقة جوه الصف، مش بره، فمفيش أي تحرك */
+.search-row:focus-visible { outline: 2px solid var(--forest); outline-offset: -2px; border-radius: 12px; }

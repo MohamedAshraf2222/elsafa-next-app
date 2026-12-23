@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, Phone, ChevronDown } from "lucide-react";
 import CartIcon from "./cartIcon";
+import SearchBox from "./SearchBox";
 import Logo from "./Logo";
 import { SITE, telLink } from "../lib/utils";
 
@@ -26,6 +27,17 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
     document.body.classList.add("nav-lock");
     return () => { document.body.classList.remove("nav-lock"); };
   }, [open]);
+  // ارتفاع الناف بار بيتقاس فعليًا: شيت المنيو على الموبايل بيبدأ تحته بالظبط (خانة البحث بقت جوه الهيدر)
+  const navRef = useRef<HTMLElement>(null);
+  const [navH, setNavH] = useState(112);
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setNavH(el.offsetHeight));
+    ro.observe(el);
+    setNavH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, []);
   const [catOpen, setCatOpen] = useState(false);
   const catRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -63,19 +75,19 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
 
   return (
     <>
-    <nav className="nav-glass sticky top-0 z-50">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3" onClick={goHome}>
+    <nav ref={navRef} className="nav-glass sticky top-0 z-50">
+      <div className="container mx-auto px-4 min-h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 md:gap-4 py-2 md:py-0">
+        <Link href="/" className="flex items-center gap-3 shrink-0" onClick={goHome}>
           <Logo size={44} />
           <span className="leading-tight">
-            <span className="block text-lg font-extrabold" style={{ color: "var(--forest)" }}>{SITE.name}</span>
-            <span className="hidden sm:block text-[11px] text-gray-500">{SITE.tagline}</span>
+            <span className="block text-lg font-extrabold whitespace-nowrap" style={{ color: "var(--forest)" }}>{SITE.name}</span>
+            <span className="hidden sm:block text-[11px] text-gray-500 whitespace-nowrap">{SITE.tagline}</span>
           </span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-7">
+        <div className="hidden xl:flex items-center gap-4 2xl:gap-7 shrink-0">
           {links.map((l) => {
-            const cls = `py-1 font-semibold border-b-2 transition-colors ${
+            const cls = `py-1 font-semibold whitespace-nowrap border-b-2 transition-colors ${
               isActive(l.href) ? "border-[color:var(--brass)] text-[color:var(--forest)]" : "border-transparent text-gray-600 hover:text-[color:var(--forest)]"
             }`;
             return l.href.includes("#") ? (
@@ -101,13 +113,15 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <a href={telLink} className="hidden lg:flex items-center gap-2 text-sm font-semibold text-gray-800 bg-[color:var(--stone)] border border-[color:var(--line)] hover:bg-gray-100 rounded-xl px-3.5 py-2 transition-colors" dir="ltr">
+        <SearchBox />
+
+        <div className="flex items-center gap-3 shrink-0">
+          <a href={telLink} className="hidden 2xl:flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-800 bg-[color:var(--stone)] border border-[color:var(--line)] hover:bg-gray-100 rounded-xl px-3.5 py-2 transition-colors" dir="ltr">
             <Phone size={16} /> {SITE.phoneLocal}
           </a>
           {adminSlot}
           <CartIcon />
-          <button className="md:hidden p-2 text-gray-700" onClick={() => setOpen((o) => !o)} aria-label="القائمة">
+          <button className="xl:hidden p-2 text-gray-700" onClick={() => setOpen((o) => !o)} aria-label="القائمة">
             {open ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
@@ -116,8 +130,8 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
     </nav>
 
       {open && (
-        <div className="rise md:hidden fixed inset-x-0 top-16 bottom-0 z-50 bg-white border-t border-[color:var(--line)] shadow-lg px-4 py-3 flex flex-col overflow-y-auto"
-          style={{ overscrollBehavior: "contain" }}>
+        <div className="rise xl:hidden fixed inset-x-0 bottom-0 z-50 bg-white border-t border-[color:var(--line)] shadow-lg px-4 py-3 flex flex-col overflow-y-auto"
+          style={{ overscrollBehavior: "contain", top: navH }}>
           {links.map((l) => {
             const cls = `py-3 font-semibold border-b border-[color:var(--line)] last:border-0 ${isActive(l.href) ? "text-[color:var(--brass)]" : "text-gray-700"}`;
             return l.href.includes("#") ? (

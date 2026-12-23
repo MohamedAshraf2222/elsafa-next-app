@@ -2,7 +2,7 @@
 import { useState, useMemo, useDeferredValue, useEffect, useCallback, useRef, memo } from "react";
 import { useCart } from "../context/CartContext";
 import {
-  ShoppingBag, Check, Search, X, MapPin, MessageCircle, Factory, Tag, Truck, BadgeCheck, Flame,
+  ShoppingBag, Check, MapPin, MessageCircle, Factory, Tag, Truck, BadgeCheck, Flame,
   LayoutGrid, SearchX, AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
@@ -161,6 +161,14 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setVisible(PAGE_SIZE), [deferredQuery, category, collection, minPrice, maxPrice, sort]);
 
+  // لو حد فتح الرئيسية بـ ?q=... (رابط مشترك أو «شوف كل النتائج» من البحث) بنحط الكلمة في الفلتر
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (!q) return;
+    setQuery(q);
+    setTimeout(() => catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+  }, []);
+
   // الضغط على "الرئيسية" أو اللوجو (وإنت في الرئيسية) بيصفّر كل الفلاتر
   useEffect(() => {
     const onHome = () => { setQuery(""); setMinPrice(""); setMaxPrice(""); setSort("default"); setCategory(null); setCollection(null); };
@@ -205,15 +213,6 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             <p className="text-white/75 leading-relaxed max-w-xl">
               أكثر من {allProducts.length} منتج في {categoryList.length} قسم: أطقم سرير، بطاطين، كوفرتات، فوط حمام وبشاكير، بسعر المصنع لتجار الجملة وتجهيز العرائس. أضف طلبك للسلة وأكده أونلاين أو عبر واتساب مباشرة.
             </p>
-
-            <form role="search" onSubmit={(e) => { e.preventDefault(); goToCatalog(); }}
-              className="flex items-center bg-white rounded-xl p-1.5 shadow-sm max-w-xl focus-within:ring-2 focus-within:ring-[color:var(--brass)]">
-              <Search size={20} className="text-gray-400 mx-2.5 shrink-0" aria-hidden />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" aria-label="بحث"
-                placeholder="ابحث باسم المنتج أو القسم أو السعر..." className="w-full bg-transparent text-gray-800 outline-none focus:outline-none focus-visible:outline-none !outline-none focus-visible:ring-0 py-2 text-sm placeholder:text-gray-500" />
-              {query && <button type="button" onClick={() => setQuery("")} aria-label="مسح البحث" className="p-1 text-gray-400 hover:text-gray-700"><X size={18} /></button>}
-              <button type="submit" className="btn-primary px-5 py-2 text-sm shrink-0 rounded-lg">بحث</button>
-            </form>
 
             <div className="flex flex-wrap items-center gap-3">
               <button onClick={() => pickCategory(null)} className="inline-flex items-center gap-2 bg-white text-[color:var(--forest)] font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-gray-100 transition-colors">
