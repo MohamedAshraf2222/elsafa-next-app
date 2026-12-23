@@ -8,8 +8,8 @@ import { useToast } from "../../components/Toast";
 import { saveBundle, deleteBundle } from "../actions";
 import { Badge, Empty, Modal, PageHeader } from "../ui";
 
-type Draft = { id?: number; title: string; description: string; price: string; notes: string; products: { id: number; qty: number }[]; active: boolean; offerEndsAt: string };
-const empty: Draft = { title: "", description: "", price: "", notes: "", products: [], active: true, offerEndsAt: "" };
+type Draft = { id?: number; title: string; description: string; price: string; notes: string; products: { id: number; qty: number }[]; active: boolean; offerEndsAt: string; giftId: number | null };
+const empty: Draft = { title: "", description: "", price: "", notes: "", products: [], active: true, offerEndsAt: "", giftId: null };
 
 // بنحوّل وقت العرض لصيغة input datetime-local (وقت الجهاز المحلي)
 const toLocalInput = (iso: string | null) => {
@@ -27,6 +27,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [pickMode, setPickMode] = useState<"products" | "gift">("products");
   const [q, setQ] = useState("");
   // السحب والترتيب: المؤشر (ماوس أو صباع) بيتحسب من المقبض بس، وبنعلّم الصف اللي هينزل فوقه أو تحته قبل ما نسيب
   const [drag, setDrag] = useState<{ id: number; overId: number | null; below: boolean } | null>(null);
@@ -55,12 +56,17 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
   const priceNum = draft ? parsePrice(draft.price) : NaN;
 
   const openEdit = (b: Bundle) =>
-    setDraft({ id: b.id, title: b.title, description: b.description, price: b.price, notes: b.items.join("\n"), products: b.product_items.filter((it) => byId.has(it.id)), active: b.active, offerEndsAt: toLocalInput(b.offer_ends_at) });
+    setDraft({ id: b.id, title: b.title, description: b.description, price: b.price, notes: b.items.join("\n"), products: b.product_items.filter((it) => byId.has(it.id)), active: b.active, offerEndsAt: toLocalInput(b.offer_ends_at), giftId: b.gift_id ?? null });
 
   const addProduct = (id: number) => {
     if (!draft || draft.products.some((x) => x.id === id)) return;
+    // منتج واحد بس في مكان واحد: لو هو هدية العرض، مش بيتضاف كمنتج مدفوع
+    if (draft.giftId === id) return;
     setDraft({ ...draft, products: [...draft.products, { id, qty: 1 }] });
   };
+  // اختيار الهدية: بتتشال من المنتجات المدفوعة لو كانت موجودة فيها (بتظهر مرة واحدة بس)
+  const setGift = (id: number | null) =>
+    draft && setDraft({ ...draft, giftId: id, products: id ? draft.products.filter((x) => x.id !== id) : draft.products });
   const setQty = (id: number, d: number) =>
     draft && setDraft({ ...draft, products: draft.products.map((x) => (x.id === id ? { ...x, qty: Math.min(99, Math.max(1, x.qty + d)) } : x)) });
   const removeProduct = (id: number) => draft && setDraft({ ...draft, products: draft.products.filter((x) => x.id !== id) });
@@ -96,6 +102,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
       const res = await saveBundle({
         id: draft.id, title: draft.title, description: draft.description, price: draft.price,
         productItems: draft.products, notes: draft.notes.split("\n"), active: draft.active, offerEndsAt: draft.offerEndsAt,
+        giftId: draft.giftId,
       });
       if (!res.ok) { toast(res.error, "error"); return; }
       toast(draft.id ? "تم حفظ العرض" : "تمت إضافة العرض");
@@ -176,7 +183,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
             <div>
               <div className="flex items-center justify-between gap-2">
                 <label className={label}>منتجات العرض ({draft.products.length})</label>
-                <button type="button" onClick={() => { setPicker(true); setQ(""); }} className="adm-btn adm-btn-ghost adm-btn-sm"><Plus size={15} /> اختيار منتجات</button>
+                <button type="button" onClick={() => { setPicker(true); setPickMode("products"); setQ(""); }} className="adm-btn adm-btn-ghost adm-btn-sm"><Plus size={15} /> اختيار منتجات</button>
               </div>
               <div className="mt-2 divide-y divide-[color:var(--line)] rounded-[10px] border border-[color:var(--line)]">
                 {draft.products.map((it) => {
@@ -260,6 +267,30 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
               {draft.products.length > 1 && <p className="mt-1 text-xs text-gray-600">اسحب المنتج من المقبض (⋮⋮) اللي على شماله وحدده فوق أو تحت أي منتج تاني، أو استخدم الأسهم. الترتيب ده هو اللي بيظهر في صفحة العرض.</p>}
             </div>
 
+            {/* هدية العرض: منتج واحد بيظهر جوّا العرض بشارة «هدية» وسعر 0، ومش بيتحسب في عدد الأصناف ولا القطع */}
+            <div className="rounded-[12px] border p-3" style={{ borderColor: "#eadfc8", background: "#fffdf8" }}>
+              <div className="flex items-center justify-between gap-2">
+                <label className={`${label} flex items-center gap-1.5`} style={{ color: "#8a5f1f" }}><Gift size={15} /> هدية العرض (اختياري)</label>
+                <button type="button" onClick={() => { setPicker(true); setPickMode("gift"); setQ(""); }} className="adm-btn adm-btn-ghost adm-btn-sm"><Plus size={15} /> اختيار هدية</button>
+              </div>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-gray-500">الهدية بتظهر جوّا العرض بشارة «هدية» وسعر 0 ج.م، ومش بتتزود على سعر العرض. المنتج الأصلي بيفضل في الكتالوج بسعره زي ما هو.</p>
+              {(() => {
+                const g = draft.giftId ? byId.get(draft.giftId) : null;
+                if (!draft.giftId) return null;
+                return (
+                  <div className="mt-2 flex items-center gap-2 rounded-[10px] border bg-white p-2" style={{ borderColor: "#e2d3b4" }}>
+                    {g?.image ? <img src={imgSrc(g.image)} alt="" loading="lazy" decoding="async" className="adm-thumb !w-11 !h-11" /> : <span className="adm-thumb !w-11 !h-11" />}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-bold text-gray-800">{g ? g.description.split("|")[0] : `منتج ${draft.giftId}`}</p>
+                      <p className="text-xs text-gray-500">{g ? `${g.category} · ${g.price} ج.م في الكتالوج` : "مش موجود في الكتالوج"}</p>
+                    </div>
+                    <span className="adm-badge inline-flex items-center gap-1" style={{ background: "#f7ecd9", color: "#8a5f1f" }}><Gift size={12} /> هدية · 0 ج.م</span>
+                    <button type="button" onClick={() => setGift(null)} aria-label="إزالة الهدية" className="adm-icon-btn adm-icon-btn-danger !h-8 !w-8"><X size={16} /></button>
+                  </div>
+                );
+              })()}
+            </div>
+
             <div>
               <label className={label} htmlFor="bPrice">سعر العرض (جنيه)</label>
               <div className="mt-1 flex gap-2">
@@ -306,8 +337,8 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
             <div className="adm-card rise relative my-4 w-full max-w-lg">
               <div className="flex items-start justify-between gap-3 border-b border-[color:var(--line)] px-5 py-4">
                 <div>
-                  <h2 className="text-[17px] font-extrabold leading-6 text-gray-800">اختيار منتجات للعرض</h2>
-                  <p className="mt-0.5 text-xs text-gray-500">اضغط «إضافة» على المنتج اللي عايزه في العرض.</p>
+                  <h2 className="text-[17px] font-extrabold leading-6 text-gray-800">{pickMode === "gift" ? "اختيار هدية للعرض" : "اختيار منتجات للعرض"}</h2>
+                  <p className="mt-0.5 text-xs text-gray-500">{pickMode === "gift" ? "اضغط «اختيار» على المنتج اللي هيكون هدية. الهدية بتظهر بسعر 0 ومش بتتحسب في عدد العرض." : "اضغط «إضافة» على المنتج اللي عايزه في العرض."}</p>
                 </div>
                 <button onClick={() => setPicker(false)} aria-label="إغلاق" className="adm-icon-btn"><X size={20} /></button>
               </div>
@@ -322,6 +353,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
               <div className="max-h-[55vh] divide-y divide-[color:var(--line)] overflow-y-auto border-y border-[color:var(--line)]">
                 {matches.map((p) => {
                   const added = draft.products.some((x) => x.id === p.id);
+                  const isGift = draft.giftId === p.id;
                   return (
                     <div key={p.id} className="adm-row">
                       {p.image ? <img src={imgSrc(p.image)} alt="" loading="lazy" decoding="async" className="adm-thumb" /> : <span className="adm-thumb" />}
@@ -329,9 +361,15 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
                         <p className="truncate text-[13.5px] font-semibold text-gray-800">{p.description.split("|")[0]}</p>
                         <p className="mt-0.5 text-xs text-gray-500">{p.category} · {p.price} ج.م</p>
                       </div>
-                      {added
-                        ? <span className="adm-chip opacity-60">مضاف</span>
-                        : <button type="button" onClick={() => addProduct(p.id)} className="adm-btn adm-btn-primary adm-btn-sm">إضافة</button>}
+                      {pickMode === "gift"
+                        ? (isGift
+                          ? <span className="adm-chip opacity-60">مختارة</span>
+                          : <button type="button" onClick={() => { setGift(p.id); setPicker(false); }} className="adm-btn adm-btn-primary adm-btn-sm">اختيار</button>)
+                        : (isGift
+                          ? <span className="adm-chip opacity-60">هدية العرض</span>
+                          : added
+                            ? <span className="adm-chip opacity-60">مضاف</span>
+                            : <button type="button" onClick={() => addProduct(p.id)} className="adm-btn adm-btn-primary adm-btn-sm">إضافة</button>)}
                     </div>
                   );
                 })}

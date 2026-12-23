@@ -246,6 +246,7 @@ type BundleInput = {
   id?: number; title: string; description: string; price: string;
   productItems: { id: number; qty: number }[]; notes: string[]; active: boolean;
   offerEndsAt?: string; // وقت انتهاء العرض (datetime-local) - فاضي يعني عرض مفتوح
+  giftId?: number | null; // هدية العرض: بتظهر جوه العرض بسعر 0 ومش بتتحسب في عدده
 };
 
 export async function saveBundle(input: BundleInput) {
@@ -261,15 +262,19 @@ export async function saveBundle(input: BundleInput) {
     .filter((x) => Number.isInteger(x.id) && x.id > 0)
     .slice(0, 300)
     .map((x) => ({ id: x.id, qty: Math.min(99, Math.max(1, Math.floor(Number(x.qty) || 1))) }));
+  // الهدية: عنصر واحد في نفس العمود مع gift:true، وبتتشال من المنتجات المدفوعة لو كانت متكررة
+  const giftId = Number.isInteger(input.giftId) && Number(input.giftId) > 0 ? Number(input.giftId) : null;
+  const paid_items = giftId ? product_items.filter((x) => x.id !== giftId) : product_items;
+  const all_items = giftId ? [...paid_items, { id: giftId, qty: 1, gift: true }] : paid_items;
   const items = (input.notes ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 20);
-  if (product_items.length === 0) return { ok: false as const, error: "اختار منتج واحد على الأقل للعرض" };
+  if (paid_items.length === 0) return { ok: false as const, error: "اختار منتج واحد على الأقل للعرض" };
 
   const rawEnd = (input.offerEndsAt ?? "").trim();
   const endDate = rawEnd ? new Date(rawEnd) : null;
   if (rawEnd && (!endDate || Number.isNaN(endDate.getTime()))) return { ok: false as const, error: "وقت انتهاء العرض غير صحيح" };
   const offer_ends_at = endDate ? endDate.toISOString() : null;
 
-  const row = { title, description, price, product_items, items, active: !!input.active, offer_ends_at };
+  const row = { title, description, price, product_items: all_items, items, active: !!input.active, offer_ends_at };
   const sb = adminClient();
   const { data: beforeRow } = input.id
     ? await sb.from("bundles").select("title, description, price, product_items, items, active, offer_ends_at").eq("id", input.id).maybeSingle()

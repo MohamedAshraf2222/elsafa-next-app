@@ -19,6 +19,10 @@ export async function GET() {
       img: imgSrc(p.images?.[0] || ""),
       cat: p.category,
       norm: normalizeArabic(`${name} ${p.category}`),
+      // نفس اللي فوق بس مقسوم ٣ أجزاء، عشان الترتيب: الاسم الأول، وبعده القسم، وبعده الوصف
+      nm: normalizeArabic(name),
+      ct: normalizeArabic(p.category),
+      ds: normalizeArabic(p.description),
     };
   });
   return Response.json(

@@ -23,6 +23,7 @@ export type Bundle = {
   images: string[];
   items: string[]; // ملاحظات/إضافات نصية اختيارية
   product_items: { id: number; qty: number }[]; // منتجات العرض (من الكتالوج) والكمية
+  gift_id?: number | null; // منتج الهدية اللي بيظهر جوه العرض بسعر 0 (اختياري)
   active: boolean;
   offer_ends_at: string | null; // لو موجود: العرض بيعدّ تنازلي وبيتشال لوحده بعد الوقت ده
   created_at: string | null;

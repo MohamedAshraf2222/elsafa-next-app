@@ -8,8 +8,36 @@ export type SearchDoc = {
   price: string;
   img: string;
   cat: string;
-  norm: string;   // الاسم + القسم بعد التوحيد
+  norm: string;   // الاسم + القسم بعد التوحيد (متوافق مع نسخة الفهرس القديمة)
+  nm?: string;    // الاسم لوحده بعد التوحيد
+  ct?: string;    // القسم لوحده بعد التوحيد
+  ds?: string;    // الوصف كامل بعد التوحيد
 };
+
+// النص اللي بنطابق عليه كل منتج، مقسوم ٣ أجزاء عشان الترتيب:
+// الاسم الأول، وبعده القسم، وبعده الوصف. المطابقة نفسها زي الأول (الوصف داخل فيها)،
+// الفرق إن اللي طابق في الاسم بيطلع قبل اللي طابق في الوصف بس.
+export type MatchText = { nm: string; ct: string; ds: string };
+
+export function matchText(d: SearchDoc): MatchText {
+  if (d.nm !== undefined) return { nm: d.nm, ct: d.ct ?? "", ds: d.ds ?? "" };
+  return { nm: d.norm ?? "", ct: "", ds: "" }; // فهرس قديم: بنطابق على اللي معانا
+}
+
+export function matchHay(t: MatchText): string {
+  return `${t.nm} ${t.ct} ${t.ds}`;
+}
+
+// رتبة المطابقة: ٠ = كل الكلمات في الاسم، ١ = في الاسم أو القسم،
+// ٢ = في الوصف كمان، ٣ = مش مطابق. الرقم ممكن يتحقق بطريقة تانية (كود/سعر) عن طريق fallback.
+export function matchTier(tokens: string[], t: MatchText, fallback?: (tok: string) => boolean): number {
+  const ok = (hay: string, tok: string) => hay.includes(tok) || (fallback ? fallback(tok) : false);
+  if (!tokens.length) return 0;
+  if (tokens.every((tok) => ok(t.nm, tok))) return 0;
+  if (tokens.every((tok) => ok(`${t.nm} ${t.ct}`, tok))) return 1;
+  if (tokens.every((tok) => ok(matchHay(t), tok))) return 2;
+  return 3;
+}
 
 export type SearchHit = { id: number; name: string; code: string; price: string; img: string; cat: string };
 
@@ -126,29 +154,35 @@ export function search(index: CompiledIndex, rawQuery: string, limit = 8): Searc
 
   const correctedWords: string[] = [];
 
-  type T = { test: (d: SearchDoc) => boolean };
+  // المطابقة زي الأول بالظبط (الاسم + القسم + الوصف كله)، والفرق في الترتيب تحت.
+  type T = { tok: string; test: (d: SearchDoc) => boolean };
   const tests: T[] = tokens.map((tok) => {
     if (isNumeric(tok)) {
-      return { test: (d) => d.code === tok || d.code.startsWith(tok) };
+      return { tok, test: (d) => d.code === tok || d.code.startsWith(tok) };
     }
-    const direct = (d: SearchDoc) => d.norm.includes(tok);
-    if (index.docs.some(direct)) return { test: direct };
+    const direct = (d: SearchDoc) => matchHay(matchText(d)).includes(tok);
+    if (index.docs.some(direct)) return { tok, test: direct };
     const fixed = correctWord(tok, index.vocab);
     if (fixed) {
       correctedWords.push(fixed);
-      return { test: (d) => d.norm.includes(fixed) };
+      return { tok: fixed, test: (d) => matchHay(matchText(d)).includes(fixed) };
     }
-    return { test: direct };
+    return { tok, test: direct };
   });
 
+  const rankTokens = tests.map((t) => t.tok);
   const matched = index.docs.filter((d) => tests.every((t) => t.test(d)));
 
-  // الترتيب: مطابقة الكود بالظبط الأول، وبعده الاسم الأقصر (أقرب للكلمة المكتوبة)، وبعده الكود
+  // الترتيب: مطابقة الكود بالظبط الأول، وبعدها الاسم، وبعده القسم، وبعده الوصف،
+  // وبعد كده الاسم الأقصر (أقرب للكلمة المكتوبة)، وبعده الكود.
   const scored = matched.map((d) => ({
     d,
     codeExact: tokens.some((t) => isNumeric(t) && d.code === t) ? 0 : 1,
+    tier: matchTier(rankTokens, matchText(d)),
     len: d.name.length,
-  })).sort((a, b) => a.codeExact - b.codeExact || a.len - b.len || a.d.id - b.d.id);
+  })).sort((a, b) =>
+    a.codeExact - b.codeExact || a.tier - b.tier || a.len - b.len || a.d.id - b.d.id
+  );
 
   const hits: SearchHit[] = scored.slice(0, limit).map(({ d }) => ({
     id: d.id, name: d.name, code: d.code, price: d.price, img: d.img, cat: d.cat,

@@ -50,11 +50,14 @@ function bundleView(b: Bundle, byId: Map<number, Product>) {
   const m = offerMath(b.price, comps.map((c) => ({ unit: c.unit, qty: c.qty })));
   const pieces = comps.reduce((n, c) => n + piecesOf(c.p.description.split("|")[0], c.p.id) * c.qty, 0);
   const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
+  // هدية العرض: منتج عادي في الكتالوج، بس جوّا العرض سعره 0 ومش داخل في الأصناف ولا القطع ولا حساب التوفير
+  const gift = b.gift_id ? byId.get(b.gift_id) : undefined;
   const msg =
     `أريد طلب عرض العروسة: ${withCounts(b.title, kinds, pieces)}\n` +
     comps.map((c) => `• ${c.p.description.split("|")[0].trim()} × ${c.qty}`).join("\n") +
+    (gift ? `\nهدية مع العرض: ${gift.description.split("|")[0].trim()}` : "") +
     (m.price > 0 ? `\nسعر العرض: ${m.price.toLocaleString()} ج.م` : "");
-  return { comps, kinds, m, pieces, covers, msg };
+  return { comps, kinds, m, pieces, covers, msg, gift };
 }
 
 async function List() {
@@ -88,7 +91,7 @@ async function List() {
     <div className="space-y-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {bundles.map((b, i) => {
-        const { comps, kinds, m, pieces, covers, msg } = views[i];
+        const { comps, kinds, m, pieces, covers, msg, gift } = views[i];
         const sum = m.sum;
         const price = m.price;
         const saving = m.saving;
@@ -140,7 +143,8 @@ async function List() {
             {comps.length > 0 && (
               <div className="border-t border-[color:var(--line)] p-4 md:p-6">
                 <h3 className="font-extrabold text-gray-800 mb-3">محتويات العرض</h3>
-                <BundleItems items={comps.map((c) => ({ id: c.p.id, name: c.p.description.split("|")[0].trim(), category: c.p.category, qty: c.qty, unit: c.unit, images: c.p.images }))} />
+                <BundleItems items={comps.map((c) => ({ id: c.p.id, name: c.p.description.split("|")[0].trim(), category: c.p.category, qty: c.qty, unit: c.unit, images: c.p.images }))}
+                  gift={gift ? { id: gift.id, name: gift.description.split("|")[0].trim(), category: gift.category, qty: 1, unit: 0, images: gift.images } : null} />
                 {saving > 0 && (
                   <p className="text-sm text-gray-600 mt-4">قيمة المنتجات منفصلة: <b>{sum.toLocaleString()}</b> ج.م</p>
                 )}

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
+import { ChevronLeft, ChevronRight, Gift, X, ZoomIn } from "lucide-react";
 import { imgSrc } from "../lib/utils";
 import SmartImg from "./SmartImg";
 
@@ -12,7 +12,7 @@ const qtyLabel = (n: number) => (n === 1 ? "قطعة واحدة" : n === 2 ? "ق
 export type BundleItem = { id: number; name: string; category: string; qty: number; unit: number; images: string[] };
 
 // محتويات العرض: كل منتج في كارت بصورة كبيرة، وتحتها صور الألوان الأخرى، وبالضغط على الصورة تتفتح بحجم كبير
-export default function BundleItems({ items }: { items: BundleItem[] }) {
+export default function BundleItems({ items, gift }: { items: BundleItem[]; gift?: BundleItem | null }) {
   const [picked, setPicked] = useState<Record<number, number>>({}); // الصورة المعروضة لكل منتج
   const [box, setBox] = useState<{ item: number; img: number } | null>(null); // الصورة المفتوحة بحجم كبير
 
@@ -43,6 +43,25 @@ export default function BundleItems({ items }: { items: BundleItem[] }) {
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+        {/* هدية العرض: أول كارت في المحتويات، بإطار نحاسي وشارة «هدية» وسعر 0 */}
+        {gift && (
+          <div className="relative rounded-2xl overflow-hidden flex flex-col" style={{ border: "2px solid var(--brass)", background: "#fffdf8" }}>
+            <div className="relative aspect-square bg-gray-100 overflow-hidden">
+              {gift.images?.[0] && <SmartImg src={imgSrc(gift.images[0])} alt={gift.name} sizes="(min-width: 1536px) 185px, (min-width: 1024px) 12vw, (min-width: 640px) 31vw, 46vw" quality={90} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
+              <span className="pointer-events-none absolute top-2 right-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-extrabold text-white shadow" style={{ background: "var(--brass)" }}>
+                <Gift size={14} /> هدية
+              </span>
+            </div>
+            <div className="p-3 flex-1 flex flex-col">
+              <p className="text-xs text-gray-500 mt-0.5">{gift.category}</p>
+              <p className="font-bold text-gray-800 text-sm leading-snug line-clamp-2">{gift.name}</p>
+              <div className="mt-auto pt-2 flex items-center justify-between gap-2 text-xs">
+                <span className="font-extrabold text-[15px]" style={{ color: "var(--forest)" }}>0 <span className="cur">ج.م</span></span>
+                <span className="font-semibold" style={{ color: "var(--forest)" }}>هدية مجانية</span>
+              </div>
+            </div>
+          </div>
+        )}
         {items.map((it, idx) => {
           const sel = Math.min(picked[it.id] ?? 0, Math.max(it.images.length - 1, 0));
           const main = it.images[sel];
