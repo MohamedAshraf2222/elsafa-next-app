@@ -161,12 +161,17 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setVisible(PAGE_SIZE), [deferredQuery, category, collection, minPrice, maxPrice, sort]);
 
-  // لو حد فتح الرئيسية بـ ?q=... (رابط مشترك أو «شوف كل النتائج» من البحث) بنحط الكلمة في الفلتر
+  // لو حد فتح الرئيسية بـ ?q=... (رابط مشترك أو «شوف كل النتائج» من البحث) بنحط الكلمة في الفلتر.
+  // الفلترة بتشيل أقسام من الصفحة والصور بتوصل بعد كده، فمكان الكتالوج بيتغيّر — بنعيد التمرير
+  // كام مرة لحد ما الشكل يستقر، وإلا الزائر بيهبط في نص النتايج أو تحتهم.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("q");
     if (!q) return;
     setQuery(q);
-    setTimeout(() => catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+    const timers = [200, 700, 1300, 2000].map((t) =>
+      setTimeout(() => catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), t)
+    );
+    return () => timers.forEach(clearTimeout);
   }, []);
 
   // الضغط على "الرئيسية" أو اللوجو (وإنت في الرئيسية) بيصفّر كل الفلاتر
@@ -310,7 +315,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
       <HowToOrder />
 
       {/* ===== الكتالوج ===== */}
-      <section ref={catalogRef} id="catalog" className="scroll-mt-24">
+      <section ref={catalogRef} id="catalog" className="scroll-mt-[7.5rem]">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
           <div>
             <h2 className="text-[22px] font-extrabold" style={collInfo ? { color: collInfo.color } : undefined}>{catalogTitle}</h2>

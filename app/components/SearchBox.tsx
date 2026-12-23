@@ -123,6 +123,9 @@ export default function SearchBox() {
     : "";
 
   const correctionLine = res?.corrected ? `بنوريك نتائج «${res.corrected}»` : "";
+  // «شوف كل النتائج» لازم يودّي على الكلمة اللي طلعت بيها النتايج فعلاً (المصححة لو فيه تصحيح)،
+  // وإلا الكتالوج يفلتر بالكلمة الغلط ويرجع صفر.
+  const seeAllHref = `/?q=${encodeURIComponent(res?.corrected || trimmed)}`;
 
   const list = (onPick: () => void) => (
     <>
@@ -177,11 +180,13 @@ export default function SearchBox() {
                 </div>
               )}
             </div>
-            {res && res.total > 0 && (
-              <Link href={`/?q=${encodeURIComponent(trimmed)}`} onClick={closeAll}
+            {res && res.total > res.hits.length && (
+              // لينك عادي (مش next/link): لازم تحميل كامل عشان الرئيسية تقرا ?q= من العنوان.
+              // التنقل الناعم جوه الراوتر مابيعيدش تركيب الرئيسية، فالفلتر ماكانش بيتظبط.
+              <a href={seeAllHref} onClick={closeAll}
                 className="flex items-center justify-center gap-1.5 border-t border-[color:var(--line)] px-4 py-3 text-[13px] font-extrabold" style={{ color: "var(--forest)" }}>
-                شوف كل النتائج <ArrowLeft size={15} />
-              </Link>
+                شوف كل النتائج ({res.total.toLocaleString("en-US")}) <ArrowLeft size={15} />
+              </a>
             )}
             {res && res.total === 0 && <WhatsAppFallback onPick={closeAll} compact />}
           </div>
@@ -233,6 +238,13 @@ export default function SearchBox() {
               </p>
             )}
           </div>
+
+          {res && res.total > res.hits.length && (
+            <a href={seeAllHref} onClick={closeAll}
+              className="flex items-center justify-center gap-1.5 border-t border-[color:var(--line)] px-4 py-3 text-[13.5px] font-extrabold" style={{ color: "var(--forest)" }}>
+              شوف كل النتائج ({res.total.toLocaleString("en-US")}) <ArrowLeft size={15} />
+            </a>
+          )}
 
           <WhatsAppFallback onPick={closeAll} />
         </div>
