@@ -251,3 +251,13 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
 .tl-list[data-armed] .tl-body { transition: transform .6s cubic-bezier(.2,.7,.2,1) .15s, opacity .5s ease .15s; }
 .tl-list[data-armed] .tl-step::before { transition: transform .8s ease .3s; }
 .tl-step[data-in="1"] .tl-dot { animation: stepRing 2.6s ease-out .6s infinite; }
+
+/* ===== إصلاح الزوم على الآيفون ===== */
+/* سفاري (وكذلك متصفح فيسبوك/واتساب جوّه التطبيق) بيزوّم الصفحة لوحده لما تتركز على حقل إدخال
+   خطّه أصغر من 16px، والزوم بيفضل معاه بعد كده على الصفحات اللي بعدها.
+   كل حقول الإدخال على الموبايل 16px: الزوم اليدوي بالصباع لسه شغال زي ما هو. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea { font-size: 16px !important; }
+}
