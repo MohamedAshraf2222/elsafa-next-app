@@ -8,7 +8,7 @@ import { parsePrice, waLink, PRICE_ON_REQUEST } from "../lib/utils";
 
 // الفهرس بيتجاب مرة واحدة ويتخزن في الذاكرة + sessionStorage، فالبحث بعد كده بيحصل في المتصفح
 // من غير أي طلب شبكة مع كل حرف. مناسب للخطوط الضعيفة وللكتالوج الصغير (853 منتج).
-const STORE_KEY = "safa-search-index-v1";
+const STORE_KEY = "safa-search-index-v2";
 let memIndex: CompiledIndex | null = null;
 let loading: Promise<CompiledIndex> | null = null;
 
@@ -145,6 +145,19 @@ export default function SearchBox() {
   // وإلا الكتالوج يفلتر بالكلمة الغلط ويرجع صفر.
   const seeAllHref = `/products?q=${encodeURIComponent(res?.corrected || trimmed)}`;
 
+  // Enter (أو زرار البحث في كيبورد الموبايل) = نفس وجهة «شوف كل النتائج» بالظبط.
+  // بنحسب التصحيح هنا نفس اللحظة، مش بنستنى الـdebounce، عشان لو دوّر على طول يروح للكلمة الصح.
+  const goToResults = useCallback((e: React.FormEvent) => {
+    e.preventDefault();
+    const word = q.trim();
+    if (!word) return;
+    const fresh = idx ? runSearch(idx, q, 8) : null;
+    const dest = `/products?q=${encodeURIComponent(fresh?.corrected || word)}`;
+    closeAll();
+    // تحميل كامل زي لينك «شوف كل النتائج» — نفس السلوك بالظبط
+    window.location.href = dest;
+  }, [q, idx, closeAll]);
+
   const list = (onPick: () => void) => (
     <>
       {res && res.hits.length > 0 && (
@@ -168,11 +181,12 @@ export default function SearchBox() {
 
       {/* ===== الكمبيوتر: خانة بحث في الناف بار + قائمة اقتراحات تحتها ===== */}
       <div ref={boxRef} className="relative hidden md:block shrink min-w-[200px] w-[240px] lg:w-[280px] xl:w-[280px] 2xl:w-[340px]">
-        <div className="search-wrap flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2 w-full">
+        <form onSubmit={goToResults} className="search-wrap flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2 w-full">
           <Search size={16} className="text-gray-400 shrink-0" />
           <input
             ref={desktopInput}
             value={q}
+            enterKeyHint="search"
             onFocus={() => { setDrop(true); warm(); }}
             onChange={(e) => { setQ(e.target.value); setDrop(true); if (!idx) warm(); }}
             placeholder="ابحث بالاسم أو الكود"
@@ -184,7 +198,7 @@ export default function SearchBox() {
               <X size={15} />
             </button>
           )}
-        </div>
+        </form>
 
         {drop && trimmed && (
           <div className="absolute top-full mt-2 left-0 w-full bg-white border border-[color:var(--line)] rounded-2xl shadow-xl overflow-hidden z-[60]">
@@ -220,11 +234,12 @@ export default function SearchBox() {
             <button type="button" onClick={closeAll} className="text-[13px] font-extrabold shrink-0" style={{ color: "var(--forest)" }}>
               إلغاء
             </button>
-            <div className="search-wrap flex-1 flex items-center gap-2 bg-[color:var(--stone)] border border-transparent rounded-xl px-3 py-2">
+            <form onSubmit={goToResults} className="search-wrap flex-1 flex items-center gap-2 bg-[color:var(--stone)] border border-transparent rounded-xl px-3 py-2">
               <Search size={17} className="text-gray-500 shrink-0" />
               <input
                 autoFocus
                 value={q}
+                enterKeyHint="search"
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="ابحث بالاسم أو الكود"
                 aria-label="بحث"
@@ -235,7 +250,7 @@ export default function SearchBox() {
                   <X size={16} />
                 </button>
               )}
-            </div>
+            </form>
           </div>
 
           {trimmed && (

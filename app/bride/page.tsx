@@ -45,13 +45,14 @@ function bundleView(b: Bundle, byId: Map<number, Product>) {
     const p = byId.get(it.id);
     return p ? [{ p, qty: it.qty, unit: parsePrice(p.price) || 0 }] : [];
   });
-  // كل الأرقام من منتجات العرض نفسه (شوف offerMath)
-  const kinds = new Set(comps.map((c) => c.p.id)).size;
-  const m = offerMath(b.price, comps.map((c) => ({ unit: c.unit, qty: c.qty })));
-  const pieces = comps.reduce((n, c) => n + piecesOf(c.p.description.split("|")[0], c.p.id) * c.qty, 0);
-  const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
-  // هدية العرض: منتج عادي في الكتالوج، بس جوّا العرض سعره 0 ومش داخل في الأصناف ولا القطع ولا حساب التوفير
+  // هدية العرض: منتج عادي في الكتالوج، بيظهر جوّا العرض بسعر 0، وبيتحسب في عدد الأصناف والقطع
   const gift = b.gift_id ? byId.get(b.gift_id) : undefined;
+  // كل الأرقام من منتجات العرض نفسه (شوف offerMath)
+  const giftPieces = gift ? piecesOf(gift.description.split("|")[0], gift.id) : 0;
+  const kinds = new Set(comps.map((c) => c.p.id)).size + (gift ? 1 : 0);
+  const m = offerMath(b.price, comps.map((c) => ({ unit: c.unit, qty: c.qty })));
+  const pieces = comps.reduce((n, c) => n + piecesOf(c.p.description.split("|")[0], c.p.id) * c.qty, 0) + giftPieces;
+  const covers = comps.map((c) => c.p.images[0]).filter(Boolean).slice(0, 4);
   const msg =
     `أريد طلب عرض العروسة: ${withCounts(b.title, kinds, pieces)}\n` +
     comps.map((c) => `• ${c.p.description.split("|")[0].trim()} × ${c.qty}`).join("\n") +
@@ -92,10 +93,7 @@ async function List() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {bundles.map((b, i) => {
         const { comps, kinds, m, pieces, covers, msg, gift } = views[i];
-        const sum = m.sum;
         const price = m.price;
-        const saving = m.saving;
-        const disc = m.disc;
 
         return (
           <OfferGate key={b.id} endsAt={b.offer_ends_at}>
@@ -115,11 +113,6 @@ async function List() {
 
               <div className="md:col-span-3 p-6 flex flex-col">
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  {disc > 0 && (
-                    <span className="shop-badge w-fit text-white" style={{ background: "#c2410c" }}>
-                      وفّر {saving.toLocaleString()} ج.م ({disc}%)
-                    </span>
-                  )}
                   <OfferCountdown endsAt={b.offer_ends_at} />
                 </div>
                 <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{withCounts(b.title, kinds, pieces)}</h2>
@@ -128,7 +121,6 @@ async function List() {
 
                 <div className="mt-auto pt-4 border-t border-[color:var(--line)] flex flex-wrap items-end justify-between gap-4">
                   <div className="leading-tight">
-                    {saving > 0 && <span className="price-old block">{sum.toLocaleString()} ج.م</span>}
                     <span className="price-main">{price > 0 ? price.toLocaleString() : b.price} <span className="cur">ج.م</span></span>
                   </div>
                   <div data-cta className="flex flex-wrap gap-3">
@@ -145,9 +137,6 @@ async function List() {
                 <h3 className="font-extrabold text-gray-800 mb-3">محتويات العرض</h3>
                 <BundleItems items={comps.map((c) => ({ id: c.p.id, name: c.p.description.split("|")[0].trim(), category: c.p.category, qty: c.qty, unit: c.unit, images: c.p.images }))}
                   gift={gift ? { id: gift.id, name: gift.description.split("|")[0].trim(), category: gift.category, qty: 1, unit: 0, images: gift.images } : null} />
-                {saving > 0 && (
-                  <p className="text-sm text-gray-600 mt-4">قيمة المنتجات منفصلة: <b>{sum.toLocaleString()}</b> ج.م</p>
-                )}
                 {b.items.length > 0 && (
                   <ul className="mt-3 space-y-1">
                     {b.items.map((it, k) => (
@@ -164,7 +153,6 @@ async function List() {
                 <p className="font-extrabold text-gray-800 text-lg">عجبك العرض؟ اطلبه دلوقتي</p>
                 <p className="text-sm text-gray-600 mt-1">
                   {kinds} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString() : b.price} ج.م</b>
-                  {saving > 0 && <> (وفّرت {saving.toLocaleString()} ج.م)</>}
                 </p>
               </div>
               <div data-cta className="flex flex-wrap gap-3">

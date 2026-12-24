@@ -52,7 +52,9 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
     return catalog.filter((p) => t.every((x) => norm(`${p.description} ${p.category} ${p.price}`).includes(x))).slice(0, 30);
   }, [catalog, q]);
 
-  const total = (draft?.products ?? []).reduce((s, it) => s + (parsePrice(byId.get(it.id)?.price ?? "0") || 0) * it.qty, 0);
+  // إجمالي المنتجات = المدفوعة + الهدية (قيمة الهدية بتتحسب في سعر العرض، والزرار ده بيستخدم الإجمالي)
+  const giftUnit = draft?.giftId ? parsePrice(byId.get(draft.giftId)?.price ?? "0") || 0 : 0;
+  const total = (draft?.products ?? []).reduce((s, it) => s + (parsePrice(byId.get(it.id)?.price ?? "0") || 0) * it.qty, 0) + giftUnit;
   const priceNum = draft ? parsePrice(draft.price) : NaN;
 
   const openEdit = (b: Bundle) =>
@@ -300,6 +302,7 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
               {total > 0 && (
                 <p className="mt-1 text-xs text-gray-600">
                   إجمالي المنتجات لو اتباعت منفصلة: <b>{total.toLocaleString()}</b> ج.م
+                  {giftUnit > 0 && <> (منها الهدية <b>{giftUnit.toLocaleString()}</b> ج.م)</>}
                   {Number.isFinite(priceNum) && priceNum > 0 && priceNum < total && <> · الزبون بيوفّر <b className="text-emerald-700">{(total - priceNum).toLocaleString()}</b> ج.م</>}
                 </p>
               )}
