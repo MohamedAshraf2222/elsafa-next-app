@@ -70,7 +70,11 @@ export default function CheckoutPage() {
     number: o.number,
     dateLabel: new Date(o.createdAt).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Cairo" }),
     customer: o.customer,
-    items: o.items.map((i) => ({ id: i.id, name: i.name, code: `elsafa-${i.id}`, qty: i.qty, price: i.price, image: cart.find((c) => c.id === i.id)?.image ?? "" })),
+    items: o.items.map((i) => ({
+      id: i.id, name: i.name, code: `elsafa-${i.id}`, qty: i.qty, price: i.price,
+      image: cart.find((c) => c.id === i.id && (c.color ?? "") === (i.color ?? ""))?.image ?? "",
+      color: i.color,
+    })),
     subtotal: o.subtotal,
     shipping: o.shipping,
     paymentLabel: PAYMENT_METHODS[o.payment],
@@ -80,14 +84,14 @@ export default function CheckoutPage() {
 
   const textMessage = (o: PlacedOrder) =>
     `طلب جديد من الموقع\nرقم الفاتورة: ${o.number}\nالاسم: ${o.customer.name}\nالتليفون: ${o.customer.phone}\nالمحافظة: ${o.customer.gov}\nالعنوان: ${o.customer.address}\n\nالمنتجات:\n` +
-    o.items.map((i) => `• ${i.name} × ${i.qty} = ${(i.price * i.qty).toLocaleString()} ج.م`).join("\n") +
+    o.items.map((i) => `• ${i.name}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.qty} = ${(i.price * i.qty).toLocaleString()} ج.م`).join("\n") +
     `\n\nإجمالي المنتجات: ${o.subtotal.toLocaleString()} ج.م\nالشحن: ${o.shipping === null ? SHIPPING_PENDING_NOTE : govLabel(o.shipping)}\nطريقة الدفع: ${PAYMENT_METHODS[o.payment]}` +
     (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
 
   // نص احتياطي لو السيرفر وقع: نفس الرسالة من السلة اللي في المتصفح
   const fallbackText = () =>
     `طلب جديد من الموقع\nالاسم: ${form.name}\nالتليفون: ${form.phone}\nالمحافظة: ${form.gov}\nالعنوان: ${form.address}\n\nالمنتجات:\n` +
-    cart.map((i) => `• ${i.description.split("|")[0].trim()} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString()} ج.م`).join("\n") +
+    cart.map((i) => `• ${i.description.split("|")[0].trim()}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString()} ج.م`).join("\n") +
     `\n\nإجمالي المنتجات: ${totalPrice.toLocaleString()} ج.م\nالشحن: ${SHIPPING_PENDING_NOTE}\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
     (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
 
@@ -109,7 +113,7 @@ export default function CheckoutPage() {
         customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address, email: form.email.trim() || undefined },
         notes: form.notes,
         payment: form.payment,
-        items: cart.map((i) => ({ id: i.id, qty: i.quantity })),
+        items: cart.map((i) => ({ id: i.id, qty: i.quantity, color: i.color })),
         expectedSubtotal: totalPrice,
         coupon: applied?.code,
       });
@@ -249,8 +253,8 @@ export default function CheckoutPage() {
           <h2 className="font-bold text-lg text-gray-800 mb-4">ملخص الطلب</h2>
           <ul className="divide-y divide-[color:var(--line)] mb-4">
             {cart.map((i) => (
-              <li key={i.id} className="py-3 flex justify-between gap-3 text-sm">
-                <span className="text-gray-700 line-clamp-2">{i.description.split("|")[0]} × {i.quantity}</span>
+              <li key={`${i.id}|${i.color ?? ""}`} className="py-3 flex justify-between gap-3 text-sm">
+                <span className="text-gray-700 line-clamp-2">{i.description.split("|")[0]}{i.color ? ` — ${i.color}` : ""} × {i.quantity}</span>
                 <span className="font-semibold shrink-0">{(i.price * i.quantity).toLocaleString()}</span>
               </li>
             ))}

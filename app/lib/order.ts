@@ -4,7 +4,7 @@ import type { PaymentKey } from "./shop-config";
 export const SHIPPING_NOTE = "يُحسب بعد التأكيد";
 
 // صنف داخل الطلب. ده بالظبط الشكل اللي بيتخزن في orders.items
-export type OrderItem = { id: number; name: string; qty: number; price: number };
+export type OrderItem = { id: number; name: string; qty: number; price: number; color?: string };
 
 // الطلب زي ما اتسجل في قاعدة البيانات (الأرقام والأسعار كلها من السيرفر، مش من المتصفح)
 export type PlacedOrder = {
@@ -27,7 +27,7 @@ export type CreateOrderInput = {
   customer: { name: string; phone: string; gov: string; address: string; email?: string };
   notes: string;
   payment: string;
-  items: { id: number; qty: number }[];
+  items: { id: number; qty: number; color?: string }[];
   expectedSubtotal: number; // إجمالي المنتجات اللي العميل شايفه، عشان نرفض لو الأسعار اتغيرت
   coupon?: string; // كود الخصم لو العميل كتبه
 };

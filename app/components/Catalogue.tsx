@@ -99,13 +99,20 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
         if (min !== null && !Number.isNaN(min) && p._price < min) continue;
         if (max !== null && !Number.isNaN(max) && p._price > max) continue;
       }
-      const tier = matchTier(
+      // الرقم بيدوّر في كود المنتج (= رقمه) الأول. السعر آخر احتمال بس، ومش بيظهر لو فيه مطابقة كود أو اسم.
+      let tier = matchTier(
         tokens,
         { nm: p._nm, ct: p._ct, ds: p._ds },
-        (tok) => /^\d+$/.test(tok) && String(p._price).startsWith(tok),
+        (tok) => /^\d+$/.test(tok) && String(p.id).startsWith(tok),
       );
-      if (tier > 2) continue;
-      rows.push({ p, tier });
+      if (tier > 2) {
+        const priceHit = tokens.every((tok) => /^\d+$/.test(tok) && String(p._price).startsWith(tok));
+        if (!priceHit) continue;
+        tier = 3; // آخر رتبة: مطابقة سعر
+      }
+      // كود مطابق بالظبط (أو رقم المنتج نفسه) يطلع أول حاجة، قبل أي مطابقة اسم
+      const exact = tokens.some((tok) => /^\d+$/.test(tok) && String(p.id) === tok);
+      rows.push({ p, tier: exact ? -1 : tier });
     }
     let list: { p: Indexed; tier: number }[] = rows;
     if (sort !== "default") {

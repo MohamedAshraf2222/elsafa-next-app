@@ -63,7 +63,14 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
   const disc = discountPercent(parsePrice(product.price), oldPrice);
 
   const handleAdd = () => {
-    addToCart({ id: product.id, description: product.description, price: parsePrice(product.price) || 0, image: product.images[0] || "" });
+    // اللون اللي العميل اختاره (وصورته لو متسجلة) بيمشي مع السطر لحد الطلب
+    addToCart({
+      id: product.id,
+      description: product.description,
+      price: parsePrice(product.price) || 0,
+      image: colorImage(activeColor) || product.images[0] || "",
+      color: activeColor || undefined,
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1400);
   };

@@ -1,5 +1,5 @@
 "use client";
-import { useCart } from "../context/CartContext";
+import { cartKey, useCart } from "../context/CartContext";
 import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { imgSrc, PRICE_ON_REQUEST, waLink } from "../lib/utils";
@@ -32,7 +32,7 @@ export default function CartPage() {
         <div className="divide-y divide-[color:var(--line)]">
           {cart.map((item, i) => (
             <div
-              key={item.id}
+              key={cartKey(item)}
               className="rise p-4 flex flex-col sm:flex-row items-center gap-4"
               style={{ "--i": Math.min(i, 8) } as React.CSSProperties}
             >
@@ -48,17 +48,18 @@ export default function CartPage() {
 
               <div className="flex-grow text-center sm:text-right">
                 <h3 className="font-semibold text-gray-800 line-clamp-1">{item.description.split("|")[0]}</h3>
+                {item.color && <p className="mt-1 text-[13px] font-semibold text-gray-500">اللون: <span className="text-gray-800">{item.color}</span></p>}
                 <p className="price-card mt-1">{item.price > 0 ? <>{item.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</p>
               </div>
 
               {/* أزرار الكمية 44×44 عشان الصباع ميجيبش غلط */}
               <div className="flex items-center gap-1 bg-[color:var(--stone)] rounded-xl p-1 border border-[color:var(--line)]">
-                <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="h-11 w-11 flex items-center justify-center hover:bg-white rounded-lg text-gray-700 transition-colors" aria-label="زيادة">
+                <button onClick={() => updateQuantity(cartKey(item), item.quantity + 1)} className="h-11 w-11 flex items-center justify-center hover:bg-white rounded-lg text-gray-700 transition-colors" aria-label="زيادة">
                   <Plus size={20} />
                 </button>
                 <span key={item.quantity} className="pop w-8 text-center font-semibold tabular-nums">{item.quantity}</span>
                 <button
-                  onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                  onClick={() => updateQuantity(cartKey(item), item.quantity - 1)}
                   className="h-11 w-11 flex items-center justify-center hover:bg-white rounded-lg text-gray-700 transition-colors disabled:opacity-40"
                   disabled={item.quantity <= 1}
                   aria-label="تقليل"
@@ -67,7 +68,7 @@ export default function CartPage() {
                 </button>
               </div>
 
-              <button onClick={() => removeFromCart(item.id)} className="h-11 w-11 flex items-center justify-center text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 transition-colors" title="حذف من السلة" aria-label="حذف من السلة">
+              <button onClick={() => removeFromCart(cartKey(item))} className="h-11 w-11 flex items-center justify-center text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 transition-colors" title="حذف من السلة" aria-label="حذف من السلة">
                 <Trash2 size={20} />
               </button>
             </div>

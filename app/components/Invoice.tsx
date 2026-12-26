@@ -6,7 +6,7 @@ const ACCENT = "#14352e";
 const SOFT = "#f2f3f0";
 const GOLD = "#b8893b";
 
-export type InvoiceItem = { id: number; name: string; code: string; qty: number; price: number; image: string };
+export type InvoiceItem = { id: number; name: string; code: string; qty: number; price: number; image: string; color?: string };
 export type InvoiceData = {
   number: string;
   dateLabel: string;
@@ -63,6 +63,7 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
           {it.image ? <img src={imgSrc(it.image)} alt="" crossOrigin="anonymous" style={{ width: 42, height: 42, objectFit: "cover", borderRadius: 6 }} /> : <span />}
           <span style={{ textAlign: "right", lineHeight: 1.35, minWidth: 0 }}>
             <span style={{ display: "block" }}>{it.name}</span>
+            {it.color && <span style={{ display: "block", color: "#6b7280", fontSize: 9.5, fontWeight: 700, marginTop: 1 }}>اللون: {it.color}</span>}
             <span dir="ltr" style={{ display: "block", color: GOLD, fontSize: 9.5, fontWeight: 700, marginTop: 1 }}>{it.code}</span>
           </span>
           <b style={{ color: ACCENT, ...NUM, textAlign: "right" }}>{it.qty}</b>

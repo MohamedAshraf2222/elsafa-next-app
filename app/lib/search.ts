@@ -1,6 +1,8 @@
 // بحث الكتالوج: توحيد الحروف العربية + تصحيح الغلطات من قاموس مبني على أسماء المنتجات نفسها.
 // الملف ده نقي (من غير React) عشان يتستخدم في السيرفر (بناء الفهرس) وفي المتصفح (البحث أثناء الكتابة).
 
+import { parsePrice } from "./utils";
+
 export type SearchDoc = {
   id: number;
   name: string;
@@ -171,14 +173,25 @@ export function search(index: CompiledIndex, rawQuery: string, limit = 8): Searc
   });
 
   const rankTokens = tests.map((t) => t.tok);
-  const matched = index.docs.filter((d) => tests.every((t) => t.test(d)));
+  let matched = index.docs.filter((d) => tests.every((t) => t.test(d)));
+
+  // آخر احتمال: السعر. بيشتغل بس لما البحث ملقاش لا كود ولا اسم — عشان رقم السعر عمره ما يسبق منتج
+  // اتطابق بكوده أو باسمه. (نفس القاعدة في الكتالوج: app/components/Catalogue.tsx)
+  let priceTier = false;
+  if (!matched.length && tokens.every((t) => isNumeric(t))) {
+    const priceMatch = index.docs.filter((d) => {
+      const pr = String(parsePrice(d.price));
+      return /^\d+$/.test(pr) && tokens.every((t) => pr.startsWith(t));
+    });
+    if (priceMatch.length) { matched = priceMatch; priceTier = true; }
+  }
 
   // الترتيب: مطابقة الكود بالظبط الأول، وبعدها الاسم، وبعده القسم، وبعده الوصف،
   // وبعد كده الاسم الأقصر (أقرب للكلمة المكتوبة)، وبعده الكود.
   const scored = matched.map((d) => ({
     d,
-    codeExact: tokens.some((t) => isNumeric(t) && d.code === t) ? 0 : 1,
-    tier: matchTier(rankTokens, matchText(d)),
+    codeExact: !priceTier && tokens.some((t) => isNumeric(t) && d.code === t) ? 0 : 1,
+    tier: priceTier ? 3 : matchTier(rankTokens, matchText(d)),
     len: d.name.length,
   })).sort((a, b) =>
     a.codeExact - b.codeExact || a.tier - b.tier || a.len - b.len || a.d.id - b.d.id

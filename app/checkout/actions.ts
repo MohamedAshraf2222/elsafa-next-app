@@ -56,17 +56,21 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   if (!(payment in PAYMENT_METHODS)) return fail("اختار طريقة الدفع");
 
   // الكميات بس اللي بتيجي من المتصفح. بنضّم أي تكرار وبنحدّ الكمية بـ 99.
-  const merged = new Map<number, number>();
+  // الكمية بس هي اللي بتيجي من المتصفح. المفتاح = المنتج + اللون، فنفس المنتج بلونين = سطرين.
+  const merged = new Map<string, { id: number; qty: number; color?: string }>();
   for (const it of (input?.items ?? []).slice(0, 60)) {
     const id = Number(it?.id);
     if (!Number.isInteger(id) || id <= 0) continue;
+    const color = String(it?.color ?? "").trim().slice(0, 40) || undefined;
+    const key = `${id}|${color ?? ""}`;
     const qty = Math.min(99, Math.max(1, Math.floor(Number(it?.qty) || 1)));
-    merged.set(id, Math.min(99, (merged.get(id) ?? 0) + qty));
+    const prev = merged.get(key);
+    merged.set(key, { id, color, qty: Math.min(99, (prev?.qty ?? 0) + qty) });
   }
   if (merged.size === 0) return fail("السلة فاضية");
 
   const sb = adminClient();
-  const { data, error } = await sb.from("products").select("id, description, price, available").in("id", [...merged.keys()]);
+  const { data, error } = await sb.from("products").select("id, description, price, available").in("id", [...new Set([...merged.values()].map((m) => m.id))]);
   if (error) return fail("مقدرناش نقرا المنتجات. ابعت طلبك على واتساب.", "unavailable");
 
   type ProdRow = { id: number; description: string; price: number | string; available?: boolean | null };
@@ -74,7 +78,7 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   for (const r of (data ?? []) as ProdRow[]) byId.set(Number(r.id), r);
 
   const items: OrderItem[] = [];
-  for (const [id, qty] of merged) {
+  for (const { id, qty, color } of merged.values()) {
     const row = byId.get(id);
     if (!row) return fail("في منتج اتشال من الكتالوج. راجع السلة.", "total_changed");
     // منتج مش متاح: بنرفض الطلب من السيرفر، مش من الواجهة بس
@@ -82,7 +86,7 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     const price = parsePrice(row.price);
     // منتج من غير سعر: منسجّلوش ببلاش، بنقول للعميل يكلمنا
     if (!Number.isFinite(price) || price <= 0) return fail("في منتج سعره لسه مش متحدد. كلمنا على واتساب.", "unavailable");
-    items.push({ id, name: String(row.description).split("|")[0].trim().slice(0, 160), qty, price });
+    items.push({ id, name: String(row.description).split("|")[0].trim().slice(0, 160), qty, price, ...(color ? { color } : {}) });
   }
 
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);

@@ -13,6 +13,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const cat = one(sp.cat);
   const q = one(sp.q);
+  // أي فلتر أو بحث = صفحة مش للفهرسة (زي صفحات الأقسام المفلترة بالظبط).
+  // الصفحة النضيفة /products وترقيم الصفحات بس هما اللي بيتفهرسوا.
+  const filtered = Boolean(q || cat || one(sp.collection) || one(sp.min) || one(sp.max) || one(sp.sort));
   // كانونيكال لكل صفحة نفسها (ترقيم صفحات سليم)، والفلاتر والترتيب بيرجعوا للأصل
   const canonical = page > 1 ? `${BASE}/products?page=${page}` : `${BASE}/products`;
   const title = q
@@ -26,6 +29,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     title,
     description: "كتالوج مصنع الصفا كامل: أطقم سرير، بطاطين، كوفرتات، فوط وبشاكير، ومفروشات العرائس بأسعار الجملة، مع تصفح حسب القسم والترتيب بالسعر.",
     alternates: { canonical },
+    ...(filtered ? { robots: { index: false, follow: true } } : {}),
     openGraph: { type: "website", locale: "ar_EG", siteName: "مصنع الصفا للمفروشات", url: canonical, title, description: "كتالوج مصنع الصفا كامل بأسعار الجملة." },
   };
 }

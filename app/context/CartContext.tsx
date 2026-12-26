@@ -4,13 +4,17 @@ import { useToast } from "../components/Toast";
 import { playSuccess, preloadSound } from "../lib/sound";
 import { track } from "../lib/track";
 
-type CartItem = { id: number; description: string; price: number; image: string; quantity: number };
+// اللون جزء من هوية السطر: نفس المنتج بلونين = سطرين في السلة، مش سطر واحد بكمية ٢
+export type CartItem = { id: number; description: string; price: number; image: string; quantity: number; color?: string };
+
+// مفتاح السطر: المنتج + اللون. بيستخدم في العرض والتعديل والحذف
+export const cartKey = (i: { id: number; color?: string }) => `${i.id}|${i.color ?? ""}`;
 
 type CartContextType = {
   cart: CartItem[];
   addToCart: (item: Omit<CartItem, "quantity">) => void;
-  removeFromCart: (id: number) => void;
-  updateQuantity: (id: number, quantity: number) => void;
+  removeFromCart: (key: string) => void;
+  updateQuantity: (key: string, quantity: number) => void;
   clearCart: () => void;
   totalPrice: number;
   totalItems: number;
@@ -43,22 +47,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addToCart = (product: Omit<CartItem, "quantity">) => {
     track({ product_id: product.id, kind: "cart" });
     setCart((prev) => {
-      const existing = prev.find((i) => i.id === product.id);
-      if (existing) return prev.map((i) => (i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i));
+      const key = cartKey(product);
+      const existing = prev.find((i) => cartKey(i) === key);
+      if (existing) return prev.map((i) => (cartKey(i) === key ? { ...i, quantity: i.quantity + 1 } : i));
       return [...prev, { ...product, quantity: 1 }];
     });
     playSuccess();
-    toast(`تمت إضافة «${shortName(product.description)}» إلى السلة`);
+    toast(`تمت إضافة «${shortName(product.description)}»${product.color ? ` — ${product.color}` : ""} إلى السلة`);
   };
 
-  const removeFromCart = (id: number) => {
-    setCart((prev) => prev.filter((i) => i.id !== id));
+  const removeFromCart = (key: string) => {
+    setCart((prev) => prev.filter((i) => cartKey(i) !== key));
     toast("تم حذف المنتج من السلة", "info");
   };
 
-  const updateQuantity = (id: number, quantity: number) => {
+  const updateQuantity = (key: string, quantity: number) => {
     if (quantity < 1) return;
-    setCart((prev) => prev.map((i) => (i.id === id ? { ...i, quantity } : i)));
+    setCart((prev) => prev.map((i) => (cartKey(i) === key ? { ...i, quantity } : i)));
   };
 
   const clearCart = () => setCart([]);
