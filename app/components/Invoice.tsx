@@ -13,6 +13,8 @@ export type InvoiceData = {
   customer: { name: string; phone: string; gov: string; address: string };
   items: InvoiceItem[];
   subtotal?: number;
+  discount?: number;        // الخصم بكود الكوبون (لو فيه)
+  couponCode?: string | null;
   shipping?: number | null; // null = بيتحسب بعد التأكيد
   paymentLabel?: string;
   paymentNote?: string;
@@ -64,7 +66,8 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
           <span style={{ textAlign: "right", lineHeight: 1.35, minWidth: 0 }}>
             <span style={{ display: "block" }}>{it.name}</span>
             {it.color && <span style={{ display: "block", color: "#6b7280", fontSize: 9.5, fontWeight: 700, marginTop: 1 }}>اللون: {it.color}</span>}
-            <span dir="ltr" style={{ display: "block", color: GOLD, fontSize: 9.5, fontWeight: 700, marginTop: 1 }}>{it.code}</span>
+            {/* الكود بخط لاتيني ثابت: نفس علاج .ltr-code اللي في الصفحات، بس inline عشان الفاتورة بتتصوّر كصورة */}
+            <span dir="ltr" style={{ display: "block", color: GOLD, fontSize: 10, fontWeight: 700, marginTop: 1, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', fontVariantLigatures: "none", letterSpacing: 0, whiteSpace: "nowrap", unicodeBidi: "isolate" }}>{it.code}</span>
           </span>
           <b style={{ color: ACCENT, ...NUM, textAlign: "right" }}>{it.qty}</b>
           <span style={{ ...NUM, textAlign: "right" }}>{it.price.toLocaleString("en-US")}</span>
@@ -76,6 +79,12 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
         {data.subtotal !== undefined && (
           <>
             <div style={{ display: "flex", justifyContent: "space-between" }}><span>إجمالي المنتجات</span><b>{money(data.subtotal)}</b></div>
+            {!!data.discount && data.discount > 0 && (
+              <div style={{ display: "flex", justifyContent: "space-between", color: "#0f7a5a" }}>
+                <span>خصم{data.couponCode ? ` (${data.couponCode})` : ""}</span>
+                <b>- {money(data.discount)}</b>
+              </div>
+            )}
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span>الشحن</span>
               <b>{data.shipping == null ? SHIPPING_PENDING_NOTE : data.shipping === 0 ? "مجاني" : money(data.shipping)}</b>

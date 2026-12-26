@@ -121,7 +121,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
           </a>
           {adminSlot}
           <CartIcon />
-          <button className="xl:hidden p-2 text-gray-700" onClick={() => setOpen((o) => !o)} aria-label="القائمة">
+          <button className="xl:hidden tap-44 rounded-xl text-gray-700" onClick={() => setOpen((o) => !o)} aria-label="القائمة">
             {open ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>

@@ -63,7 +63,7 @@ function Row({ hit, onPick }: { hit: SearchHit; onPick: () => void }) {
             setAdded(true);
             setTimeout(() => setAdded(false), 1200);
           }}
-          className="shrink-0 h-9 w-9 flex items-center justify-center rounded-lg text-white transition-colors"
+          className="shrink-0 h-11 w-11 flex items-center justify-center rounded-lg text-white transition-colors"
           style={{ background: added ? "var(--brass)" : "var(--forest)" }}>
           {added ? <Check size={16} /> : <ShoppingBag size={16} />}
         </button>
@@ -210,7 +210,7 @@ export default function SearchBox() {
             className="w-full bg-transparent text-[16px] outline-none placeholder:text-gray-400"
           />
           {q && (
-            <button type="button" onClick={() => { setQ(""); setRes(null); desktopInput.current?.focus(); }} aria-label="مسح البحث" className="text-gray-400 hover:text-gray-700">
+            <button type="button" onClick={() => { setQ(""); setRes(null); desktopInput.current?.focus(); }} aria-label="مسح البحث" className="tap-44 rounded-lg text-gray-400 hover:text-gray-700">
               <X size={15} />
             </button>
           )}
@@ -265,7 +265,7 @@ export default function SearchBox() {
                 className="w-full bg-transparent text-[16px] font-semibold outline-none placeholder:text-gray-400"
               />
               {q && (
-                <button type="button" onClick={() => setQ("")} aria-label="مسح البحث" className="text-gray-400">
+                <button type="button" onClick={() => setQ("")} aria-label="مسح البحث" className="tap-44 rounded-lg text-gray-400">
                   <X size={16} />
                 </button>
               )}

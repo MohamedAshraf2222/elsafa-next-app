@@ -6,7 +6,7 @@ import { ShoppingCart } from "lucide-react";
 export default function CartIcon() {
   const { totalItems, totalPrice } = useCart();
   return (
-    <Link href="/cart" aria-label={`السلة (${totalItems} منتج)`} className="btn-primary flex items-center gap-2 px-3.5 py-2 text-sm">
+    <Link href="/cart" aria-label={`السلة (${totalItems} منتج)`} className="btn-primary flex items-center gap-2 px-3.5 py-2 text-sm min-h-[44px]">
       <ShoppingCart size={18} />
       <span className="hidden sm:inline">السلة</span>
       {/* key بيخلي حركة الـ pop تشتغل كل ما العدد يتغير */}

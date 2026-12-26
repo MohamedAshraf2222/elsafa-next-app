@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Share2, Download, MessageCircle, X, Loader2, AlertCircle } from "lucide-react";
 import { useCart } from "../context/CartContext";
@@ -9,6 +9,7 @@ import { SITE, waLink } from "../lib/utils";
 import { GOVERNORATES, PAYMENT_METHODS, paymentNote, shippingFor, SHIPPING_PENDING_NOTE, type PaymentKey } from "../lib/shop-config";
 import { checkCoupon, createOrder, markOrderSent } from "./actions";
 import type { PlacedOrder } from "../lib/order";
+import { orderMessage } from "../lib/order-text";
 
 const govLabel = (n: number | null) => (n === null ? SHIPPING_PENDING_NOTE : n === 0 ? "مجاني" : `${n.toLocaleString("en-US")} ج.م`);
 
@@ -36,6 +37,23 @@ export default function CheckoutPage() {
     setForm((f) => ({ ...f, [k]: e.target.value }));
     setFieldErr((prev) => { if (!prev[k]) return prev; const next = { ...prev }; delete next[k]; return next; });
   };
+  // السلة اتغيرت؟ الخصم القديم مبقاش صح — بنعيد حسابه على الإجمالي الجديد بدل ما يفضل راكب غلط
+  const cartTotalRef = useRef(totalPrice);
+  useEffect(() => {
+    if (cartTotalRef.current === totalPrice) return;
+    cartTotalRef.current = totalPrice;
+    const code = applied?.code;
+    if (!code) return;
+    let cancel = false;
+    (async () => {
+      const r = await checkCoupon(code, totalPrice);
+      if (cancel) return;
+      if (r.ok) { setApplied({ code: r.code, discount: r.discount }); setCouponMsg("تم تحديث الخصم: " + r.discount.toLocaleString("en-US") + " ج.م"); }
+      else { setApplied(null); setCouponMsg("الخصم اتشال: " + r.error); }
+    })();
+    return () => { cancel = true; };
+  }, [totalPrice, applied?.code]);
+
   // نفس شرط السيرفر (10 لـ 15 رقم) عشان الواجهة والسيرفر مايختلفوش
   const checkForm = () => {
     const errs: Record<string, string> = {};
@@ -76,23 +94,23 @@ export default function CheckoutPage() {
       color: i.color,
     })),
     subtotal: o.subtotal,
+    discount: o.discount,
+    couponCode: o.couponCode,
     shipping: o.shipping,
     paymentLabel: PAYMENT_METHODS[o.payment],
     paymentNote: paymentNote(o.payment),
     total: o.total,
   });
 
-  const textMessage = (o: PlacedOrder) =>
-    `طلب جديد من الموقع\nرقم الفاتورة: ${o.number}\nالاسم: ${o.customer.name}\nالتليفون: ${o.customer.phone}\nالمحافظة: ${o.customer.gov}\nالعنوان: ${o.customer.address}\n\nالمنتجات:\n` +
-    o.items.map((i) => `• ${i.name}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.qty} = ${(i.price * i.qty).toLocaleString("en-US")} ج.م`).join("\n") +
-    `\n\nإجمالي المنتجات: ${o.subtotal.toLocaleString("en-US")} ج.م\nالشحن: ${o.shipping === null ? SHIPPING_PENDING_NOTE : govLabel(o.shipping)}\nطريقة الدفع: ${PAYMENT_METHODS[o.payment]}` +
-    (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
+  const textMessage = (o: PlacedOrder) => orderMessage(o, form.notes);
 
   // نص احتياطي لو السيرفر وقع: نفس الرسالة من السلة اللي في المتصفح
   const fallbackText = () =>
     `طلب جديد من الموقع\nالاسم: ${form.name}\nالتليفون: ${form.phone}\nالمحافظة: ${form.gov}\nالعنوان: ${form.address}\n\nالمنتجات:\n` +
     cart.map((i) => `• ${i.description.split("|")[0].trim()}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString("en-US")} ج.م`).join("\n") +
-    `\n\nإجمالي المنتجات: ${totalPrice.toLocaleString("en-US")} ج.م\nالشحن: ${SHIPPING_PENDING_NOTE}\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
+    `\n\nإجمالي المنتجات: ${totalPrice.toLocaleString("en-US")} ج.م` +
+    (applied && applied.discount > 0 ? `\nخصم (${applied.code}): -${applied.discount.toLocaleString("en-US")} ج.م` : "") +
+    `\nالشحن: ${SHIPPING_PENDING_NOTE}\nالإجمالي: ${Math.max(0, totalPrice - (applied?.discount ?? 0)).toLocaleString("en-US")} ج.م\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
     (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
 
   const submit = async (e: React.FormEvent) => {
@@ -267,7 +285,7 @@ export default function CheckoutPage() {
             ))}
           </ul>
           <div className="flex gap-2 py-3 border-t border-[color:var(--line)]">
-            <input value={coupon} onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setCouponMsg(null); }} placeholder="كود الخصم" dir="ltr" className="adm-field flex-1 text-center uppercase tracking-wide" aria-label="كود الخصم" />
+            <input value={coupon} onChange={(e) => { const v = e.target.value.toUpperCase(); setCoupon(v); setCouponMsg(null); if (applied && v.trim() !== applied.code) setApplied(null); }} placeholder="كود الخصم" dir="ltr" className="adm-field flex-1 text-center uppercase tracking-wide" aria-label="كود الخصم" />
             <button type="button" data-cta disabled={couponBusy || !coupon.trim()} className="btn-primary btn-sm shrink-0"
               onClick={async () => {
                 setCouponBusy(true);

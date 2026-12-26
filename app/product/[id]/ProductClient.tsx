@@ -84,7 +84,7 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
       <div className="rise shop-card mb-10 flex flex-col gap-2.5 p-2.5 md:flex-row md:gap-8 md:p-6">
         <div className="flex w-full flex-col gap-2.5 md:w-1/2 md:gap-4">
           {/* الموبايل: الجاليري بارتفاع ~34% من الشاشة عشان الاسم والسعر واللون وزر الإضافة يبانوا في أول شاشة */}
-          <div className="group shop-tile relative h-[38vh] min-h-[210px] w-full border border-[color:var(--line)] bg-gray-50 transition-shadow duration-200 hover:shadow-md md:aspect-square md:h-auto md:min-h-0">
+          <div className="group shop-tile relative h-[37vh] min-h-[205px] w-full border border-[color:var(--line)] bg-gray-50 transition-shadow duration-200 hover:shadow-md md:aspect-square md:h-auto md:min-h-0">
             {mainImage ? (
               <>
                 <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} priority sizes="(min-width: 768px) 45vw, 92vw" quality={90} className="h-full w-full object-contain" />
@@ -142,14 +142,28 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
                 {colors.map((c) => (
                   <button key={c} type="button" onClick={() => { setColor(c); const im = colorImage(c); if (im) setMainImage(im); }} aria-label={c} aria-pressed={activeColor === c} title={c}
                     style={{
-                      width: "36px",
-                      height: "36px",
+                      width: "44px",
+                      height: "44px",
                       borderRadius: "9999px",
-                      background: hexOf(c),
-                      border: "1px solid rgba(0,0,0,0.18)",
+                      background: "transparent",
+                      border: "none",
+                      padding: 0,
                       cursor: "pointer",
-                      boxShadow: activeColor === c ? "0 0 0 2px #fff, 0 0 0 4px var(--forest)" : "none",
-                    }} />
+                      display: "grid",
+                      placeItems: "center",
+                    }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: "34px",
+                        height: "34px",
+                        borderRadius: "9999px",
+                        background: hexOf(c),
+                        border: "1px solid rgba(0,0,0,0.18)",
+                        boxShadow: activeColor === c ? "0 0 0 2px #fff, 0 0 0 4px var(--forest)" : "none",
+                      }}
+                    />
+                  </button>
                 ))}
               </div>
             </div>

@@ -23,7 +23,7 @@ body { background: var(--stone); color: var(--ink); }
   transition: background .2s ease, transform .15s ease; }
 .btn-primary:hover { background: var(--forest-2); }
 .btn-primary:active { transform: scale(.97); }
-.btn-accent { background: var(--brass); color:#fff; border-radius:12px; font-weight:700;
+.btn-accent { background: var(--brass); color: var(--ink); border-radius:12px; font-weight:800;
   transition: filter .2s ease, transform .15s ease; }
 .btn-accent:hover { filter: brightness(1.08); }
 .btn-accent:active { transform: scale(.97); }
@@ -113,7 +113,7 @@ body.nav-lock { overflow: hidden; }
 .adm-btn-lg { height:46px; padding:0 1.3rem; font-size:15px; }
 .adm-btn-primary { background:var(--forest); color:#fff; }
 .adm-btn-primary:hover:not(:disabled) { background:var(--forest-2); }
-.adm-btn-accent { background:var(--brass); color:#fff; }
+.adm-btn-accent { background:var(--brass); color:var(--ink); }
 .adm-btn-accent:hover:not(:disabled) { filter:brightness(1.07); }
 .adm-btn-ghost { background:#fff; border-color:var(--line); color:#3d4a45; }
 .adm-btn-ghost:hover:not(:disabled) { border-color:var(--forest); color:var(--forest); }
@@ -160,8 +160,9 @@ textarea.adm-field { height:auto; padding:.6rem .85rem; line-height:1.65; }
 .shop-tile { border-radius:12px; overflow:hidden; }
 
 /* مقاسات الأزرار: ٣ مقاسات بس، واللون من btn-primary / btn-accent زي ما هو */
-.btn-sm { padding:.5rem 1rem; font-size:.8125rem; border-radius:10px; }
-.btn-md { padding:.65rem 1.25rem; font-size:.875rem; border-radius:12px; }
+/* كل زر صغير أو متوسط: ارتفاع 44px على الأقل عشان الصباع يجيبه صح */
+.btn-sm { padding:.5rem 1rem; font-size:.8125rem; border-radius:10px; min-height:44px; }
+.btn-md { padding:.65rem 1.25rem; font-size:.875rem; border-radius:12px; min-height:44px; }
 .btn-lg { padding:.9rem 1.5rem; font-size:1rem; border-radius:12px; }
 
 /* السعر: رقم كبير بلون المتجر والعملة صغيرة رمادية */
@@ -290,7 +291,9 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
 .price-card, .price-old { white-space: nowrap; }
 .price-card .cur { white-space: nowrap; }
 .price-card-sm { font-size: .9375rem; }
-.btn-sm-card { padding: .45rem .7rem; font-size: .78rem; }
+.btn-sm-card { padding: .45rem .7rem; font-size: .78rem; min-height: 44px; }
+/* أي زر أيقونة: مساحة لمس 44×44 على الأقل */
+.tap-44 { min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
 /* الرئيسية على الموبايل: بادج صغير في ركن الصورة، بيبان من غير ما يغطي المنتج */
 @media (max-width: 639px) {
   .shop-badge-mini { padding: .2rem .45rem; font-size: .65rem; font-weight: 800; gap: 0; }
