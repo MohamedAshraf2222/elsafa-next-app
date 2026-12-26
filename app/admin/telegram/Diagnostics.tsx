@@ -46,7 +46,7 @@ const KIND: Record<string, string> = {
 const time = (d?: number) => (d ? new Date(d * 1000).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Cairo" }) : "");
 
 export default function Diagnostics({
-  hook, hookError, chats, log, logError, siteHost,
+  hook, hookError, chats, log, logError, siteHost, action,
 }: {
   hook: Hook | null;
   hookError?: string;
@@ -54,6 +54,7 @@ export default function Diagnostics({
   log: LogItem[];
   logError?: string;
   siteHost: string;
+  action?: React.ReactNode;
 }) {
   const registered = hook?.url ?? "";
   let hostMismatch = false;
@@ -67,12 +68,17 @@ export default function Diagnostics({
   const val = "min-w-0 max-w-full text-[13px] font-bold leading-6 text-gray-800 [overflow-wrap:anywhere]";
 
   return (
-    <Panel
-      title="تشخيص الاستقبال"
-      sub="حالة الويب هوك من تليجرام نفسه، وآخر التحديثات اللي وصلت للسيرفر."
-      action={<Badge tone={ok ? "positive" : "danger"}>{ok ? "سليم" : "فيه مشكلة"}</Badge>}
-      className="mb-4"
-    >
+    <Panel className="mb-4">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-extrabold text-gray-800">تشخيص الاستقبال</h2>
+          <p className="mt-0.5 text-xs leading-5 text-gray-500">حالة الويب هوك من تليجرام نفسه، وآخر التحديثات اللي وصلت للسيرفر.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+          {action}
+          <Badge tone={ok ? "positive" : "danger"}>{ok ? "سليم" : "فيه مشكلة"}</Badge>
+        </div>
+      </div>
       {hookError ? (
         <div className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-[13px] font-semibold text-red-700">
           <AlertTriangle size={18} className="mt-0.5 shrink-0" />
@@ -110,13 +116,13 @@ export default function Diagnostics({
           {hostMismatch && (
             <div className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-[13px] font-semibold text-red-700">
               <Link2 size={18} className="mt-0.5 shrink-0" />
-              <span>الويب هوك مسجل على دومين تاني غير الموقع الحالي، فالتحديثات بتروح مكان غلط.</span>
+              <span>الويب هوك مسجل على دومين تاني غير الموقع الحالي، فالتحديثات بتروح مكان غلط. اضغط «صلّح الويب هوك» فوق.</span>
             </div>
           )}
           {!registered && (
             <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[13px] font-semibold text-amber-800">
               <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-              <span>مفيش ويب هوك مسجل خالص، يعني تليجرام مش بيبعت حاجة للسيرفر.</span>
+              <span>مفيش ويب هوك مسجل خالص، يعني تليجرام مش بيبعت حاجة للسيرفر. اضغط «صلّح الويب هوك» فوق.</span>
             </div>
           )}
           {ok && (

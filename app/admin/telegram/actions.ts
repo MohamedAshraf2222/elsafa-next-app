@@ -1,9 +1,10 @@
 "use server";
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { headers } from "next/headers";
 import { getSession, requirePerm } from "../../lib/admin-auth";
 import { logAudit } from "../../lib/audit";
 import { adminClient, BUCKET } from "../../lib/supabase-server";
-import { cleanTitle, tgDownload } from "../../lib/telegram";
+import { cleanTitle, tgCall, tgDownload } from "../../lib/telegram";
 import { parsePrice } from "../../lib/utils";
 
 type Approve = { ids: number[]; dropIds?: number[]; category?: string; description?: string; price?: string };
@@ -64,4 +65,34 @@ export async function rejectPost(ids: number[]) {
   if (error) return { ok: false as const, error: error.message };
   await logAudit(session, { action: "telegram.reject", entity: "telegram_post", summary: "رفض " + clean.length + " منشور", before: { posts: clean } });
   return { ok: true as const };
+}
+
+// تصليح الويب هوك: تليجرام ممكن يفضل مسجل على دومين قديم (مثلاً دومين Vercel)، فالتحديثات تروح
+// لمكان مش موجود ومحدش يشوف حاجة. الزرار ده بيسجل الويب هوك من جديد على الدومين اللي الصفحة مفتوحة عليه.
+// ملاحظة: قائمة allowed_updates فيها أنواع القناة بس. لو عايزين رسايل الجروبات توصل كمان،
+// لازم يتضاف "message" للقائمة دي، وإلا تليجرام مش هيبعتها خالص.
+export async function fixWebhook(): Promise<{ ok: boolean; message: string }> {
+  if (!(await requirePerm("owner"))) return { ok: false, message: "غير مصرح" };
+  const session = await getSession();
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (!secret) return { ok: false, message: "TELEGRAM_WEBHOOK_SECRET مش متظبط في الاستضافة" };
+
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
+  if (!host) return { ok: false, message: "مش قادر أقرأ دومين الموقع من الطلب" };
+  const url = `https://${host}/api/telegram`;
+
+  try {
+    const res = await tgCall<boolean>("setWebhook", {
+      url,
+      secret_token: secret,
+      allowed_updates: ["channel_post", "edited_channel_post"],
+    });
+    if (!res.ok) return { ok: false, message: res.description ?? "تليجرام رفض تسجيل الويب هوك" };
+    await logAudit(session, { action: "telegram.webhook", entity: "telegram_post", summary: "تسجيل الويب هوك على " + url });
+    revalidatePath("/admin/telegram");
+    return { ok: true, message: `تم تسجيل الويب هوك على ${url}` };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
 }

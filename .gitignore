@@ -47,4 +47,5 @@ env-telegram.txt
 # لوج صور قديم
 optimize-log.txt
 
+# ملفات SQL بتتشغّل بإيدنا في Supabase → SQL Editor، ومش بتترفع مع الكود
 *.sql

@@ -8,6 +8,7 @@ import { allowedChats, parseCaption, telegramConfigured, tgWebhookInfo } from ".
 import AdminLogin from "../AdminLogin";
 import NoAccess from "../NoAccess";
 import Diagnostics, { type LogItem } from "./Diagnostics";
+import FixWebhookButton from "./FixWebhookButton";
 import TelegramPanel, { type PendingPost } from "./TelegramPanel";
 
 export const metadata = { title: "منشورات تليجرام - لوحة التحكم", robots: { index: false, follow: false } };
@@ -29,7 +30,7 @@ async function Gate() {
   const session = await getSession();
   if (!session) return <AdminLogin />;
   if (!can(session, "owner")) return <NoAccess />;
-  if (!telegramConfigured()) return <Notice title="تليجرام مش متفعّل" text="ضيف TELEGRAM_BOT_TOKEN و TELEGRAM_WEBHOOK_SECRET و TELEGRAM_ALLOWED_CHATS (رقم القناة) في Vercel، اعمل Redeploy، وبعدين افتح /api/telegram/setup مرة واحدة." />;
+  if (!telegramConfigured()) return <Notice title="تليجرام مش متفعّل" text="ضيف TELEGRAM_BOT_TOKEN و TELEGRAM_WEBHOOK_SECRET و TELEGRAM_ALLOWED_CHATS (رقم القناة) في الاستضافة، اعمل Redeploy، وبعدين اضغط «صلّح الويب هوك» من نفس الصفحة مرة واحدة." />;
 
   const sb = adminClient();
   // حالة الويب هوك من تليجرام نفسه + آخر التحديثات اللي وصلت (tg_log)
@@ -72,6 +73,7 @@ async function Gate() {
         log={(logRes.data ?? []) as LogItem[]}
         logError={logRes.error?.message}
         siteHost={siteHost}
+        action={<FixWebhookButton />}
       />
       <TelegramPanel posts={posts} categories={categories} />
     </div>
