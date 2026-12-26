@@ -76,14 +76,15 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
   };
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <Link href="/" className="mb-5 inline-flex items-center gap-2 text-[13px] font-semibold text-gray-500 transition-colors hover:text-[color:var(--forest)]">
+    <div className="mx-auto -mt-5 max-w-6xl md:mt-0">
+      <Link href="/" className="mb-0.5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-gray-500 transition-colors hover:text-[color:var(--forest)] md:mb-5 md:gap-2 md:text-[13px]">
         <ArrowRight size={18} /> العودة للكتالوج
       </Link>
 
-      <div className="rise shop-card mb-10 flex flex-col gap-8 p-4 md:flex-row md:p-6">
-        <div className="flex w-full flex-col gap-4 md:w-1/2">
-          <div className="group shop-tile relative aspect-square w-full border border-[color:var(--line)] bg-gray-50 transition-shadow duration-200 hover:shadow-md">
+      <div className="rise shop-card mb-10 flex flex-col gap-2.5 p-2.5 md:flex-row md:gap-8 md:p-6">
+        <div className="flex w-full flex-col gap-2.5 md:w-1/2 md:gap-4">
+          {/* الموبايل: الجاليري بارتفاع ~34% من الشاشة عشان الاسم والسعر واللون وزر الإضافة يبانوا في أول شاشة */}
+          <div className="group shop-tile relative h-[38vh] min-h-[210px] w-full border border-[color:var(--line)] bg-gray-50 transition-shadow duration-200 hover:shadow-md md:aspect-square md:h-auto md:min-h-0">
             {mainImage ? (
               <>
                 <SmartImg key={mainImage} src={imgSrc(mainImage)} alt={product.description} priority sizes="(min-width: 768px) 45vw, 92vw" quality={90} className="h-full w-full object-contain" />
@@ -97,13 +98,21 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
             ) : (
               <div className="flex h-full w-full items-center justify-center text-[13px] text-gray-400">لا توجد صورة</div>
             )}
+            <div className="pointer-events-none absolute right-2 top-2 z-10 flex flex-wrap items-center justify-end gap-1.5">
+              <span className="shop-badge text-white" style={{ background: "var(--forest)" }}>{product.category}</span>
+              {badge && (
+                <span className="shop-badge text-white" style={{ background: badge.color }}>
+                  <Flame size={13} /> {badge.label}
+                </span>
+              )}
+            </div>
           </div>
           {product.images.length > 1 && (
             <div className="scrollbar-hide flex gap-2.5 overflow-x-auto pb-1">
               {product.images.map((img, index) => (
                 <button key={index} onClick={() => { setMainImage(img); const tag = imageColors[index]; if (tag) setColor(tag); }}
-                  className={`shop-tile relative h-20 w-20 flex-shrink-0 border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                  <SmartImg src={imgSrc(img)} alt="" sizes="80px" quality={90} className="h-full w-full object-cover" />
+                  className={`shop-tile relative h-11 w-11 flex-shrink-0 border-2 transition-all md:h-20 md:w-20 ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                  <SmartImg src={imgSrc(img)} alt="" sizes="(min-width: 768px) 80px, 48px" quality={90} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -111,23 +120,14 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
         </div>
 
         <div className="flex w-full flex-col justify-center md:w-1/2">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="shop-badge text-white" style={{ background: "var(--forest)" }}>{product.category}</span>
-            {badge && (
-              <span className="shop-badge text-white" style={{ background: badge.color }}>
-                <Flame size={13} /> {badge.label}
-              </span>
-            )}
-          </div>
+          <h1 className="mb-1.5 text-[19px] font-extrabold leading-snug text-gray-800 md:mb-2 md:text-[30px] md:leading-relaxed">{title}</h1>
+          <p className="text-[13px] text-gray-500 md:text-[13px]">كود المنتج: <span className="ltr-code text-[13.5px] font-semibold text-gray-600" dir="ltr">{`elsafa-${product.id}`}</span></p>
 
-          <h1 className="mb-2 text-2xl font-extrabold leading-relaxed text-gray-800 md:text-[30px]">{title}</h1>
-          <p className="text-[13px] text-gray-500">كود المنتج: <span dir="ltr">elsafa-{product.id}</span></p>
-
-          <div className="mt-5 border-y border-[color:var(--line)] py-4">
+          <div className="mt-2 border-y border-[color:var(--line)] py-2.5 md:mt-5 md:py-4">
             {disc > 0 && (
               <p className="mb-1.5 flex flex-wrap items-center gap-2.5">
-                <span className="price-old">{oldPrice.toLocaleString()} ج.م</span>
-                <span className="shop-badge text-white" style={{ background: "#c2410c" }}>وفّر {(oldPrice - parsePrice(product.price)).toLocaleString()} ج.م ({disc}%)</span>
+                <span className="price-old">{oldPrice.toLocaleString("en-US")} ج.م</span>
+                <span className="shop-badge text-white" style={{ background: "#c2410c" }}>وفّر {(oldPrice - parsePrice(product.price)).toLocaleString("en-US")} ج.م ({disc}%)</span>
               </p>
             )}
             <div className="price-main">
@@ -135,18 +135,9 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
             </div>
           </div>
 
-          {details.length > 0 && (
-            <div className="mt-5">
-              <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
-              <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
-                {details.map((d, i) => <li key={i}>{d}</li>)}
-              </ul>
-            </div>
-          )}
-
           {colors.length > 0 && (
-            <div className="mt-5">
-              <p className="mb-2 text-[13px] font-semibold text-gray-500">اللون: <span className="text-gray-800">{activeColor}</span></p>
+            <div className="mt-2 md:mt-5">
+              <p className="mb-1.5 text-[13px] font-semibold text-gray-500 md:mb-2">اللون: <span className="text-gray-800">{activeColor}</span></p>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
                 {colors.map((c) => (
                   <button key={c} type="button" onClick={() => { setColor(c); const im = colorImage(c); if (im) setMainImage(im); }} aria-label={c} aria-pressed={activeColor === c} title={c}
@@ -164,15 +155,8 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
             </div>
           )}
 
-          <div className="mt-5 flex flex-col gap-2.5 rounded-[12px] bg-[color:var(--stone)] p-4 text-[13.5px] text-gray-600">
-            <div className="flex items-center gap-2.5"><ShieldCheck style={{ color: "var(--forest)" }} size={18} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
-            <div className="flex items-center gap-2.5"><Truck style={{ color: "var(--brass)" }} size={18} /><span>شحن لجميع المحافظات من {SHIPPING_FROM} ج.م</span></div>
-            <div className="flex items-center gap-2.5"><Clock style={{ color: "var(--brass)" }} size={18} /><span>{SHIPPING_DAYS_NOTE} بعد تأكيد الطلب</span></div>
-            <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
-          </div>
-
           {hasPrice && (
-          <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-6 flex w-full items-center justify-center gap-2.5`}>
+          <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-3 flex w-full md:mt-6 items-center justify-center gap-2.5`}>
             {added ? <Check size={20} /> : <ShoppingBag size={20} />}
             {added ? "تمت الإضافة" : "أضف إلى السلة"}
           </button>
@@ -181,6 +165,22 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
             data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
             <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>
+          {details.length > 0 && (
+            <div className="mt-5">
+              <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
+              <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
+                {details.map((d, i) => <li key={i}>{d}</li>)}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-col gap-2.5 rounded-[12px] bg-[color:var(--stone)] p-4 text-[13.5px] text-gray-600">
+            <div className="flex items-center gap-2.5"><ShieldCheck style={{ color: "var(--forest)" }} size={18} /><span>جودة عالية وضمان أفضل الأسعار</span></div>
+            <div className="flex items-center gap-2.5"><Truck style={{ color: "var(--brass)" }} size={18} /><span>شحن لجميع المحافظات من {SHIPPING_FROM} ج.م</span></div>
+            <div className="flex items-center gap-2.5"><Clock style={{ color: "var(--brass)" }} size={18} /><span>{SHIPPING_DAYS_NOTE} بعد تأكيد الطلب</span></div>
+            <p className="text-[12.5px]"><Link href="/shipping" className="underline">تفاصيل الشحن</Link> · <Link href="/returns" className="underline">الاستبدال والاسترجاع</Link></p>
+          </div>
+
         </div>
       </div>
 

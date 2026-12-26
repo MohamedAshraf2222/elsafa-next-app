@@ -136,7 +136,7 @@ export default function OrderPanel({ products }: { products: Product[] }) {
         </div>
       ) : (
         <div className="mb-3 space-y-2">
-          <p className="adm-note">أول ٢٤ منتج في القايمة دي هما أول اللي بيظهر في الصفحة الرئيسية. اللي مالهوش رقم بييجي بعد المرتّبين بترتيبه القديم، ومش بيختفي من حاجة.</p>
+          <p className="adm-note">أول 24 منتج في القايمة دي هما أول اللي بيظهر في الصفحة الرئيسية. اللي مالهوش رقم بييجي بعد المرتّبين بترتيبه القديم، ومش بيختفي من حاجة.</p>
           <div className="relative max-w-sm">
             <Search size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر على منتج بالاسم أو الكود" aria-label="بحث في المنتجات" className="adm-field w-full pr-9" />

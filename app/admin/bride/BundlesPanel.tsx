@@ -301,9 +301,9 @@ export default function BundlesPanel({ bundles, catalog }: { bundles: Bundle[]; 
               </div>
               {total > 0 && (
                 <p className="mt-1 text-xs text-gray-600">
-                  إجمالي المنتجات لو اتباعت منفصلة: <b>{total.toLocaleString()}</b> ج.م
-                  {giftUnit > 0 && <> (منها الهدية <b>{giftUnit.toLocaleString()}</b> ج.م)</>}
-                  {Number.isFinite(priceNum) && priceNum > 0 && priceNum < total && <> · الزبون بيوفّر <b className="text-emerald-700">{(total - priceNum).toLocaleString()}</b> ج.م</>}
+                  إجمالي المنتجات لو اتباعت منفصلة: <b>{total.toLocaleString("en-US")}</b> ج.م
+                  {giftUnit > 0 && <> (منها الهدية <b>{giftUnit.toLocaleString("en-US")}</b> ج.م)</>}
+                  {Number.isFinite(priceNum) && priceNum > 0 && priceNum < total && <> · الزبون بيوفّر <b className="text-emerald-700">{(total - priceNum).toLocaleString("en-US")}</b> ج.م</>}
                 </p>
               )}
             </div>

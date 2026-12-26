@@ -52,12 +52,12 @@ function Row({ hit, onPick }: { hit: SearchHit; onPick: () => void }) {
           <span className="block text-[13.5px] font-bold leading-snug line-clamp-2">{hit.name}</span>
           <span className="block text-[11.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
         </span>
-        <span className="shrink-0 text-[14px] font-extrabold tabular-nums" style={{ color: "var(--forest)" }}>
+        <span className="shrink-0 text-[14px] font-extrabold tabular-nums" data-price style={{ color: "var(--forest)" }}>
           {canAdd ? `${price.toLocaleString("en-US")} ج.م` : PRICE_ON_REQUEST}
         </span>
       </Link>
       {canAdd && (
-        <button type="button" aria-label={`أضف ${hit.name} إلى السلة`}
+        <button type="button" data-cta aria-label={`أضف ${hit.name} إلى السلة`}
           onClick={() => {
             addToCart({ id: hit.id, description: hit.name, price, image: hit.img || "" });
             setAdded(true);
@@ -157,7 +157,6 @@ export default function SearchBox() {
     ? res.total > 0 ? `${res.total.toLocaleString("en-US")} نتيجة لـ «${trimmed}»` : `مفيش نتائج لـ «${trimmed}»`
     : "";
 
-  const correctionLine = res?.corrected ? `بنوريك نتائج «${res.corrected}»` : "";
   // «شوف كل النتائج» لازم يودّي على الكلمة اللي طلعت بيها النتايج فعلاً (المصححة لو فيه تصحيح)،
   // وإلا الكتالوج يفلتر بالكلمة الغلط ويرجع صفر.
   const seeAllHref = `/products?q=${encodeURIComponent(res?.corrected || trimmed)}`;
@@ -220,7 +219,10 @@ export default function SearchBox() {
         {drop && trimmed && (
           <div className="absolute top-full mt-2 left-0 w-full bg-white border border-[color:var(--line)] rounded-2xl shadow-xl overflow-hidden z-[60]">
             <div className="px-4 pt-3 pb-1">
-              {correctionLine && <p className="text-[12px] font-bold" style={{ color: "var(--brass)" }}>{correctionLine}</p>}
+              {res?.corrected && (
+                <button type="button" onClick={() => goToResults({ preventDefault() {} } as React.FormEvent)}
+                  className="text-[12px] font-bold underline" style={{ color: "var(--brass)" }}>هل تقصد «{res.corrected}»؟</button>
+              )}
               <p className="text-[12.5px] font-extrabold text-gray-600">{countLine}</p>
             </div>
             <div className="px-2 pb-2 max-h-[60vh] overflow-y-auto">
@@ -272,7 +274,10 @@ export default function SearchBox() {
 
           {trimmed && (
             <div className="px-4 pt-2.5 pb-1">
-              {correctionLine && <p className="text-[12.5px] font-bold" style={{ color: "var(--brass)" }}>{correctionLine}</p>}
+              {res?.corrected && (
+                <button type="button" onClick={() => goToResults({ preventDefault() {} } as React.FormEvent)}
+                  className="text-[12.5px] font-bold underline" style={{ color: "var(--brass)" }}>هل تقصد «{res.corrected}»؟</button>
+              )}
               <p className="text-[13px] font-extrabold text-gray-700">{countLine}</p>
             </div>
           )}

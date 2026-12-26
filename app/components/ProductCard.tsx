@@ -12,12 +12,14 @@ export type Indexed = Product & { _text: string; _price: number; _old: number };
 
 /* ---------- كارت المنتج ---------- */
 export const ProductCard = memo(function ProductCard({
-  product, index, added, onAdd, variant = "default",
+  product, index, added, onAdd, variant = "default", showCode = false,
 }: {
   product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void;
   /* variant="home": على الموبايل صورة أطول 4:5، اسم وسعر بس، بادج صغير في الركن،
      ومن غير زر إضافة. من 640px وطالع بيرجع زي الكارت العادي بالظبط. */
   variant?: "default" | "home";
+  /* showCode: في نتايج البحث بنعرض كود المنتج عشان العميل يطابق اللي كتبه */
+  showCode?: boolean;
 }) {
   const cardRef = useRef<HTMLAnchorElement | null>(null);
   useItemReveal(cardRef, index);
@@ -47,18 +49,19 @@ export const ProductCard = memo(function ProductCard({
         <div className={`flex flex-col gap-1.5 flex-1 ${home ? "px-3 pt-3 pb-0.5 sm:p-4" : "p-4"}`}>
           <span className={`text-[13px] font-semibold text-gray-500${home ? " hidden sm:block" : ""}`}>{product.category}</span>
           <h3 className={`font-bold text-gray-900 line-clamp-2 leading-relaxed${home ? " text-[13.5px] sm:text-base" : ""}`} title={title}>{title}</h3>
+          {showCode && <span className="ltr-code text-[12px] font-semibold text-gray-400" dir="ltr">{`elsafa-${product.id}`}</span>}
         </div>
 
         <footer className={`px-3 sm:px-4 pb-3 sm:pb-4 pt-2 sm:pt-3 flex gap-2 ${home ? "flex-col items-stretch border-t-0 sm:flex-row sm:items-center sm:justify-between sm:border-t" : "items-center justify-between border-t"} border-[color:var(--line)]`}>
           {/* السعر والج.م على سطر واحد مهما ضاق الكارت */}
-          <div className="leading-tight min-w-0">
-            {disc > 0 && <span className={`price-old block whitespace-nowrap${home ? " hidden sm:block" : ""}`}>{product._old.toLocaleString()} ج.م</span>}
+          <div className="leading-tight min-w-0" data-price>
+            {disc > 0 && <span className={`price-old block whitespace-nowrap${home ? " hidden sm:block" : ""}`}>{product._old.toLocaleString("en-US")} ج.م</span>}
             {product._price > 0
               ? <span className="price-card price-card-sm whitespace-nowrap">{product.price} <span className="cur">ج.م</span></span>
               : <span className="price-card price-card-sm whitespace-nowrap">{PRICE_ON_REQUEST}</span>}
           </div>
           {product._price > 0 && (
-          <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card shrink-0 flex items-center gap-1.5 ${home ? "w-full justify-center sm:w-auto" : ""}`}>
+          <button data-cta onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card shrink-0 flex items-center gap-1.5 ${home ? "w-full justify-center sm:w-auto" : ""}`}>
             {added ? <Check size={17} /> : <ShoppingBag size={17} />}
             {added ? "تمت الإضافة" : "أضف"}
           </button>

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SearchX, AlertCircle, ChevronRight, ChevronLeft, X } from "lucide-react";
 import { norm, parsePrice, titleOf } from "../lib/utils";
-import { rankByQuery } from "../lib/search";
+import { rankByQuery, suggestQuery, vocabFromTexts } from "../lib/search";
 import { COLLECTIONS, inCollection } from "../lib/collections";
 import type { Product } from "../lib/types";
 import { useCart } from "../context/CartContext";
@@ -87,6 +87,9 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
   const max = maxPrice ? parsePrice(maxPrice) : null;
   const rangeInvalid = min !== null && max !== null && !Number.isNaN(min) && !Number.isNaN(max) && min > max;
 
+  // قاموس كلمات من الكتالوج نفسه، للاقتراح «هل تقصد …؟» لما البحث مايلاقيش حاجة
+  const vocab = useMemo(() => vocabFromTexts(allProducts.flatMap((p) => [p.description, p.category])), [allProducts]);
+
   const results = useMemo(() => {
     // فلترة الأول (قسم/مجموعة/سعر)، وبعدها الترتيب الموحّد اللي الهيدر بيستخدمه نفسه:
     // كود بالظبط → اسم → قسم → وصف → سعر آخر احتمال. لو فيه أي مطابقة كود/اسم، السعر مبيظهرش.
@@ -115,6 +118,8 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
     }
     return list;
   }, [allProducts, q, cat, collection, min, max, rangeInvalid, sort]);
+
+  const suggestion = useMemo(() => (q.trim() && results.length === 0 ? suggestQuery(q, vocab) : null), [q, results, vocab]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const current = Math.min(page, totalPages);
@@ -246,6 +251,12 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
         <div className="shop-card p-10 text-center flex flex-col items-center gap-3">
           <span className="w-12 h-12 rounded-full flex items-center justify-center text-gray-500" style={{ background: "var(--stone)" }}><SearchX size={24} /></span>
           <h2 className="text-lg font-bold text-gray-900">لا توجد منتجات مطابقة</h2>
+          {suggestion && (
+            <button onClick={() => { setQ(suggestion); syncUrl({ ...params, q: suggestion, page: 1 }, "replace"); }}
+              className="text-[14px] font-bold underline" style={{ color: "var(--brass)" }}>
+              هل تقصد «{suggestion}»؟
+            </button>
+          )}
           <p className="text-sm text-gray-500 max-w-md">جرّب تعديل نطاق السعر أو اختيار قسم آخر لعرض جميع المنتجات المتوفرة.</p>
           <button onClick={clearAll} className="btn-primary px-5 py-2.5 text-sm mt-1">مسح جميع الفلاتر</button>
         </div>
@@ -253,7 +264,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
         <>
           <div key={`${cat}-${collection}-${q}-${sort}-${current}`} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
             {shown.map((p, i) => (
-              <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} />
+              <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} showCode={Boolean(q.trim())} />
             ))}
           </div>
 

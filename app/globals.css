@@ -167,6 +167,8 @@ textarea.adm-field { height:auto; padding:.6rem .85rem; line-height:1.65; }
 /* السعر: رقم كبير بلون المتجر والعملة صغيرة رمادية */
 .price-main { font-size:1.75rem; font-weight:800; color:var(--forest); line-height:1.2; font-variant-numeric:tabular-nums; }
 .price-main .cur { font-size:.9375rem; font-weight:600; color:#6b7571; margin-inline-start:.35rem; }
+/* الكود والكلمات اللاتينية بس: خط لاتيني واضح ومن غير أي وصلات، عشان «elsafa-545» يتقري كلمة واحدة */
+.ltr-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-feature-settings: normal; font-variant-ligatures: none; letter-spacing: 0; white-space: nowrap; unicode-bidi: isolate; }
 .price-card { font-size:1.125rem; font-weight:800; color:var(--forest); font-variant-numeric:tabular-nums; }
 .price-card .cur { font-size:.75rem; font-weight:600; color:#8a938f; margin-inline-start:.2rem; }
 .price-old { font-size:.9375rem; color:#9ca3af; text-decoration:line-through; font-variant-numeric:tabular-nums; }

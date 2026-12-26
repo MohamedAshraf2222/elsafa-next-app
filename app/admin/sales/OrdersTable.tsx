@@ -91,7 +91,7 @@ export default function OrdersTable({ orders }: { orders: OrderRow[] }) {
                   <span className="text-xs text-gray-500">{fmtDate(o.created_at)}</span>
                 </div>
                 <span className="text-[15px] font-extrabold" style={{ color: "var(--forest)" }}>
-                  {o.total.toLocaleString()} <span className="text-[11.5px] font-semibold text-gray-400">ج.م</span>
+                  {o.total.toLocaleString("en-US")} <span className="text-[11.5px] font-semibold text-gray-400">ج.م</span>
                   {o.shipping_pending ? <span className="text-xs font-normal text-gray-500"> (بدون الشحن)</span> : null}
                 </span>
               </div>
@@ -106,7 +106,7 @@ export default function OrdersTable({ orders }: { orders: OrderRow[] }) {
 
               <details className="mt-1 text-[13px]">
                 <summary className="cursor-pointer text-gray-600">المنتجات</summary>
-                <ul className="mt-1 space-y-0.5 text-gray-700">{o.items.map((i) => <li key={i.id}>• {i.name} × {i.qty} = {(i.price * i.qty).toLocaleString()}</li>)}</ul>
+                <ul className="mt-1 space-y-0.5 text-gray-700">{o.items.map((i) => <li key={i.id}>• {i.name} × {i.qty} = {(i.price * i.qty).toLocaleString("en-US")}</li>)}</ul>
                 {o.notes && <p className="mt-1 text-gray-500">ملاحظات: {o.notes}</p>}
               </details>
 

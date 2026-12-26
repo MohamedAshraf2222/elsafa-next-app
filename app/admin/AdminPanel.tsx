@@ -230,7 +230,7 @@ export default function AdminPanel({ products, models = {}, imageColors = {}, ro
             </select>
           </div>
           {preview !== null && sample !== null && (
-            <p className="adm-note">مثال: {sample.toLocaleString()} ← <b>{preview.toLocaleString()}</b> ج.م</p>
+            <p className="adm-note">مثال: {sample.toLocaleString("en-US")} ← <b>{preview.toLocaleString("en-US")}</b> ج.م</p>
           )}
         </Modal>
       )}

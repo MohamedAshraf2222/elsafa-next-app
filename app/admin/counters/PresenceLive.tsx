@@ -52,7 +52,7 @@ export default function PresenceLive({ initial, ready: initialReady }: { initial
         {ready ? count.toLocaleString("en-US") : "—"}
       </div>
       <div className="mt-1 text-[11px] text-gray-500">
-        {ready ? "الزوار في آخر ٣ دقايق. بيتحدّث كل ٣٠ ثانية." : "شغّل ملف supabase-presence.sql في Supabase الأول."}
+        {ready ? "الزوار في آخر 3 دقايق. بيتحدّث كل 30 ثانية." : "شغّل ملف supabase-presence.sql في Supabase الأول."}
       </div>
     </div>
   );

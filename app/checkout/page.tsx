@@ -6,7 +6,7 @@ import { useCart } from "../context/CartContext";
 import { useToast } from "../components/Toast";
 import Invoice, { type InvoiceData } from "../components/Invoice";
 import { SITE, waLink } from "../lib/utils";
-import { DEFAULT_GOVERNORATE, GOVERNORATES, PAYMENT_METHODS, paymentNote, shippingFor, SHIPPING_PENDING_NOTE, type PaymentKey } from "../lib/shop-config";
+import { GOVERNORATES, PAYMENT_METHODS, paymentNote, shippingFor, SHIPPING_PENDING_NOTE, type PaymentKey } from "../lib/shop-config";
 import { checkCoupon, createOrder, markOrderSent } from "./actions";
 import type { PlacedOrder } from "../lib/order";
 
@@ -15,7 +15,7 @@ const govLabel = (n: number | null) => (n === null ? SHIPPING_PENDING_NOTE : n =
 export default function CheckoutPage() {
   const { cart, totalPrice, clearCart } = useCart();
   const toast = useToast();
-  const [form, setForm] = useState({ name: "", phone: "", gov: DEFAULT_GOVERNORATE, address: "", email: "", notes: "", payment: "cod" as PaymentKey });
+  const [form, setForm] = useState({ name: "", phone: "", gov: "", address: "", email: "", notes: "", payment: "cod" as PaymentKey });
   const [placed, setPlaced] = useState<PlacedOrder | null>(null); // الطلب المسجّل على السيرفر
   const [open, setOpen] = useState(false); // نافذة الفاتورة
   const [error, setError] = useState<string | null>(null);
@@ -84,15 +84,15 @@ export default function CheckoutPage() {
 
   const textMessage = (o: PlacedOrder) =>
     `طلب جديد من الموقع\nرقم الفاتورة: ${o.number}\nالاسم: ${o.customer.name}\nالتليفون: ${o.customer.phone}\nالمحافظة: ${o.customer.gov}\nالعنوان: ${o.customer.address}\n\nالمنتجات:\n` +
-    o.items.map((i) => `• ${i.name}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.qty} = ${(i.price * i.qty).toLocaleString()} ج.م`).join("\n") +
-    `\n\nإجمالي المنتجات: ${o.subtotal.toLocaleString()} ج.م\nالشحن: ${o.shipping === null ? SHIPPING_PENDING_NOTE : govLabel(o.shipping)}\nطريقة الدفع: ${PAYMENT_METHODS[o.payment]}` +
+    o.items.map((i) => `• ${i.name}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.qty} = ${(i.price * i.qty).toLocaleString("en-US")} ج.م`).join("\n") +
+    `\n\nإجمالي المنتجات: ${o.subtotal.toLocaleString("en-US")} ج.م\nالشحن: ${o.shipping === null ? SHIPPING_PENDING_NOTE : govLabel(o.shipping)}\nطريقة الدفع: ${PAYMENT_METHODS[o.payment]}` +
     (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
 
   // نص احتياطي لو السيرفر وقع: نفس الرسالة من السلة اللي في المتصفح
   const fallbackText = () =>
     `طلب جديد من الموقع\nالاسم: ${form.name}\nالتليفون: ${form.phone}\nالمحافظة: ${form.gov}\nالعنوان: ${form.address}\n\nالمنتجات:\n` +
-    cart.map((i) => `• ${i.description.split("|")[0].trim()}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString()} ج.م`).join("\n") +
-    `\n\nإجمالي المنتجات: ${totalPrice.toLocaleString()} ج.م\nالشحن: ${SHIPPING_PENDING_NOTE}\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
+    cart.map((i) => `• ${i.description.split("|")[0].trim()}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString("en-US")} ج.م`).join("\n") +
+    `\n\nإجمالي المنتجات: ${totalPrice.toLocaleString("en-US")} ج.م\nالشحن: ${SHIPPING_PENDING_NOTE}\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
     (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
 
   const submit = async (e: React.FormEvent) => {
@@ -185,41 +185,48 @@ export default function CheckoutPage() {
   const finish = () => { clearCart(); setPlaced(null); setOpen(false); setError(null); toast("تم تفريغ السلة، شكراً لك"); };
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl mx-auto pb-24 md:pb-0">
       <h1 className="rise text-2xl md:text-3xl font-extrabold text-gray-800 mb-6">إتمام الطلب</h1>
 
       <div className="grid md:grid-cols-5 gap-6 items-start">
-        <form onSubmit={submit} noValidate className="rise shop-card p-6 md:col-span-3 space-y-4">
+        <form id="checkout-form" onSubmit={submit} noValidate className="rise shop-card p-6 md:col-span-3 space-y-4 order-2 md:order-1">
           <div>
-            <input ref={nameRef} className="field" value={form.name} onChange={set("name")} placeholder="الاسم" aria-label="الاسم"
+            <label htmlFor="co-name" className="mb-1.5 block text-[13px] font-bold text-gray-700">الاسم</label>
+            <input id="co-name" ref={nameRef} autoComplete="name" className="field" value={form.name} onChange={set("name")} placeholder="الاسم" aria-label="الاسم"
               aria-invalid={!!fieldErr.name} aria-describedby={fieldErr.name ? "err-name" : undefined} style={fieldErr.name ? errStyle : undefined} />
             <ErrLine id="err-name" msg={fieldErr.name} />
           </div>
           <div>
-            <input ref={phoneRef} className="field" value={form.phone} onChange={set("phone")} inputMode="tel" placeholder="رقم التليفون" aria-label="رقم التليفون"
+            <label htmlFor="co-phone" className="mb-1.5 block text-[13px] font-bold text-gray-700">رقم التليفون</label>
+            <input id="co-phone" ref={phoneRef} autoComplete="tel" className="field" value={form.phone} onChange={set("phone")} inputMode="tel" placeholder="رقم التليفون" aria-label="رقم التليفون"
               aria-invalid={!!fieldErr.phone} aria-describedby={fieldErr.phone ? "err-phone" : undefined} style={fieldErr.phone ? errStyle : undefined} />
             <ErrLine id="err-phone" msg={fieldErr.phone} />
           </div>
           <div>
-            <select ref={govRef} className="field" value={form.gov} onChange={set("gov")} aria-label="المحافظة"
+            <label htmlFor="co-gov" className="mb-1.5 block text-[13px] font-bold text-gray-700">المحافظة</label>
+            <select id="co-gov" ref={govRef} autoComplete="address-level1" className="field" value={form.gov} onChange={set("gov")} aria-label="المحافظة"
               aria-invalid={!!fieldErr.gov} aria-describedby={fieldErr.gov ? "err-gov" : undefined} style={fieldErr.gov ? errStyle : undefined}>
+              <option value="">اختار المحافظة</option>
               {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
             </select>
             <ErrLine id="err-gov" msg={fieldErr.gov} />
           </div>
           <div>
-            <input ref={addressRef} className="field" value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" aria-label="العنوان بالتفصيل"
+            <label htmlFor="co-address" className="mb-1.5 block text-[13px] font-bold text-gray-700">العنوان بالتفصيل</label>
+            <input id="co-address" ref={addressRef} autoComplete="street-address" className="field" value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" aria-label="العنوان بالتفصيل"
               aria-invalid={!!fieldErr.address} aria-describedby={fieldErr.address ? "err-address" : undefined} style={fieldErr.address ? errStyle : undefined} />
             <ErrLine id="err-address" msg={fieldErr.address} />
           </div>
           <div>
-            <input ref={emailRef} className="field" value={form.email} onChange={set("email")} type="email" inputMode="email" dir="ltr" autoComplete="email"
+            <label htmlFor="co-email" className="mb-1.5 block text-[13px] font-bold text-gray-700">الإيميل (اختياري)</label>
+            <input id="co-email" ref={emailRef} className="field" value={form.email} onChange={set("email")} type="email" inputMode="email" dir="ltr" autoComplete="email"
               placeholder="الإيميل (اختياري)" aria-label="الإيميل (اختياري)"
               aria-invalid={!!fieldErr.email} aria-describedby={fieldErr.email ? "err-email" : "hint-email"} style={fieldErr.email ? errStyle : undefined} />
             <ErrLine id="err-email" msg={fieldErr.email} />
             {!fieldErr.email && <p id="hint-email" className="mt-1.5 text-[12.5px] text-gray-500">لو كتبت إيميلك، هيوصلك تأكيد الطلب عليه.</p>}
           </div>
-          <textarea className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" aria-label="ملاحظات (اختياري)" />
+          <label htmlFor="co-notes" className="mb-1.5 block text-[13px] font-bold text-gray-700">ملاحظات (اختياري)</label>
+          <textarea id="co-notes" className="field min-h-24" value={form.notes} onChange={set("notes")} placeholder="ملاحظات (اختياري)" aria-label="ملاحظات (اختياري)" />
           <fieldset className="space-y-2">
             <legend className="font-bold text-gray-800 mb-2">طريقة الدفع</legend>
             {(Object.keys(PAYMENT_METHODS) as PaymentKey[]).map((k) => (
@@ -249,13 +256,13 @@ export default function CheckoutPage() {
           </p>
         </form>
 
-        <aside className="rise shop-card p-6 md:col-span-2" style={{ "--i": 2 } as React.CSSProperties}>
+        <aside className="rise shop-card p-6 md:col-span-2 order-1 md:order-2" style={{ "--i": 2 } as React.CSSProperties}>
           <h2 className="font-bold text-lg text-gray-800 mb-4">ملخص الطلب</h2>
           <ul className="divide-y divide-[color:var(--line)] mb-4">
             {cart.map((i) => (
               <li key={`${i.id}|${i.color ?? ""}`} className="py-3 flex justify-between gap-3 text-sm">
                 <span className="text-gray-700 line-clamp-2">{i.description.split("|")[0]}{i.color ? ` — ${i.color}` : ""} × {i.quantity}</span>
-                <span className="font-semibold shrink-0">{(i.price * i.quantity).toLocaleString()}</span>
+                <span className="font-semibold shrink-0">{(i.price * i.quantity).toLocaleString("en-US")}</span>
               </li>
             ))}
           </ul>
@@ -285,10 +292,28 @@ export default function CheckoutPage() {
           </div>
           <div className="flex justify-between items-center pt-3 border-t border-[color:var(--line)]">
             <span className="font-bold text-gray-800">الإجمالي {shipping === null ? "(قبل الشحن)" : ""}</span>
-            <span className="price-main">{Math.max(0, totalPrice + (shipping ?? 0) - (applied?.discount ?? 0)).toLocaleString()} <span className="cur">ج.م</span></span>
+            <span className="price-main">{Math.max(0, totalPrice + (shipping ?? 0) - (applied?.discount ?? 0)).toLocaleString("en-US")} <span className="cur">ج.م</span></span>
           </div>
           <Link href="/cart" className="block text-center mt-4 text-sm font-semibold hover:underline" style={{ color: "var(--brass)" }}>تعديل السلة</Link>
         </aside>
+      </div>
+
+      {/* شريط سفلي ثابت على الموبايل: الإجمالي وزر التأكيد في وش العميل طول الوقت */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[color:var(--line)] bg-white/95 px-4 py-3 backdrop-blur md:hidden"
+        style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="leading-tight">
+            <p className="text-[11.5px] font-semibold text-gray-500">الإجمالي {shipping === null ? "(قبل الشحن)" : ""}</p>
+            <p className="text-[17px] font-extrabold tabular-nums" style={{ color: "var(--forest)" }}>
+              {Math.max(0, totalPrice + (shipping ?? 0) - (applied?.discount ?? 0)).toLocaleString("en-US")} <span className="text-[12px] font-semibold text-gray-500">ج.م</span>
+            </p>
+          </div>
+          <button data-cta type="submit" form="checkout-form" disabled={busy}
+            className="btn-accent btn-md inline-flex shrink-0 items-center justify-center gap-2 disabled:opacity-60">
+            {busy ? <Loader2 size={18} className="animate-spin" /> : null}
+            {placed ? "عرض الفاتورة" : "إنشاء الفاتورة"}
+          </button>
+        </div>
       </div>
 
       {/* نافذة الفاتورة */}

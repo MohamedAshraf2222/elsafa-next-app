@@ -119,9 +119,9 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
                   <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base min-h-[3.25rem] group-hover:underline">{p.title}</h2>
                 </Link>
                 <div className="mt-auto pt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="price-card">{pricedOf(p.price) !== null ? <>{p.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
+                  <span className="price-card" data-price>{pricedOf(p.price) !== null ? <>{p.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
                   {pricedOf(p.price) !== null && (
-                    <button type="button" onClick={() => addItem(p)} aria-label={`أضف ${p.title} إلى السلة`}
+                    <button type="button" data-cta onClick={() => addItem(p)} aria-label={`أضف ${p.title} إلى السلة`}
                       className={`${addedId === p.id ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card w-full justify-center flex items-center gap-1.5 sm:w-auto shrink-0`}>
                       {addedId === p.id ? <Check size={17} /> : <ShoppingBag size={17} />}
                       {addedId === p.id ? "تمت الإضافة" : "أضف"}

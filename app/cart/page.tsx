@@ -79,7 +79,7 @@ export default function CartPage() {
       <div className="shop-card mt-6 p-6">
         <div className="flex justify-between items-center mb-4">
           <span className="text-gray-600">المجموع الفرعي:</span>
-          <span className="font-semibold">{totalPrice.toLocaleString()} ج.م</span>
+          <span className="font-semibold">{totalPrice.toLocaleString("en-US")} ج.م</span>
         </div>
         <div className="flex justify-between items-center mb-4">
           <span className="text-gray-600">الشحن:</span>
@@ -87,7 +87,7 @@ export default function CartPage() {
         </div>
         <div className="flex justify-between items-center mb-6 pt-4 border-t border-[color:var(--line)]">
           <span className="text-xl font-bold text-gray-800">الإجمالي (قبل الشحن):</span>
-          <span key={totalPrice} className="pop price-main">{totalPrice.toLocaleString()} <span className="cur">ج.م</span></span>
+          <span key={totalPrice} className="pop price-main">{totalPrice.toLocaleString("en-US")} <span className="cur">ج.م</span></span>
         </div>
         {unpriced.length > 0 ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">

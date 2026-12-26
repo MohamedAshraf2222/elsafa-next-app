@@ -57,7 +57,7 @@ function bundleView(b: Bundle, byId: Map<number, Product>) {
     `أريد طلب عرض العروسة: ${withCounts(b.title, kinds, pieces)}\n` +
     comps.map((c) => `• ${c.p.description.split("|")[0].trim()} × ${c.qty}`).join("\n") +
     (gift ? `\nهدية مع العرض: ${gift.description.split("|")[0].trim()}` : "") +
-    (m.price > 0 ? `\nسعر العرض: ${m.price.toLocaleString()} ج.م` : "");
+    (m.price > 0 ? `\nسعر العرض: ${m.price.toLocaleString("en-US")} ج.م` : "");
   return { comps, kinds, m, pieces, covers, msg, gift };
 }
 
@@ -121,7 +121,7 @@ async function List() {
 
                 <div className="mt-auto pt-4 border-t border-[color:var(--line)] flex flex-wrap items-end justify-between gap-4">
                   <div className="leading-tight">
-                    <span className="price-main">{price > 0 ? price.toLocaleString() : b.price} <span className="cur">ج.م</span></span>
+                    <span className="price-main">{price > 0 ? price.toLocaleString("en-US") : b.price} <span className="cur">ج.م</span></span>
                   </div>
                   <div data-cta className="flex flex-wrap gap-3">
                     <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" data-cta className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={20} /> اطلب العرض</a>
@@ -152,7 +152,7 @@ async function List() {
               <div className="leading-tight">
                 <p className="font-extrabold text-gray-800 text-lg">عجبك العرض؟ اطلبه دلوقتي</p>
                 <p className="text-sm text-gray-600 mt-1">
-                  {kinds} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString() : b.price} ج.م</b>
+                  {kinds} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString("en-US") : b.price} ج.م</b>
                 </p>
               </div>
               <div data-cta className="flex flex-wrap gap-3">

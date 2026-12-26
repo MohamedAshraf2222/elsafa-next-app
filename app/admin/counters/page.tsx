@@ -60,7 +60,7 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
     getProducts(),
     sb.from("site_presence").select("session_id, is_admin").gte("last_seen", onlineSince).limit(5000),
   ]);
-  // «دلوقتي على الموقع»: جلسات الزوار اللي اتشافت في آخر ٣ دقايق (جلسات الأدمن مش محسوبة)
+  // «دلوقتي على الموقع»: جلسات الزوار اللي اتشافت في آخر 3 دقايق (جلسات الأدمن مش محسوبة)
   const online = new Set(
     (presenceRes.data ?? [])
       .filter((r) => !(r as { is_admin?: boolean }).is_admin)
@@ -118,7 +118,7 @@ async function Gate({ searchParams }: { searchParams: Promise<{ range?: string }
           دلوقتي على الموقع
         </div>
         <div className="mt-1 text-2xl font-extrabold tabular-nums">{num(online)}</div>
-        <div className="text-[11px] text-gray-500">آخر ٣ دقايق</div>
+        <div className="text-[11px] text-gray-500">آخر 3 دقايق</div>
       </div>
 
       <div className="mb-4 grid grid-cols-3 gap-3">

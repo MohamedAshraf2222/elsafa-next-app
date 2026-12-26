@@ -36,6 +36,13 @@ export default function SmartImg({ src, alt = "", className = "", sizes, priorit
     if (el.complete) setSt(el.naturalWidth > 0 ? "done" : "err");
   }, [src, tries]);
 
+  // لو الـsrc اتغيّر بعد ما الصورة فشلت (مثلاً سلة قديمة من غير صورة، وبعدين عرفنا صورة المنتج)،
+  // بنرجّع الحالة للتحميل من الأول — غير كده البديل الرمادي بيفضل ثابت للأبد.
+  useEffect(() => {
+    setSt("ld");
+    setTries(0);
+  }, [src]);
+
   // حزام أمان أخير: لو فضلت «بتحمّل» ١٠ ثواني، بنعرضها زي ما هي بدل ما تفضل مستخبية
   useEffect(() => {
     if (st !== "ld") return;

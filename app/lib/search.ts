@@ -61,6 +61,21 @@ export function textTier(tokens: string[], t: MatchText, code: string): number {
   return 3;
 }
 
+// قاموس كلمات من نصوص خام (أسماء المنتجات والأقسام) — للاقتراح «هل تقصد …؟»
+export function vocabFromTexts(texts: string[]): Vocabulary {
+  const v: Vocabulary = new Map();
+  for (const t of texts) for (const w of tokenize(t)) v.set(w, (v.get(w) ?? 0) + 1);
+  return v;
+}
+
+// اقتراح تصحيح للكلمة القريبة (فوطت → فوطة). بيرجع نص كامل أو null لو مفيش اقتراح.
+export function suggestQuery(raw: string, vocab: Vocabulary): string | null {
+  const tokens = queryTokens(raw);
+  if (!tokens.length) return null;
+  const fixed = tokens.map((t) => (/^\d+$/.test(t) ? t : correctWord(t, vocab) ?? t));
+  return fixed.some((w, i) => w !== tokens[i]) ? fixed.join(" ") : null;
+}
+
 export type RankKey = { id: number; nm: string; ct: string; ds: string; code: string; price: number };
 export type Ranked<T> = { item: T; tier: number };
 

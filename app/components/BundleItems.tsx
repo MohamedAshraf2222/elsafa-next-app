@@ -101,8 +101,8 @@ export default function BundleItems({ items, gift }: { items: BundleItem[]; gift
                 <div className="mt-auto pt-2 flex items-center justify-between gap-2 text-xs">
                   {it.unit > 0 ? (
                     <span className="text-gray-600">
-                      {it.unit.toLocaleString()} ج.م للقطعة
-                      {it.qty > 1 && <b className="block text-gray-800">{(it.unit * it.qty).toLocaleString()} ج.م للـ{qtyLabel(it.qty)}</b>}
+                      {it.unit.toLocaleString("en-US")} ج.م للقطعة
+                      {it.qty > 1 && <b className="block text-gray-800">{(it.unit * it.qty).toLocaleString("en-US")} ج.م للـ{qtyLabel(it.qty)}</b>}
                     </span>
                   ) : <span />}
                   <Link href={`/product/${it.id}`} className="relative z-20 font-semibold hover:underline" style={{ color: "var(--forest)" }}>التفاصيل</Link>

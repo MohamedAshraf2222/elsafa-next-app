@@ -44,6 +44,34 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (isLoaded) localStorage.setItem("safa_cart", JSON.stringify(cart));
   }, [cart, isLoaded]);
 
+  // سلة قديمة ممكن يكون سطر فيها من غير صورة (اتضاف قبل ما نحفظ الصورة، أو اللون ملوش صورة).
+  // بنجيب صورة المنتج الأولى من فهرس البحث مرة واحدة ونكمّل بيها السطر بدل أيقونة مكسورة.
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!cart.some((i) => !i.image)) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const r = await fetch("/api/search-index");
+        if (!r.ok) return;
+        const data = (await r.json()) as { docs?: { id: number | string; img?: string }[] };
+        const byId = new Map<number, string>();
+        // فهرس البحث بيرجّع مسار جاهز (/img/...) — بنشيل البادئة ونفك الترميز عشان imgSrc يبنيها تاني مرة واحدة بس
+        const toStored = (u?: string) => {
+          if (!u) return "";
+          if (!u.startsWith("/img/")) return u;
+          try { return decodeURIComponent(u.slice(5)); } catch { return u.slice(5); }
+        };
+        for (const d of data.docs ?? []) if (d.img) byId.set(Number(d.id), toStored(d.img));
+        if (cancelled || byId.size === 0) return;
+        setCart((prev) => prev.map((i) => (i.image ? i : { ...i, image: byId.get(i.id) ?? "" })));
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+    // مرة واحدة بعد ما السلة تتحمّل — لو الصور ناقصة بس
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded]);
+
   const addToCart = (product: Omit<CartItem, "quantity">) => {
     track({ product_id: product.id, kind: "cart" });
     setCart((prev) => {
