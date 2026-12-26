@@ -10,6 +10,7 @@ import { Empty, PageHeader } from "../ui";
 export type PendingPost = {
   key: string; ids: number[]; channel: string; date: string; caption: string;
   description: string; price: string; category: string;
+  categoryWhy?: string; // ليه اقترحنا القسم ده (من الاسم/من الكلمة/من اسم القناة)
 };
 
 const labelCls = "text-[12.5px] font-semibold text-gray-600";
@@ -87,6 +88,7 @@ function PostCard({ post, categories, onDone }: { post: PendingPost; categories:
           <label className={labelCls} htmlFor={`c-${post.key}`}>القسم اللي هينزل فيه</label>
           <input id={`c-${post.key}`} className="adm-field mt-1" list={`cats-${post.key}`} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="القسم" />
           <datalist id={`cats-${post.key}`}>{categories.map((c) => <option key={c} value={c} />)}</datalist>
+          {post.categoryWhy && <p className="mt-1 text-[11.5px] font-semibold text-gray-400">اقتراح {post.categoryWhy}</p>}
         </div>
       </div>
 

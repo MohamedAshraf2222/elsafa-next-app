@@ -33,6 +33,29 @@ export type WebhookInfo = {
   ip_address?: string;
 };
 
+// ---------- بيانات البوت والقناة (لتشخيص /admin/telegram) ----------
+export type TgMe = { id: number; is_bot: boolean; first_name: string; username?: string };
+export type TgChat = { id: number; type: string; title?: string; username?: string };
+export type TgMember = { status: string; user?: { id: number; username?: string } };
+
+type TgResult<T> = { ok: boolean; result?: T; description?: string };
+
+async function guarded<T>(method: string, body?: Record<string, unknown>): Promise<TgResult<T>> {
+  if (!TOKEN()) return { ok: false, description: "TELEGRAM_BOT_TOKEN مش متظبط" };
+  try {
+    return await tgCall<T>(method, body);
+  } catch (e) {
+    return { ok: false, description: (e as Error).message };
+  }
+}
+
+// البوت نفسه: عشان نعرف رقمه ونستخدمه في getChatMember
+export const tgGetMe = () => guarded<TgMe>("getMe");
+// القناة: العنوان والـusername، عشان يتأكد إن الرقم اللي في الإعدادات هو القناة الصح
+export const tgGetChat = (chatId: string) => guarded<TgChat>("getChat", { chat_id: chatId });
+// عضوية البوت في القناة: administrator/creator = بيستقبل بوستات، غير كده لأ
+export const tgGetChatMember = (chatId: string, userId: number) => guarded<TgMember>("getChatMember", { chat_id: chatId, user_id: userId });
+
 export async function tgWebhookInfo(): Promise<{ ok: boolean; result?: WebhookInfo; description?: string }> {
   if (!TOKEN()) return { ok: false, description: "TELEGRAM_BOT_TOKEN مش متظبط" };
   try {

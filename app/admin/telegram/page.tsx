@@ -3,12 +3,13 @@ import { headers } from "next/headers";
 import { can, getSession } from "../../lib/admin-auth";
 import { adminClient, adminConfigured } from "../../lib/supabase-server";
 import { fetchAllRows } from "../../lib/products";
-import { norm } from "../../lib/utils";
-import { allowedChats, parseCaption, telegramConfigured, tgWebhookInfo } from "../../lib/telegram";
+import { buildCategoryIndex, guessCategory } from "../../lib/category-guess";
+import { allowedChats, parseCaption, telegramConfigured, tgGetChat, tgGetChatMember, tgGetMe, tgWebhookInfo } from "../../lib/telegram";
 import AdminLogin from "../AdminLogin";
 import NoAccess from "../NoAccess";
 import Diagnostics, { type LogItem } from "./Diagnostics";
 import FixWebhookButton from "./FixWebhookButton";
+import ChannelCard, { type ChatProbe } from "./ChannelCard";
 import TelegramPanel, { type PendingPost } from "./TelegramPanel";
 
 export const metadata = { title: "منشورات تليجرام - لوحة التحكم", robots: { index: false, follow: false } };
@@ -40,6 +41,17 @@ async function Gate() {
     headers(),
   ]);
   const siteHost = (hdrs.get("x-forwarded-host") ?? hdrs.get("host") ?? "elsafafactory.com").split(",")[0].trim();
+
+  // البوت والقناة: عشان نعرف هل الرقم اللي في الإعدادات هو القناة الصح، وهل البوت أدمن فيها
+  const bot = await tgGetMe();
+  const botId = bot.ok ? bot.result?.id : undefined;
+  const chatProbes: ChatProbe[] = await Promise.all(
+    allowedChats().map(async (id) => {
+      const chat = await tgGetChat(id);
+      const member = botId ? await tgGetChatMember(id, botId) : null;
+      return { id, chat, member };
+    })
+  );
   const { data, error } = await sb.from("tg_posts").select("id, chat_id, message_id, media_group_id, caption, channel_title, posted_at").eq("status", "pending").order("posted_at", { ascending: false }).limit(300);
   if (error) return <Notice title="لازم تشغّل ملف SQL الأول" text={`شغّل supabase-telegram.sql في Supabase (SQL Editor) وبعدها حدّث الصفحة. (${error.message})`} />;
 
@@ -52,16 +64,18 @@ async function Gate() {
 
   const products = await fetchAllRows(sb);
   const categories = Array.from(new Set(products.map((p) => p.category))).sort((a, b) => a.localeCompare(b, "ar"));
+  // فهرس كلمات الأقسام من كتالوج أودي نفسه، عشان اقتراح القسم ييجي من الاسم
+  const catIndex = buildCategoryIndex(products);
 
   const posts: PendingPost[] = Array.from(groups.entries()).map(([key, rows]) => {
     rows.sort((a, b) => a.message_id - b.message_id);
     const caption = rows.find((r) => r.caption?.trim())?.caption ?? "";
     const channel = rows[0].channel_title ?? "";
-    // القسم المقترح: اللي بين القوسين في اسم القناة لو موجود (مثلاً «مصنع الصفا (طقم سرير)» ← «طقم سرير»)، وإلا اسم القناة
-    const inner = channel.match(/[(（]([^)）]+)[)）]/)?.[1]?.trim();
-    const guess = inner || channel.trim();
-    const known = categories.find((c) => norm(c) === norm(guess)); // لو نفس اسم قسم موجود بنستخدمه بالظبط
-    return { key, ids: rows.map((r) => r.id), channel, date: rows[0].posted_at, caption, ...parseCaption(caption), category: known ?? guess };
+    // القسم المقترح: من اسم المنتج الأول (تعلّم من الكتالوج + خريطة كلمات مصرية)،
+    // وبعدها اسم القناة، وبعدها فاضي. عمره ما بيقترح قسم مش موجود في الجدول.
+    const parsed = parseCaption(caption);
+    const g = guessCategory({ name: parsed.description, caption, channel }, catIndex, categories);
+    return { key, ids: rows.map((r) => r.id), channel, date: rows[0].posted_at, caption, ...parsed, category: g.category, categoryWhy: g.why };
   });
 
   return (
@@ -75,6 +89,7 @@ async function Gate() {
         siteHost={siteHost}
         action={<FixWebhookButton />}
       />
+      <ChannelCard bot={bot} chats={chatProbes} />
       <TelegramPanel posts={posts} categories={categories} />
     </div>
   );
