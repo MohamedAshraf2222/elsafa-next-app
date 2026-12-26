@@ -44,7 +44,10 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
 
   const title = titleOf(product.description);
   // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
-  const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean).filter((d) => !isColorsLine(d));
+  // الوصف: الاسم | نقطة | نقطة || فقرة شرح. الفقرة اللي بعد || تتحط تحت القايمة، مش كآخر نقطة فيها.
+  const [bulletsPart, ...paraParts] = product.description.split("||");
+  const paragraph = paraParts.join("||").trim();
+  const details = bulletsPart.split("|").slice(1).map((s) => s.trim()).filter(Boolean).filter((d) => !isColorsLine(d));
   const colors = colorsOf(product.description);
   // أول ما الصفحة تفتح الصورة الأولى ظاهرة، فلو ليها لون متسجل نعرض نفس اللون في العنوان
   // عشان العنوان والصورة ما يتناقضوش. لو مفيش تسجيل، بنرجع لأول لون في القائمة زي الأول.
@@ -179,12 +182,15 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
             data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
             <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>
-          {details.length > 0 && (
+          {(details.length > 0 || paragraph) && (
             <div className="mt-5">
               <h2 className="mb-2 text-[15px] font-extrabold text-gray-800">تفاصيل المنتج</h2>
-              <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
-                {details.map((d, i) => <li key={i}>{d}</li>)}
-              </ul>
+              {details.length > 0 && (
+                <ul className="list-disc space-y-1 pr-5 text-[13.5px] leading-relaxed text-gray-700">
+                  {details.map((d, i) => <li key={i}>{d}</li>)}
+                </ul>
+              )}
+              {paragraph && <p className="mt-3 text-[13.5px] leading-relaxed text-gray-700">{paragraph}</p>}
             </div>
           )}
 
