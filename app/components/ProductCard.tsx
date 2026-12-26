@@ -12,17 +12,23 @@ export type Indexed = Product & { _text: string; _price: number; _old: number };
 
 /* ---------- كارت المنتج ---------- */
 export const ProductCard = memo(function ProductCard({
-  product, index, added, onAdd,
-}: { product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void }) {
+  product, index, added, onAdd, variant = "default",
+}: {
+  product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void;
+  /* variant="home": على الموبايل صورة أطول 4:5، اسم وسعر بس، بادج صغير في الركن،
+     ومن غير زر إضافة. من 640px وطالع بيرجع زي الكارت العادي بالظبط. */
+  variant?: "default" | "home";
+}) {
   const cardRef = useRef<HTMLAnchorElement | null>(null);
   useItemReveal(cardRef, index);
+  const home = variant === "home";
   const badge = badgeFor(product);
   const disc = discountPercent(product._price, product._old);
   const title = titleOf(product.description);
   return (
     <Link ref={cardRef} href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
       <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
-        <div className="relative aspect-square bg-gray-100 overflow-hidden">
+        <div className={`relative bg-gray-100 overflow-hidden ${home ? "aspect-[4/5] sm:aspect-square" : "aspect-square"}`}>
           {product.images?.[0] ? (
             <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
               sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw"
@@ -32,27 +38,27 @@ export const ProductCard = memo(function ProductCard({
             <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
           )}
           {badge && (
-            <span className="shop-badge absolute top-3 right-3 z-10 text-white shadow-lg ring-2 ring-white/70" style={{ background: badge.color }}>
+            <span className={`shop-badge absolute z-10 text-white ${home ? "shop-badge-mini top-1.5 right-1.5 sm:top-3 sm:right-3 shadow-sm sm:shadow-lg ring-1 sm:ring-2 ring-white/60" : "top-3 right-3 shadow-lg ring-2 ring-white/70"}`} style={{ background: badge.color }}>
               <Flame size={13} /> {badge.label}
             </span>
           )}
         </div>
 
-        <div className="p-4 flex flex-col gap-1.5 flex-1">
-          <span className="text-[13px] font-semibold text-gray-500">{product.category}</span>
-          <h3 className="font-bold text-gray-900 line-clamp-2 leading-relaxed" title={title}>{title}</h3>
+        <div className={`flex flex-col gap-1.5 flex-1 ${home ? "px-3 pt-3 pb-0.5 sm:p-4" : "p-4"}`}>
+          <span className={`text-[13px] font-semibold text-gray-500${home ? " hidden sm:block" : ""}`}>{product.category}</span>
+          <h3 className={`font-bold text-gray-900 line-clamp-2 leading-relaxed${home ? " text-[13.5px] sm:text-base" : ""}`} title={title}>{title}</h3>
         </div>
 
-        <footer className="px-3 sm:px-4 pb-3 sm:pb-4 pt-3 border-t border-[color:var(--line)] flex items-center justify-between gap-1.5 sm:gap-2">
+        <footer className={`px-3 sm:px-4 pb-3 sm:pb-4 pt-2 sm:pt-3 flex gap-2 ${home ? "flex-col items-stretch border-t-0 sm:flex-row sm:items-center sm:justify-between sm:border-t" : "items-center justify-between border-t"} border-[color:var(--line)]`}>
           {/* السعر والج.م على سطر واحد مهما ضاق الكارت */}
           <div className="leading-tight min-w-0">
-            {disc > 0 && <span className="price-old block whitespace-nowrap">{product._old.toLocaleString()} ج.م</span>}
+            {disc > 0 && <span className={`price-old block whitespace-nowrap${home ? " hidden sm:block" : ""}`}>{product._old.toLocaleString()} ج.م</span>}
             {product._price > 0
               ? <span className="price-card price-card-sm whitespace-nowrap">{product.price} <span className="cur">ج.م</span></span>
               : <span className="price-card price-card-sm whitespace-nowrap">{PRICE_ON_REQUEST}</span>}
           </div>
           {product._price > 0 && (
-          <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card shrink-0 flex items-center gap-1.5`}>
+          <button onClick={(e) => onAdd(e, product)} className={`${added ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card shrink-0 flex items-center gap-1.5 ${home ? "w-full justify-center sm:w-auto" : ""}`}>
             {added ? <Check size={17} /> : <ShoppingBag size={17} />}
             {added ? "تمت الإضافة" : "أضف"}
           </button>

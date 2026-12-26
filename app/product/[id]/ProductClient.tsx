@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
 import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, Flame, ZoomIn, PackageSearch } from "lucide-react";
 import Link from "next/link";
-import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, titleOf, colorsOf, isColorsLine, hexOf } from "../../lib/utils";
+import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, titleOf, colorsOf, isColorsLine, hexOf, norm } from "../../lib/utils";
 import { SHIPPING_FROM, SHIPPING_DAYS_NOTE } from "../../lib/shop-config";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
@@ -12,7 +12,7 @@ import SmartImg from "../../components/SmartImg";
 import ImageLightbox from "../../components/ImageLightbox";
 import { track, trackView } from "../../lib/track";
 
-export default function ProductClient({ product, suggested }: { product: Product | null; suggested: Product[] }) {
+export default function ProductClient({ product, suggested, imageColors = [] }: { product: Product | null; suggested: Product[]; imageColors?: string[] }) {
   const router = useRouter();
   const { addToCart } = useCart();
   const [mainImage, setMainImage] = useState(product?.images[0] || "");
@@ -46,7 +46,17 @@ export default function ProductClient({ product, suggested }: { product: Product
   // أي كلام بعد علامة | في الوصف بيظهر هنا كتفاصيل (مقاس | خامة | ألوان)
   const details = product.description.split("|").slice(1).map((s) => s.trim()).filter(Boolean).filter((d) => !isColorsLine(d));
   const colors = colorsOf(product.description);
-  const activeColor = color || colors[0] || "";
+  // أول ما الصفحة تفتح الصورة الأولى ظاهرة، فلو ليها لون متسجل نعرض نفس اللون في العنوان
+  // عشان العنوان والصورة ما يتناقضوش. لو مفيش تسجيل، بنرجع لأول لون في القائمة زي الأول.
+  const activeColor = color || imageColors[0] || colors[0] || "";
+  // صورة كل لون بتيجي من الأدمن: كل صورة بيتحدد لها لون من ألوان المنتج نفسها (image_colors).
+  // مفيش أي تخمين بالترتيب: لو اللون ده مش متحدد على أي صورة، الصورة ما بتتغيرش.
+  const colorImage = (c: string) => {
+    const key = norm(c);
+    if (!key) return "";
+    const i = imageColors.findIndex((v) => !!v && norm(v) === key);
+    return i >= 0 ? product.images[i] ?? "" : "";
+  };
   const badge = badgeFor(product);
   const oldPrice = Number(product.old_price) || 0;
   const hasPrice = pricedOf(product.price) !== null;
@@ -84,7 +94,7 @@ export default function ProductClient({ product, suggested }: { product: Product
           {product.images.length > 1 && (
             <div className="scrollbar-hide flex gap-2.5 overflow-x-auto pb-1">
               {product.images.map((img, index) => (
-                <button key={index} onClick={() => setMainImage(img)}
+                <button key={index} onClick={() => { setMainImage(img); const tag = imageColors[index]; if (tag) setColor(tag); }}
                   className={`shop-tile relative h-20 w-20 flex-shrink-0 border-2 transition-all ${mainImage === img ? "border-[color:var(--forest)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
                   <SmartImg src={imgSrc(img)} alt="" sizes="80px" quality={90} className="h-full w-full object-cover" />
                 </button>
@@ -132,7 +142,7 @@ export default function ProductClient({ product, suggested }: { product: Product
               <p className="mb-2 text-[13px] font-semibold text-gray-500">اللون: <span className="text-gray-800">{activeColor}</span></p>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
                 {colors.map((c) => (
-                  <button key={c} type="button" onClick={() => setColor(c)} aria-label={c} aria-pressed={activeColor === c} title={c}
+                  <button key={c} type="button" onClick={() => { setColor(c); const im = colorImage(c); if (im) setMainImage(im); }} aria-label={c} aria-pressed={activeColor === c} title={c}
                     style={{
                       width: "36px",
                       height: "36px",

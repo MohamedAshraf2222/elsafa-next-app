@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getAllProductsIncludingHidden, getProducts } from "../../lib/products";
+import { fetchImageColors, getAllProductsIncludingHidden, getProducts } from "../../lib/products";
+import { publicClient, supabaseConfigured } from "../../lib/supabase-server";
 import { categoryInfo, categorySlug } from "../../lib/categories";
 import { SITE_URL, absImg, productLd, productTitle } from "../../lib/seo";
 import { norm, parsePrice, waLink } from "../../lib/utils";
@@ -46,6 +47,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const product = all.find((p) => p.id === Number(id)) ?? null;
   if (!product) notFound(); // صفحة 404 حقيقية بدل صفحة بتقول "مش موجود" بكود 200
   const suggested = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+  // لون كل صورة (image_colors) — لو العمود لسه مش موجود بترجع [] والتبديل بيتوقف لوحده
+  const imageColors = supabaseConfigured ? await fetchImageColors(publicClient(), product.id) : [];
   const label = categoryInfo(product.category).label, catUrl = `/category/${categorySlug(product.category)}`;
   if (product.available === false) {
     return (
@@ -69,7 +72,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd(product)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
       <nav aria-label="مسار التنقل" className="text-sm text-gray-500 mb-4"><Link href="/" className="hover:underline">الرئيسية</Link> <span>›</span> <Link href={catUrl} className="hover:underline">{label}</Link></nav>
-      <ProductClient product={product} suggested={suggested} />
+      <ProductClient product={product} suggested={suggested} imageColors={imageColors} />
     </>
   );
 }

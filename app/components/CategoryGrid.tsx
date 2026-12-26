@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { imgSrc, pricedOf, PRICE_ON_REQUEST } from "../lib/utils";
+import { Check, ShoppingBag } from "lucide-react";
+import { imgSrc, parsePrice, pricedOf, PRICE_ON_REQUEST } from "../lib/utils";
 import { pageHref, pageWindow, type Filters } from "../lib/category-filter";
+import { useCart } from "../context/CartContext";
 import SmartImg from "./SmartImg";
 
 export type GridItem = { id: number; title: string; text: string; price: string; image: string };
@@ -24,6 +26,15 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sig = JSON.stringify(filters);
+  // زر «أضف» في شبكة القسم: نفس سلوك كارت الرئيسية والكتالوج
+  const { addToCart } = useCart();
+  const [addedId, setAddedId] = useState<number | null>(null);
+  const addItem = (p: GridItem) => {
+    const n = parsePrice(p.price);
+    addToCart({ id: p.id, description: p.text, price: Number.isFinite(n) ? n : 0, image: p.image || "" });
+    setAddedId(p.id);
+    setTimeout(() => setAddedId((cur) => (cur === p.id ? null : cur)), 1200);
+  };
 
   // الفلاتر جاية من الرابط، فلما الرابط يتغيّر (زرار صفحة أو رجوع) الخانات بتتزامن معاه
   useEffect(() => {
@@ -97,17 +108,28 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
       ) : (
         <div aria-busy={pending} className={`grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch transition-opacity duration-150 ${pending ? "opacity-60" : "opacity-100"}`}>
           {items.map((p, i) => (
-            <Link key={p.id} href={`/product/${p.id}`} className="group block h-full">
-              <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
+            <article key={p.id} className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
+              <Link href={`/product/${p.id}`} className="group block">
                 <div className="relative aspect-square bg-gray-100 overflow-hidden">
                   {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 4} sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw" quality={90} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                 </div>
-                <div className="p-4 flex flex-col gap-1.5 flex-1">
-                  <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base min-h-[3.25rem]">{p.title}</h2>
-                  <span className="price-card mt-auto">{pricedOf(p.price) !== null ? <>{p.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
+              </Link>
+              <div className="p-4 flex flex-col gap-1.5 flex-1">
+                <Link href={`/product/${p.id}`} className="group block">
+                  <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base min-h-[3.25rem] group-hover:underline">{p.title}</h2>
+                </Link>
+                <div className="mt-auto pt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="price-card">{pricedOf(p.price) !== null ? <>{p.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
+                  {pricedOf(p.price) !== null && (
+                    <button type="button" onClick={() => addItem(p)} aria-label={`أضف ${p.title} إلى السلة`}
+                      className={`${addedId === p.id ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card w-full justify-center flex items-center gap-1.5 sm:w-auto shrink-0`}>
+                      {addedId === p.id ? <Check size={17} /> : <ShoppingBag size={17} />}
+                      {addedId === p.id ? "تمت الإضافة" : "أضف"}
+                    </button>
+                  )}
                 </div>
-              </article>
-            </Link>
+              </div>
+            </article>
           ))}
         </div>
       )}

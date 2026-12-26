@@ -88,6 +88,31 @@ export async function fetchCosts(client: SupabaseClient): Promise<Record<number,
   return out;
 }
 
+// «لون كل صورة» — عمود اختياري في products اسمه image_colors: مصفوفة بنفس ترتيب صور المنتج،
+// كل عنصر فيه اسم اللون اللي في الصورة (أو نص فاضي لو الصورة مش متحدد لها لون).
+// لو الـSQL بتاعه لسه ماشتغلش والعمود مش موجود، بنرجّع [] والسايت بيفضل شغال من غير تبديل صور.
+export async function fetchImageColors(client: SupabaseClient, id: number): Promise<string[]> {
+  const { data, error } = await client.from("products").select("image_colors").eq("id", id).maybeSingle();
+  if (error || !data) return [];
+  const raw = (data as { image_colors?: unknown }).image_colors;
+  return Array.isArray(raw) ? raw.map((v) => (typeof v === "string" ? v : "")) : [];
+}
+
+// نفس العمود بس لكل المنتجات مرة واحدة — للأدمن عشان يعرض اللون المحفوظ لكل صورة.
+export async function fetchAllImageColors(client: SupabaseClient): Promise<Record<number, string[]>> {
+  const out: Record<number, string[]> = {};
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client.from("products").select("id, image_colors").order("id").range(from, from + 999);
+    if (error) return {};
+    for (const r of (data ?? []) as { id: number; image_colors?: unknown }[]) {
+      const raw = r.image_colors;
+      if (Array.isArray(raw)) out[Number(r.id)] = raw.map((v) => (typeof v === "string" ? v : ""));
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 // «الموديل» عمود اختياري في products، وبيتقرا للأدمن بس (مش داخل PUBLIC_COLS عشان واجهة العميل ما تتأثرش).
 // لو العمود لسه مش موجود في الداتابيز (الـSQL ماشتغلش) بنرجّع map فاضي بدل ما نوقع الصفحة.
 export async function fetchModels(client: SupabaseClient): Promise<Record<number, string>> {

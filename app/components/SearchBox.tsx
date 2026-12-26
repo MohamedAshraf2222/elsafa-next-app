@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Search, X, MessageCircle, ArrowLeft } from "lucide-react";
+import { Search, X, MessageCircle, ArrowLeft, ShoppingBag, Check } from "lucide-react";
 import { buildIndex, search as runSearch, type CompiledIndex, type SearchDoc, type SearchResult, type SearchHit } from "../lib/search";
 import { parsePrice, waLink, PRICE_ON_REQUEST } from "../lib/utils";
+import { useCart } from "../context/CartContext";
 
 // الفهرس بيتجاب مرة واحدة ويتخزن في الذاكرة + sessionStorage، فالبحث بعد كده بيحصل في المتصفح
 // من غير أي طلب شبكة مع كل حرف. مناسب للخطوط الضعيفة وللكتالوج الصغير (853 منتج).
@@ -38,20 +39,36 @@ function loadIndex(): Promise<CompiledIndex> {
 
 function Row({ hit, onPick }: { hit: SearchHit; onPick: () => void }) {
   const price = parsePrice(hit.price);
+  const { addToCart } = useCart();
+  const [added, setAdded] = useState(false);
+  const canAdd = Number.isFinite(price) && price > 0;
   return (
-    <Link href={`/product/${hit.id}`} onClick={onPick}
-      className="search-row flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-[color:var(--stone)] transition-colors">
-      <span className="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gray-100">
-        {hit.img ? <img src={hit.img} alt="" loading="lazy" className="w-full h-full object-cover" /> : null}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-bold leading-snug line-clamp-2">{hit.name}</span>
-        <span className="block text-[11.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
-      </span>
-      <span className="shrink-0 text-[14px] font-extrabold tabular-nums" style={{ color: "var(--forest)" }}>
-        {Number.isFinite(price) && price > 0 ? `${price.toLocaleString("en-US")} ج.م` : PRICE_ON_REQUEST}
-      </span>
-    </Link>
+    <div className="search-row flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-[color:var(--stone)] transition-colors">
+      <Link href={`/product/${hit.id}`} onClick={onPick} className="flex items-center gap-3 min-w-0 flex-1">
+        <span className="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gray-100">
+          {hit.img ? <img src={hit.img} alt="" loading="lazy" className="w-full h-full object-cover" /> : null}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-bold leading-snug line-clamp-2">{hit.name}</span>
+          <span className="block text-[11.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
+        </span>
+        <span className="shrink-0 text-[14px] font-extrabold tabular-nums" style={{ color: "var(--forest)" }}>
+          {canAdd ? `${price.toLocaleString("en-US")} ج.م` : PRICE_ON_REQUEST}
+        </span>
+      </Link>
+      {canAdd && (
+        <button type="button" aria-label={`أضف ${hit.name} إلى السلة`}
+          onClick={() => {
+            addToCart({ id: hit.id, description: hit.name, price, image: hit.img || "" });
+            setAdded(true);
+            setTimeout(() => setAdded(false), 1200);
+          }}
+          className="shrink-0 h-9 w-9 flex items-center justify-center rounded-lg text-white transition-colors"
+          style={{ background: added ? "var(--brass)" : "var(--forest)" }}>
+          {added ? <Check size={16} /> : <ShoppingBag size={16} />}
+        </button>
+      )}
+    </div>
   );
 }
 

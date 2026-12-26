@@ -225,9 +225,9 @@ export default function HomeClient({ products, bundles }: { products: Product[];
                   عرض الكل ({c.items.length})
                 </button>
               </Reveal>
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
                 {c.items.slice(0, 4).map((p, i) => (
-                  <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} />
+                  <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} variant="home" />
                 ))}
               </div>
             </section>

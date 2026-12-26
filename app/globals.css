@@ -289,6 +289,11 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
 .price-card .cur { white-space: nowrap; }
 .price-card-sm { font-size: .9375rem; }
 .btn-sm-card { padding: .45rem .7rem; font-size: .78rem; }
+/* الرئيسية على الموبايل: بادج صغير في ركن الصورة، بيبان من غير ما يغطي المنتج */
+@media (max-width: 639px) {
+  .shop-badge-mini { padding: .2rem .45rem; font-size: .65rem; font-weight: 800; gap: 0; }
+  .shop-badge-mini svg { display: none; }
+}
 @media (min-width: 640px) {
   .price-card-sm { font-size: 1.125rem; }
   .btn-sm-card { padding: .5rem 1rem; font-size: .8125rem; }

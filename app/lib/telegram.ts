@@ -15,8 +15,31 @@ export async function tgCall<T = unknown>(method: string, body?: Record<string, 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {}),
+    cache: "no-store",
   });
   return res.json();
+}
+
+// حالة الويب هوك زي ما تليجرام شايفها: الرابط المسجل، التحديثات المستنية، وآخر خطأ.
+// بتتستخدم في صفحة /admin/telegram عشان أي وقفة تبان بدل ما تضيع في السكوت.
+export type WebhookInfo = {
+  url?: string;
+  has_custom_certificate?: boolean;
+  pending_update_count?: number;
+  last_error_date?: number;
+  last_error_message?: string;
+  max_connections?: number;
+  allowed_updates?: string[];
+  ip_address?: string;
+};
+
+export async function tgWebhookInfo(): Promise<{ ok: boolean; result?: WebhookInfo; description?: string }> {
+  if (!TOKEN()) return { ok: false, description: "TELEGRAM_BOT_TOKEN مش متظبط" };
+  try {
+    return await tgCall<WebhookInfo>("getWebhookInfo");
+  } catch (e) {
+    return { ok: false, description: (e as Error).message };
+  }
 }
 
 // بيحمّل الصورة من تليجرام (الرابط بيحتوي التوكن السري، فمبيتبعتش للمتصفح أبداً)

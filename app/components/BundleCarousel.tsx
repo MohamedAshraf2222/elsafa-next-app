@@ -82,10 +82,10 @@ export default function BundleCarousel({ slides }: { slides: BundleSlide[] }) {
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <div className="flex items-baseline gap-3 flex-wrap">
-                    {s.price > 0 && <span className="text-[22px] font-extrabold tabular-nums" style={{ color: "var(--forest)" }}>{s.price.toLocaleString()} ج.م</span>}
+                    {s.price > 0 && <span className="text-[22px] font-extrabold tabular-nums" style={{ color: "var(--forest)" }}>{s.price.toLocaleString("en-US")} ج.م</span>}
                     {s.disc > 0 && (
                       <>
-                        <span className="text-sm text-gray-500 line-through tabular-nums">{s.compare.toLocaleString()} ج.م</span>
+                        <span className="text-sm text-gray-500 line-through tabular-nums">{s.compare.toLocaleString("en-US")} ج.م</span>
                         <span className="rounded-full px-2.5 py-0.5 text-[13px] font-bold tabular-nums" style={{ background: "#FFDAD6", color: "#93000A" }}>وفر {s.disc}%</span>
                       </>
                     )}

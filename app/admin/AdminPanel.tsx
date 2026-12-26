@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImageOff, ImagePlus, Loader2, Pencil, Percent, Plus, Search, Trash2, X } from "lucide-react";
 import type { Product } from "../lib/types";
-import { norm, imgSrc, formatDate, parsePrice } from "../lib/utils";
+import { norm, imgSrc, formatDate, parsePrice, colorsOf } from "../lib/utils";
 import { COLLECTIONS } from "../lib/collections";
 import { browserClient } from "../lib/supabase-browser";
 import { useToast } from "../components/Toast";
@@ -12,8 +12,8 @@ import { Empty, Modal, PageHeader } from "./ui";
 
 const BUCKET = "product-images";
 type NewFile = { file: File; preview: string };
-type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; oldPrice: string; tags: string[]; available: boolean; model: string };
-const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], oldPrice: "", tags: [], available: true, model: "" };
+type Draft = { id?: number; category: string; description: string; price: string; images: string[]; newFiles: NewFile[]; imageColors: string[]; oldPrice: string; tags: string[]; available: boolean; model: string };
+const emptyDraft: Draft = { category: "", description: "", price: "", images: [], newFiles: [], imageColors: [], oldPrice: "", tags: [], available: true, model: "" };
 
 // لو الطلب علّق (السيرفر وقف أو اتقطع) منفضلش على "جاري التطبيق" للأبد
 const withTimeout = <T,>(p: Promise<T>, ms = 45000) =>
@@ -32,7 +32,7 @@ async function compress(file: File, max = 1200, quality = 0.82): Promise<Blob> {
 
 const label = "text-[12.5px] font-semibold text-gray-600";
 
-export default function AdminPanel({ products, models = {}, role = "owner" }: { products: Product[]; models?: Record<number, string>; role?: "owner" | "editor" }) {
+export default function AdminPanel({ products, models = {}, imageColors = {}, role = "owner" }: { products: Product[]; models?: Record<number, string>; imageColors?: Record<number, string[]>; role?: "owner" | "editor" }) {
   const isOwner = role === "owner";
   const router = useRouter();
   const toast = useToast();
@@ -46,6 +46,8 @@ export default function AdminPanel({ products, models = {}, role = "owner" }: { 
   const [roundTo, setRoundTo] = useState(5);
   const [priceBusy, setPriceBusy] = useState(false);
 
+  // ألوان المنتج اللي مكتوبة في الوصف — دي الاختيارات اللي بتظهر تحت كل صورة
+  const draftColors = useMemo(() => (draft ? colorsOf(draft.description) : []), [draft]);
   const categories = useMemo(() => Array.from(new Set(products.map((p) => p.category))), [products]);
   const filtered = useMemo(() => {
     const t = norm(q).split(" ").filter(Boolean);
@@ -53,13 +55,16 @@ export default function AdminPanel({ products, models = {}, role = "owner" }: { 
   }, [products, q, cat]);
 
   const openNew = () => setDraft({ ...emptyDraft, category: cat });
-  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [], available: p.available !== false, model: models[p.id] ?? "" });
+  const openEdit = (p: Product) => setDraft({ id: p.id, category: p.category, description: p.description, price: p.price, images: p.images, newFiles: [], imageColors: p.images.map((_, i) => imageColors[p.id]?.[i] ?? ""), oldPrice: p.old_price ? String(p.old_price) : "", tags: p.tags ?? [], available: p.available !== false, model: models[p.id] ?? "" });
   const close = () => { draft?.newFiles.forEach((f) => URL.revokeObjectURL(f.preview)); setDraft(null); };
 
   const addFiles = (files: FileList | null) => {
     if (!files || !draft) return;
     const added = Array.from(files).map((file) => ({ file, preview: URL.createObjectURL(file) }));
-    setDraft({ ...draft, newFiles: [...draft.newFiles, ...added].slice(0, 10) });
+    const newFiles = [...draft.newFiles, ...added].slice(0, 10);
+    // اللون بيفضل متطابق مع ترتيب الصور: القديمة الأول وبعدها الجديدة (فاضية لحد ما تتحفظ)
+    const imageColors = [...draft.imageColors, ...added.map(() => "")].slice(0, draft.images.length + newFiles.length);
+    setDraft({ ...draft, newFiles, imageColors });
   };
 
   const save = async (e: React.FormEvent) => {
@@ -79,7 +84,7 @@ export default function AdminPanel({ products, models = {}, role = "owner" }: { 
           uploaded.push(targets[i].publicUrl);
         }
       }
-      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], oldPrice: draft.oldPrice, tags: draft.tags, available: draft.available, model: draft.model });
+      const res = await saveProduct({ id: draft.id, category: draft.category, description: draft.description, price: draft.price, images: [...draft.images, ...uploaded], oldPrice: draft.oldPrice, tags: draft.tags, available: draft.available, model: draft.model, imageColors: draft.imageColors.slice(0, draft.images.length + uploaded.length) });
       if (!res.ok) { toast(res.error, "error"); return; }
       toast(draft.id ? "تم حفظ التعديلات" : "تمت إضافة المنتج");
       if (res.warning) toast(res.warning, "info");
@@ -294,22 +299,61 @@ export default function AdminPanel({ products, models = {}, role = "owner" }: { 
               <label className={label}>الصور (لحد 10)</label>
               <div className="mt-2 grid grid-cols-4 gap-2">
                 {draft.images.map((img, i) => (
-                  <div key={img} className="relative aspect-square overflow-hidden rounded-[10px] border border-[color:var(--line)]">
-                    <img src={imgSrc(img)} alt="" className="h-full w-full object-cover" />
-                    <button type="button" aria-label="حذف الصورة" onClick={() => setDraft({ ...draft, images: draft.images.filter((_, j) => j !== i) })} className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><X size={14} /></button>
+                  <div key={img} className="flex flex-col gap-1">
+                    <div className="relative aspect-square overflow-hidden rounded-[10px] border border-[color:var(--line)]">
+                      <img src={imgSrc(img)} alt="" className="h-full w-full object-cover" />
+                      <button type="button" aria-label="حذف الصورة" onClick={() => setDraft({ ...draft, images: draft.images.filter((_, j) => j !== i), imageColors: draft.imageColors.filter((_, j) => j !== i) })} className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><X size={14} /></button>
+                    </div>
+                    {/* لون الصورة: بيظهر للعميل كدايرة، ولما يختاره الصورة بتتغير للصورة دي */}
+                    <select
+                      aria-label={`لون الصورة ${i + 1}`}
+                      value={draft.imageColors[i] ?? ""}
+                      onChange={(e) => {
+                        const next = [...draft.imageColors];
+                        next[i] = e.target.value;
+                        setDraft({ ...draft, imageColors: next });
+                      }}
+                      className="adm-field !px-1.5 !py-1 text-[11px]"
+                    >
+                      <option value="">بدون لون</option>
+                      {draftColors.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
                   </div>
                 ))}
-                {draft.newFiles.map((f, i) => (
-                  <div key={f.preview} className="relative aspect-square overflow-hidden rounded-[10px] border-2 border-[color:var(--brass)]">
-                    <img src={f.preview} alt="" className="h-full w-full object-cover" />
-                    <button type="button" aria-label="إزالة" onClick={() => { URL.revokeObjectURL(f.preview); setDraft({ ...draft, newFiles: draft.newFiles.filter((_, j) => j !== i) }); }} className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><X size={14} /></button>
-                  </div>
-                ))}
+                {draft.newFiles.map((f, i) => {
+                  const at = draft.images.length + i;
+                  return (
+                    <div key={f.preview} className="flex flex-col gap-1">
+                      <div className="relative aspect-square overflow-hidden rounded-[10px] border-2 border-[color:var(--brass)]">
+                        <img src={f.preview} alt="" className="h-full w-full object-cover" />
+                        <button type="button" aria-label="إزالة" onClick={() => { URL.revokeObjectURL(f.preview); setDraft({ ...draft, newFiles: draft.newFiles.filter((_, j) => j !== i), imageColors: draft.imageColors.filter((_, j) => j !== at) }); }} className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><X size={14} /></button>
+                      </div>
+                      <select
+                        aria-label={`لون الصورة ${at + 1}`}
+                        value={draft.imageColors[at] ?? ""}
+                        onChange={(e) => {
+                          const next = [...draft.imageColors];
+                          next[at] = e.target.value;
+                          setDraft({ ...draft, imageColors: next });
+                        }}
+                        className="adm-field !px-1.5 !py-1 text-[11px]"
+                      >
+                        <option value="">بدون لون</option>
+                        {draftColors.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </div>
+                  );
+                })}
                 <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border-2 border-dashed border-[color:var(--line)] text-xs text-gray-500 hover:border-[color:var(--forest)]">
                   <ImagePlus size={20} /> إضافة
                   <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                 </label>
               </div>
+              {draftColors.length === 0 ? (
+                <p className="mt-1 text-xs text-gray-500">عشان تحدد لون لكل صورة، اكتب سطر «الألوان: أحمر، كحلي، ...» في الوصف الأول.</p>
+              ) : (
+                <p className="mt-1 text-xs text-gray-500">تحت كل صورة اختار اللون اللي فيها. العميل لما يختار اللون ده، الصورة دي هي اللي تظهر.</p>
+              )}
             </div>
           </form>
         </Modal>

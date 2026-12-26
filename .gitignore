@@ -46,3 +46,5 @@ env-telegram.txt
 
 # لوج صور قديم
 optimize-log.txt
+
+*.sql

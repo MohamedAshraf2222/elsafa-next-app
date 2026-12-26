@@ -93,7 +93,7 @@ export async function createUploadUrls(count: number) {
   return out;
 }
 
-type Input = { id?: number; category: string; description: string; price: string; images: string[]; oldPrice?: string; tags?: string[]; available?: boolean ; model?: string };
+type Input = { id?: number; category: string; description: string; price: string; images: string[]; oldPrice?: string; tags?: string[]; available?: boolean ; model?: string; imageColors?: string[] };
 
 export async function saveProduct(input: Input) {
   if (!(await requirePerm("products"))) return { ok: false as const, error: "غير مصرح" };
@@ -114,15 +114,25 @@ export async function saveProduct(input: Input) {
 
   const sb = adminClient();
   const model = (input.model ?? "").trim().slice(0, 120);
-  const row = { category, description, price, images, old_price, tags, available: input.available !== false, model: model || null };
+  // لون كل صورة: مصفوفة بنفس ترتيب الصور اللي بتتحفظ، كل عنصر اسم لون من ألوان المنتج أو نص فاضي.
+  const image_colors = Array.isArray(input.imageColors)
+    ? images.map((_, i) => {
+        const v = input.imageColors?.[i];
+        return typeof v === "string" ? v.trim().slice(0, 40) : "";
+      })
+    : null;
+  const row: Record<string, unknown> = { category, description, price, images, old_price, tags, available: input.available !== false, model: model || null };
+  if (image_colors) row.image_colors = image_colors;
   const hint = " (هل شغّلت supabase-collections.sql؟)";
   const name = description.split("|")[0].trim();
   // «الموديل» عمود اختياري: لو الـSQL بتاعه لسه ماشتغلش والعمود مش موجود، بنحفظ باقي البيانات
   // عادي وبنرجّع تحذير — الحفظ مايفشلش بسببه.
   const noModelCol = (e: { code?: string; message?: string } | null) =>
     !!e && /model/i.test(e.message ?? "") && (e.code === "42703" || e.code === "PGRST204" || /column/i.test(e.message ?? ""));
-  const withoutModel: Record<string, unknown> = { ...row };
-  delete withoutModel.model;
+  // «لون كل صورة» عمود اختياري كمان (image_colors): لو الـSQL بتاعه لسه ماشتغلش، بنحفظ باقي البيانات
+  // عادي وبنرجّع تحذير — الحفظ مايفشلش بسببه.
+  const noImageColorsCol = (e: { code?: string; message?: string } | null) =>
+    !!e && /image_colors/i.test(e.message ?? "") && (e.code === "42703" || e.code === "PGRST204" || /column/i.test(e.message ?? ""));
   const write = async (payload: Record<string, unknown>): Promise<{ error: { code?: string; message?: string } | null; data?: unknown }> => {
     if (input.id) {
       const { error } = await sb.from("products").update(payload).eq("id", input.id);
@@ -131,14 +141,23 @@ export async function saveProduct(input: Input) {
     const { data, error } = await sb.from("products").insert(payload).select("id").single();
     return { error, data };
   };
-  let res = await write(row);
-  let savedRow: Record<string, unknown> = row;
-  if (res.error && noModelCol(res.error)) {
-    savedRow = withoutModel;
-    res = await write(withoutModel);
+  const payload: Record<string, unknown> = { ...row };
+  let res = await write(payload);
+  let droppedModel = false, droppedColors = false;
+  for (let guard = 0; guard < 3 && res.error; guard++) {
+    if (!droppedColors && "image_colors" in payload && noImageColorsCol(res.error)) {
+      delete payload.image_colors; droppedColors = true;
+    } else if (!droppedModel && "model" in payload && noModelCol(res.error)) {
+      delete payload.model; droppedModel = true;
+    } else break;
+    res = await write(payload);
   }
   if (res.error) return { ok: false as const, error: (res.error.message ?? "فشل الحفظ") + hint };
-  const warning = savedRow === row ? undefined : "المنتج اتحفظ، بس خانة «الموديل» مش متسجلة: عمود model لسه مش موجود في الداتابيز. شغّل supabase-product-model.sql مرة واحدة.";
+  const savedRow: Record<string, unknown> = payload;
+  const warnings: string[] = [];
+  if (droppedModel) warnings.push("خانة «الموديل» مش متسجلة: عمود model لسه مش موجود في الداتابيز. شغّل supabase-product-model.sql مرة واحدة.");
+  if (droppedColors) warnings.push("لون كل صورة مش متسجل: عمود image_colors لسه مش موجود في الداتابيز. شغّل supabase-image-colors.sql مرة واحدة.");
+  const warning = warnings.length ? warnings.join(" ") : undefined;
   if (input.id) {
     const { data: beforeRow } = await sb.from("products").select("category, description, price, images, old_price, tags, available").eq("id", input.id).maybeSingle();
     await logAudit(session, { action: "product.update", entity: "product", entityId: input.id, summary: name, before: beforeRow ?? null, after: savedRow });
