@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SearchX, AlertCircle, ChevronRight, ChevronLeft, X } from "lucide-react";
 import { norm, parsePrice, titleOf } from "../lib/utils";
-import { matchTier } from "../lib/search";
+import { rankByQuery } from "../lib/search";
 import { COLLECTIONS, inCollection } from "../lib/collections";
 import type { Product } from "../lib/types";
 import { useCart } from "../context/CartContext";
@@ -88,10 +88,10 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
   const rangeInvalid = min !== null && max !== null && !Number.isNaN(min) && !Number.isNaN(max) && min > max;
 
   const results = useMemo(() => {
-    const tokens = norm(q).split(" ").filter(Boolean);
-    // المطابقة زي الأول (الوصف داخل في البحث)، والفرق إننا بنحسب رتبة كل منتج:
-    // الاسم الأول، وبعده القسم، وبعده الوصف بس.
-    const rows: { p: Indexed; tier: number }[] = [];
+    // فلترة الأول (قسم/مجموعة/سعر)، وبعدها الترتيب الموحّد اللي الهيدر بيستخدمه نفسه:
+    // كود بالظبط → اسم → قسم → وصف → سعر آخر احتمال. لو فيه أي مطابقة كود/اسم، السعر مبيظهرش.
+    type Row = Indexed & { _nm: string; _ct: string; _ds: string };
+    const pool: Row[] = [];
     for (const p of allProducts) {
       if (collection && !inCollection(p, collection)) continue;
       if (cat && p.category !== cat) continue;
@@ -99,37 +99,21 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
         if (min !== null && !Number.isNaN(min) && p._price < min) continue;
         if (max !== null && !Number.isNaN(max) && p._price > max) continue;
       }
-      // الرقم بيدوّر في كود المنتج (= رقمه) الأول. السعر آخر احتمال بس، ومش بيظهر لو فيه مطابقة كود أو اسم.
-      let tier = matchTier(
-        tokens,
-        { nm: p._nm, ct: p._ct, ds: p._ds },
-        (tok) => /^\d+$/.test(tok) && String(p.id).startsWith(tok),
-      );
-      if (tier > 2) {
-        const priceHit = tokens.every((tok) => /^\d+$/.test(tok) && String(p._price).startsWith(tok));
-        if (!priceHit) continue;
-        tier = 3; // آخر رتبة: مطابقة سعر
-      }
-      // كود مطابق بالظبط (أو رقم المنتج نفسه) يطلع أول حاجة، قبل أي مطابقة اسم
-      const exact = tokens.some((tok) => /^\d+$/.test(tok) && String(p.id) === tok);
-      rows.push({ p, tier: exact ? -1 : tier });
+      pool.push(p);
     }
-    let list: { p: Indexed; tier: number }[] = rows;
+
+    let list: Row[] = q.trim()
+      ? rankByQuery(pool, q, (p) => ({ id: p.id, nm: p._nm, ct: p._ct, ds: p._ds, code: String(p.id), price: p._price })).map((r) => r.item)
+      : pool;
+
     if (sort !== "default") {
-      list = [...rows].sort((a, b) => {
-        const an = Number.isNaN(a.p._price), bn = Number.isNaN(b.p._price);
+      list = [...list].sort((a, b) => {
+        const an = Number.isNaN(a._price), bn = Number.isNaN(b._price);
         if (an || bn) return an === bn ? 0 : an ? 1 : -1;
-        return sort === "asc" ? a.p._price - b.p._price : b.p._price - a.p._price;
+        return sort === "asc" ? a._price - b._price : b._price - a._price;
       });
-    } else if (tokens.length) {
-      // نفس ترتيب القائمة المنسدلة بالظبط: الرتبة الأول، وبعدها الاسم الأقصر، وبعده الكود
-      list = [...rows].sort((a, b) =>
-        a.tier - b.tier ||
-        titleOf(a.p.description).length - titleOf(b.p.description).length ||
-        a.p.id - b.p.id
-      );
     }
-    return list.map((r) => r.p);
+    return list;
   }, [allProducts, q, cat, collection, min, max, rangeInvalid, sort]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));

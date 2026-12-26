@@ -41,6 +41,49 @@ export function matchTier(tokens: string[], t: MatchText, fallback?: (tok: strin
   return 3;
 }
 
+// ---------- طبقة موحّدة للبحث (الهيدر + الكتالوج) ----------
+
+// العميل بيشوف الكود على الكارت وصفحة المنتج في شكل «elsafa-223» وبيكتبه كده،
+// فبنحوّله لكود المنتج 223 قبل أي مطابقة. (مسافة أو شرطة أو حروف كابيتال، كله واحد)
+export function queryTokens(raw: string): string[] {
+  return tokenize(String(raw ?? "").replace(/elsafa[\s\-_]*(\d+)/gi, " $1 "));
+}
+
+// رتبة المطابقة النصية: -1 كود مطابق بالظبط، 0 الاسم، 1 الاسم+القسم، 2 الوصف، 3 مفيش مطابقة نصية.
+export function textTier(tokens: string[], t: MatchText, code: string): number {
+  if (!tokens.length) return 0;
+  const num = (x: string) => /^\d+$/.test(x);
+  if (tokens.every((tok) => num(tok) && code === tok)) return -1;
+  const ok = (hay: string, tok: string) => hay.includes(tok) || (num(tok) && code.startsWith(tok));
+  if (tokens.every((tok) => ok(t.nm, tok))) return 0;
+  if (tokens.every((tok) => ok(`${t.nm} ${t.ct}`, tok))) return 1;
+  if (tokens.every((tok) => ok(matchHay(t), tok))) return 2;
+  return 3;
+}
+
+export type RankKey = { id: number; nm: string; ct: string; ds: string; code: string; price: number };
+export type Ranked<T> = { item: T; tier: number };
+
+// الترتيب الموحّد: كود بالظبط → اسم → قسم → وصف → سعر (آخر احتمال بس).
+// لو أي منتج طابق بالكود أو الاسم، رتبة السعر مبتشتغلش خالص.
+export function rankByQuery<T>(items: T[], raw: string, key: (i: T) => RankKey): Ranked<T>[] {
+  const tokens = queryTokens(raw);
+  if (!tokens.length) return [];
+  type Row = Ranked<T> & { len: number; id: number };
+  const hit: Row[] = [];
+  const byPrice: Row[] = [];
+  for (const it of items) {
+    const k = key(it);
+    const tier = textTier(tokens, { nm: k.nm, ct: k.ct, ds: k.ds }, k.code);
+    if (tier <= 2) { hit.push({ item: it, tier, len: k.nm.length, id: k.id }); continue; }
+    if (tokens.every((tok) => /^\d+$/.test(tok) && String(k.price).startsWith(tok))) {
+      byPrice.push({ item: it, tier: 3, len: k.nm.length, id: k.id });
+    }
+  }
+  const list = hit.length ? hit : byPrice;
+  return list.sort((a, b) => a.tier - b.tier || a.len - b.len || a.id - b.id).map(({ item, tier }) => ({ item, tier }));
+}
+
 export type SearchHit = { id: number; name: string; code: string; price: string; img: string; cat: string };
 
 export type SearchResult = {
@@ -151,12 +194,12 @@ const isNumeric = (t: string) => /^\d+$/.test(t);
 // البحث: كل كلمة في الاستعلام لازم تتحقق (AND) زي بحث الموقع الحالي.
 // الرقم بيدوّر في كود المنتج، وأي كلمة تانية بتدوّر في الاسم والقسم، ولو ملقتهاش بتصلحها من القاموس.
 export function search(index: CompiledIndex, rawQuery: string, limit = 8): SearchResult {
-  const tokens = tokenize(rawQuery);
+  const tokens = queryTokens(rawQuery);
   if (!tokens.length) return { hits: [], total: 0, corrected: null };
 
   const correctedWords: string[] = [];
 
-  // المطابقة زي الأول بالظبط (الاسم + القسم + الوصف كله)، والفرق في الترتيب تحت.
+  // المطابقة زي الأول بالظبط (الاسم + القسم + الوصف كله)، مع تصحيح الغلطات من القاموس.
   type T = { tok: string; test: (d: SearchDoc) => boolean };
   const tests: T[] = tokens.map((tok) => {
     if (isNumeric(tok)) {
@@ -175,26 +218,21 @@ export function search(index: CompiledIndex, rawQuery: string, limit = 8): Searc
   const rankTokens = tests.map((t) => t.tok);
   let matched = index.docs.filter((d) => tests.every((t) => t.test(d)));
 
-  // آخر احتمال: السعر. بيشتغل بس لما البحث ملقاش لا كود ولا اسم — عشان رقم السعر عمره ما يسبق منتج
-  // اتطابق بكوده أو باسمه. (نفس القاعدة في الكتالوج: app/components/Catalogue.tsx)
-  let priceTier = false;
-  if (!matched.length && tokens.every((t) => isNumeric(t))) {
+  // آخر احتمال: السعر. بيشتغل بس لما البحث ملقاش لا كود ولا اسم (نفس قاعدة الكتالوج).
+  if (!matched.length && tokens.every(isNumeric)) {
     const priceMatch = index.docs.filter((d) => {
       const pr = String(parsePrice(d.price));
       return /^\d+$/.test(pr) && tokens.every((t) => pr.startsWith(t));
     });
-    if (priceMatch.length) { matched = priceMatch; priceTier = true; }
+    if (priceMatch.length) matched = priceMatch;
   }
 
-  // الترتيب: مطابقة الكود بالظبط الأول، وبعدها الاسم، وبعده القسم، وبعده الوصف،
-  // وبعد كده الاسم الأقصر (أقرب للكلمة المكتوبة)، وبعده الكود.
+  // نفس ترتيب الكتالوج بالظبط: الرتبة، وبعدها الاسم الأقصر، وبعده الكود
   const scored = matched.map((d) => ({
     d,
-    codeExact: !priceTier && tokens.some((t) => isNumeric(t) && d.code === t) ? 0 : 1,
-    tier: priceTier ? 3 : matchTier(rankTokens, matchText(d)),
-    len: d.name.length,
+    tier: textTier(rankTokens, matchText(d), d.code),
   })).sort((a, b) =>
-    a.codeExact - b.codeExact || a.tier - b.tier || a.len - b.len || a.d.id - b.d.id
+    a.tier - b.tier || a.d.name.length - b.d.name.length || a.d.id - b.d.id
   );
 
   const hits: SearchHit[] = scored.slice(0, limit).map(({ d }) => ({
