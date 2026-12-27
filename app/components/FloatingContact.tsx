@@ -32,7 +32,7 @@ export default function FloatingContact() {
       const pad = 10;
       let hit = false;
       // أي زر أساسي أو سعر: الزرار ميقفش فوقهم
-      const targets = document.querySelectorAll<HTMLElement>("[data-cta], [data-price]");
+      const targets = document.querySelectorAll<HTMLElement>("[data-cta], [data-price], [data-float-avoid]");
       for (const el of Array.from(targets)) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;

@@ -4,7 +4,7 @@ import { SHIPPING_PENDING_NOTE } from "../lib/shop-config";
 // ألوان الفاتورة: غيّرهم هنا لو عايزها حمرا زي القديمة (ACCENT = "#c40000")
 const ACCENT = "#14352e";
 const SOFT = "#f2f3f0";
-const GOLD = "#b8893b";
+const GOLD = "#8a6222"; // أغمق شوية: النص الذهبي على أبيض كان واطي التباين
 
 export type InvoiceItem = { id: number; name: string; code: string; qty: number; price: number; image: string; color?: string };
 export type InvoiceData = {

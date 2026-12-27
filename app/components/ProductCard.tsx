@@ -30,7 +30,7 @@ export const ProductCard = memo(function ProductCard({
   return (
     <Link ref={cardRef} href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
       <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
-        <div className={`relative bg-gray-100 overflow-hidden ${home ? "aspect-[4/5] sm:aspect-square" : "aspect-square"}`}>
+        <div data-float-avoid className={`relative bg-gray-100 overflow-hidden ${home ? "aspect-[4/5] sm:aspect-square" : "aspect-square"}`}>
           {product.images?.[0] ? (
             <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
               sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw"
@@ -47,9 +47,9 @@ export const ProductCard = memo(function ProductCard({
         </div>
 
         <div className={`flex flex-col gap-1.5 flex-1 ${home ? "px-3 pt-3 pb-0.5 sm:p-4" : "p-4"}`}>
-          <span className={`text-[13px] font-semibold text-gray-500${home ? " hidden sm:block" : ""}`}>{product.category}</span>
-          <h3 className={`font-bold text-gray-900 line-clamp-2 leading-relaxed${home ? " text-[13.5px] sm:text-base" : ""}`} title={title}>{title}</h3>
-          {showCode && <span className="ltr-code text-[12px] font-semibold text-gray-400" dir="ltr">{`elsafa-${product.id}`}</span>}
+          <span className={`text-[13px] font-bold text-gray-600${home ? " hidden sm:block" : ""}`}>{product.category}</span>
+          <h3 className={`font-bold text-gray-900 leading-relaxed line-clamp-3 sm:line-clamp-2${home ? " text-[13.5px] sm:text-base" : ""}`} title={title}>{title}</h3>
+          {showCode && <span className="ltr-code text-[12.5px] font-bold text-gray-500" dir="ltr">{`elsafa-${product.id}`}</span>}
         </div>
 
         <footer className={`px-3 sm:px-4 pb-3 sm:pb-4 pt-2 sm:pt-3 flex gap-2 ${home ? "flex-col items-stretch border-t-0 sm:flex-row sm:items-center sm:justify-between sm:border-t" : "items-center justify-between border-t"} border-[color:var(--line)]`}>

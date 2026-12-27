@@ -25,7 +25,7 @@ export default function HomeCategoryGrid({
                 src={imgSrc(c.cover)}
                 alt=""
                 sizes="88px"
-                quality={90}
+                quality={75}
                 className="absolute inset-0 w-full h-full object-cover"
               />
             )}

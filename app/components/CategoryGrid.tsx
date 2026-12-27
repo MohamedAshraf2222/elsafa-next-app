@@ -110,7 +110,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
           {items.map((p, i) => (
             <article key={p.id} className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
               <Link href={`/product/${p.id}`} className="group block">
-                <div className="relative aspect-square bg-gray-100 overflow-hidden">
+                <div data-float-avoid className="relative aspect-square bg-gray-100 overflow-hidden">
                   {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 4} sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw" quality={90} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                 </div>
               </Link>

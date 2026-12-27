@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { SearchX, AlertCircle, ChevronRight, ChevronLeft, X } from "lucide-react";
-import { norm, parsePrice, titleOf } from "../lib/utils";
+import { SearchX, AlertCircle, ChevronRight, ChevronLeft, X, MessageCircle, SlidersHorizontal } from "lucide-react";
+import { norm, parsePrice, titleOf, waLink } from "../lib/utils";
 import { rankByQuery, suggestQuery, vocabFromTexts } from "../lib/search";
 import { COLLECTIONS, inCollection } from "../lib/collections";
 import type { Product } from "../lib/types";
@@ -62,6 +62,10 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
   const [sort, setSort] = useState<CatalogueParams["sort"]>(initial.sort);
   const [page, setPage] = useState(Math.max(1, initial.page || 1));
   const [addedId, setAddedId] = useState<number | null>(null);
+  // خانة السعر بقت «مسودة» لحد ما يدوس طبّق، والفلاتر على الموبايل بتتقفل عشان النتايج تبان بدري
+  const [minDraft, setMinDraft] = useState(initial.min);
+  const [maxDraft, setMaxDraft] = useState(initial.max);
+  const [filtersOpen, setFiltersOpen] = useState(Boolean(initial.min || initial.max || initial.cat || initial.sort !== "default"));
   const topRef = useRef<HTMLDivElement>(null);
 
   const allProducts = useMemo<(Indexed & { _nm: string; _ct: string; _ds: string })[]>(
@@ -120,6 +124,35 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
   }, [allProducts, q, cat, collection, min, max, rangeInvalid, sort]);
 
   const suggestion = useMemo(() => (q.trim() && results.length === 0 ? suggestQuery(q, vocab) : null), [q, results, vocab]);
+
+  // أقل وأعلى سعر في الكتالوج: بيظهروا كتلميح في الخانات، عشان محدش يفتكرهم فلتر شغال
+  const bounds = useMemo(() => {
+    let lo = Infinity, hi = 0;
+    for (const p of allProducts) {
+      if (Number.isNaN(p._price) || p._price <= 0) continue;
+      if (p._price < lo) lo = p._price;
+      if (p._price > hi) hi = p._price;
+    }
+    return Number.isFinite(lo) ? { lo, hi } : { lo: 0, hi: 0 };
+  }, [allProducts]);
+
+  // نتايج صفر؟ بنعرض أقرب منتجات (بعد تصحيح الكلمة، أو من نفس القسم، أو أول الكتالوج)
+  const nearby = useMemo(() => {
+    if (results.length > 0) return [];
+    if (suggestion) {
+      const near = rankByQuery(allProducts, suggestion, (p) => ({ id: p.id, nm: p._nm, ct: p._ct, ds: p._ds, code: String(p.id), price: p._price }));
+      if (near.length) return near.slice(0, 8).map((r) => r.item);
+    }
+    if (cat) return allProducts.filter((p) => p.category === cat).slice(0, 8);
+    return allProducts.slice(0, 8);
+  }, [results.length, suggestion, allProducts, cat]);
+
+  // أكتر الأقسام اللي فيها نتايج: شرائح تضييق سريعة بدل ما يتنقل في ٢٤٥ منتج
+  const topCats = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of results) m.set(p.category, (m.get(p.category) ?? 0) + 1);
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, count]) => ({ name, count }));
+  }, [results]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const current = Math.min(page, totalPages);
@@ -202,23 +235,41 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
 
   return (
     <div ref={topRef} className="scroll-mt-[7.5rem]">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
+      <div className="mb-4 flex items-end justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-extrabold text-gray-900">{title}</h1>
           <p className="text-sm text-gray-500">
             {results.length.toLocaleString("en-US")} منتج
             {totalPages > 1 && <> · صفحة {current} من {totalPages}</>}
-            {hasFilter && <> · <button onClick={clearAll} className="font-bold hover:underline" style={{ color: "var(--brass)" }}>مسح الفلاتر</button></>}
+            {hasFilter && <> · <button onClick={clearAll} className="font-bold hover:underline" style={{ color: "var(--brass-ink)" }}>مسح الفلاتر</button></>}
           </p>
         </div>
+        {/* على الموبايل الفلاتر مقفولة: النتايج تبدأ في أول شاشة، والزرار بيقول لو فيه فلتر شغال */}
+        <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen}
+          className="md:hidden inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[color:var(--line)] bg-white px-3 text-[13px] font-bold text-gray-700 tap-44">
+          <SlidersHorizontal size={16} /> فلاتر{hasFilter ? " •" : ""}
+        </button>
+      </div>
 
+      <div className={`${filtersOpen ? "block" : "hidden"} md:block mb-5`}>
         <div className="flex flex-wrap items-center gap-3 bg-white border border-[color:var(--line)] rounded-xl p-2.5">
-          <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">السعر من:
-            <input value={minPrice} onChange={(e) => setFilter({ min: e.target.value })} inputMode="numeric" placeholder="500" className={`${fieldCls} w-24`} aria-label="أقل سعر" />
-          </label>
-          <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">إلى:
-            <input value={maxPrice} onChange={(e) => setFilter({ max: e.target.value })} inputMode="numeric" placeholder="2500" className={`${fieldCls} w-24`} aria-label="أعلى سعر" />
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">السعر من:
+              <input value={minDraft} onChange={(e) => setMinDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setFilter({ min: minDraft, max: maxDraft }); }}
+                inputMode="numeric" placeholder={String(bounds.lo)} className={`${fieldCls} w-24`} aria-label="أقل سعر" />
+            </label>
+            <label className="flex items-center gap-2 text-[13px] font-semibold text-gray-600">إلى:
+              <input value={maxDraft} onChange={(e) => setMaxDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setFilter({ min: minDraft, max: maxDraft }); }}
+                inputMode="numeric" placeholder={String(bounds.hi)} className={`${fieldCls} w-24`} aria-label="أعلى سعر" />
+            </label>
+            <button type="button" onClick={() => setFilter({ min: minDraft, max: maxDraft })}
+              className="btn-primary btn-sm px-4">طبّق السعر</button>
+            {(minPrice || maxPrice || minDraft || maxDraft) && (
+              <button type="button" onClick={() => { setMinDraft(""); setMaxDraft(""); setFilter({ min: "", max: "" }); }}
+                className="text-[13px] font-bold underline" style={{ color: "var(--brass-ink)" }}>مسح السعر</button>
+            )}
+          </div>
+          <span className="text-[11.5px] font-semibold text-gray-500 tabular-nums">الأسعار من {bounds.lo.toLocaleString("en-US")} لـ {bounds.hi.toLocaleString("en-US")} ج.م — سيب الخانات فاضية عشان تشوف الكل</span>
           <select value={sort} onChange={(e) => setFilter({ sort: e.target.value as CatalogueParams["sort"] })} aria-label="ترتيب المنتجات" className={`${fieldCls} text-[13px] font-semibold`}>
             <option value="default">الترتيب الافتراضي</option>
             <option value="asc">الأقل سعراً</option>
@@ -240,6 +291,20 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
         </div>
       )}
 
+      {/* تضييق سريع: أكتر الأقسام اللي فيها نتايج، بدل التمرير في مئات المنتجات */}
+      {q && results.length > 12 && topCats.length > 1 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-[12.5px] font-semibold text-gray-500">ضيِّق البحث:</span>
+          {topCats.map((c) => (
+            <button key={c.name} onClick={() => setFilter({ cat: c.name })} aria-pressed={cat === c.name}
+              className={`rounded-full border px-3 py-1.5 text-[12.5px] font-bold transition-colors ${cat === c.name ? "border-transparent text-white" : "border-[color:var(--line)] bg-white text-gray-700 hover:border-[color:var(--forest)]"}`}
+              style={cat === c.name ? { background: "var(--forest)" } : undefined}>
+              {c.name} <span className="tabular-nums opacity-70">({c.count.toLocaleString("en-US")})</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {rangeInvalid && (
         <div role="alert" className="mb-5 flex items-center justify-between gap-3 rounded-xl px-4 py-3" style={{ background: "#FFDAD6", color: "#93000A" }}>
           <span className="flex items-center gap-2 text-sm"><AlertCircle size={18} /> نطاق السعر غير صحيح: قيمة «من» لازم تكون أقل من قيمة «إلى».</span>
@@ -248,17 +313,42 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
       )}
 
       {results.length === 0 ? (
-        <div className="shop-card p-10 text-center flex flex-col items-center gap-3">
+        <div className="shop-card p-6 sm:p-10 text-center flex flex-col items-center gap-3">
           <span className="w-12 h-12 rounded-full flex items-center justify-center text-gray-500" style={{ background: "var(--stone)" }}><SearchX size={24} /></span>
-          <h2 className="text-lg font-bold text-gray-900">لا توجد منتجات مطابقة</h2>
+          <h2 className="text-lg font-bold text-gray-900">
+            {q ? <>مفيش نتائج لـ «{q}»</> : "لا توجد منتجات مطابقة للفلاتر"}
+          </h2>
+
           {suggestion && (
-            <button onClick={() => { setQ(suggestion); syncUrl({ ...params, q: suggestion, page: 1 }, "replace"); }}
-              className="text-[14px] font-bold underline" style={{ color: "var(--brass)" }}>
-              هل تقصد «{suggestion}»؟
+            <button onClick={() => { setQ(suggestion); setMinDraft(""); setMaxDraft(""); syncUrl({ ...params, q: suggestion, page: 1, min: "", max: "" }, "replace"); setMinPrice(""); setMaxPrice(""); }}
+              className="rounded-xl border-2 px-4 py-2 text-[15px] font-extrabold underline decoration-2 underline-offset-4"
+              style={{ borderColor: "var(--forest)", color: "var(--forest)" }}>
+              هل تقصد «{suggestion}»؟ اضغط للبحث
             </button>
           )}
-          <p className="text-sm text-gray-500 max-w-md">جرّب تعديل نطاق السعر أو اختيار قسم آخر لعرض جميع المنتجات المتوفرة.</p>
-          <button onClick={clearAll} className="btn-primary px-5 py-2.5 text-sm mt-1">مسح جميع الفلاتر</button>
+
+          <p className="text-sm text-gray-500 max-w-md">
+            {suggestion ? "جرّب الكلمة اللي فوق، أو شوف منتجات قريبة من اللي بتدور عليه تحت." : "جرّب تعديل نطاق السعر أو اختيار قسم آخر، أو اسألنا على واتساب."}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button onClick={clearAll} className="btn-primary px-5 py-2.5 text-sm">مسح جميع الفلاتر</button>
+            <a href={waLink(`مرحباً، بدوّر على «${q || "منتج"}» في مصنع الصفا ومش لاقيه على الموقع. ممكن تساعدوني؟`)}
+              target="_blank" rel="noopener noreferrer" className="btn-accent px-5 py-2.5 text-sm inline-flex items-center gap-2">
+              <MessageCircle size={18} /> اسألنا على واتساب
+            </a>
+          </div>
+
+          {nearby.length > 0 && (
+            <div className="w-full mt-5 text-right">
+              <h3 className="mb-3 text-[15px] font-extrabold text-gray-800">{suggestion ? `منتجات قريبة من «${suggestion}»` : "منتجات ممكن تعجبك"}</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 items-stretch">
+                {nearby.map((p, i) => (
+                  <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} showCode />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <>

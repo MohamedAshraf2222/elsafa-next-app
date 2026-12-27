@@ -221,7 +221,7 @@ export default function SearchBox() {
             <div className="px-4 pt-3 pb-1">
               {res?.corrected && (
                 <button type="button" onClick={() => goToResults({ preventDefault() {} } as React.FormEvent)}
-                  className="text-[12px] font-bold underline" style={{ color: "var(--brass)" }}>هل تقصد «{res.corrected}»؟</button>
+                  className="text-[12px] font-bold underline" style={{ color: "var(--brass-ink)" }}>هل تقصد «{res.corrected}»؟</button>
               )}
               <p className="text-[12.5px] font-extrabold text-gray-600">{countLine}</p>
             </div>
@@ -276,7 +276,7 @@ export default function SearchBox() {
             <div className="px-4 pt-2.5 pb-1">
               {res?.corrected && (
                 <button type="button" onClick={() => goToResults({ preventDefault() {} } as React.FormEvent)}
-                  className="text-[12.5px] font-bold underline" style={{ color: "var(--brass)" }}>هل تقصد «{res.corrected}»؟</button>
+                  className="text-[12.5px] font-bold underline" style={{ color: "var(--brass-ink)" }}>هل تقصد «{res.corrected}»؟</button>
               )}
               <p className="text-[13px] font-extrabold text-gray-700">{countLine}</p>
             </div>

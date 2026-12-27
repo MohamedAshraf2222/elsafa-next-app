@@ -95,7 +95,9 @@ export function rankByQuery<T>(items: T[], raw: string, key: (i: T) => RankKey):
       byPrice.push({ item: it, tier: 3, len: k.nm.length, id: k.id });
     }
   }
-  const list = hit.length ? hit : byPrice;
+  // كود مطابق بالظبط = نتيجة واحدة بس. من غير كده كان بيلزق معاه أرقام بتبدأ بنفس الكود
+  const exact = hit.filter((r) => r.tier === -1);
+  const list = exact.length ? exact : hit.length ? hit : byPrice;
   return list.sort((a, b) => a.tier - b.tier || a.len - b.len || a.id - b.id).map(({ item, tier }) => ({ item, tier }));
 }
 
@@ -232,6 +234,12 @@ export function search(index: CompiledIndex, rawQuery: string, limit = 8): Searc
 
   const rankTokens = tests.map((t) => t.tok);
   let matched = index.docs.filter((d) => tests.every((t) => t.test(d)));
+
+  // لو فيه كود مطابق بالظبط، هو لوحده اللي يظهر — مش معاه منتجات بتبدأ بنفس الرقم
+  if (tokens.every(isNumeric)) {
+    const exactCode = matched.filter((d) => tokens.every((t) => d.code === t));
+    if (exactCode.length) matched = exactCode;
+  }
 
   // آخر احتمال: السعر. بيشتغل بس لما البحث ملقاش لا كود ولا اسم (نفس قاعدة الكتالوج).
   if (!matched.length && tokens.every(isNumeric)) {

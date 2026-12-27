@@ -312,7 +312,7 @@ export default function CheckoutPage() {
             <span className="font-bold text-gray-800">الإجمالي {shipping === null ? "(قبل الشحن)" : ""}</span>
             <span className="price-main">{Math.max(0, totalPrice + (shipping ?? 0) - (applied?.discount ?? 0)).toLocaleString("en-US")} <span className="cur">ج.م</span></span>
           </div>
-          <Link href="/cart" className="block text-center mt-4 text-sm font-semibold hover:underline" style={{ color: "var(--brass)" }}>تعديل السلة</Link>
+          <Link href="/cart" className="block text-center mt-4 text-sm font-semibold hover:underline" style={{ color: "var(--brass-ink)" }}>تعديل السلة</Link>
         </aside>
       </div>
 

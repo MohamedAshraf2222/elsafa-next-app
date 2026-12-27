@@ -12,9 +12,33 @@ export default function AnimatedSteps({ steps }: { steps: string[] }) {
     items.forEach((li) => { if (!pending.includes(li)) li.dataset.in = "1"; }); // اللي باين أصلاً بيظهر على طول
     if (!pending.length) return;
     ol.dataset.armed = "1"; // قبل كده الخطوات ظاهرة بالكامل (من غير JS)
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { (e.target as HTMLElement).dataset.in = "1"; io.unobserve(e.target); } }), { threshold: 0.5 });
-    pending.forEach((li) => io.observe(li));
-    return () => io.disconnect();
+
+    let io: IntersectionObserver | null = null;
+    const show = (li: HTMLElement) => { li.dataset.in = "1"; io?.unobserve(li); };
+
+    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) show(e.target as HTMLElement); }), { threshold: 0.5 });
+    pending.forEach((li) => io!.observe(li));
+
+    // شبكة أمان: السكرول السريع ممكن يعدّي على خطوة قبل ما الـ IO يشوف ٥٠٪ منها، وكانت تفضل
+    // مخفية (الدايرة مصغّرة والكارت شفاف) لآخر الصفحة — وده اللي بيخلّي شكل القسم يبان مختلف.
+    // هنا بنكشفها من السكرول زي كروت المنتجات.
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        pending.forEach((li) => {
+          if (li.dataset.in !== "1" && li.getBoundingClientRect().top <= window.innerHeight * 0.9) show(li);
+        });
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      io?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
   return (
     <ol ref={ref} className="tl-list">

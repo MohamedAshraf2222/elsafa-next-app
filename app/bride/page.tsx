@@ -100,7 +100,8 @@ async function List() {
           <article className="rise shop-card" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
             {/* الهيدر: صور المنتجات + العنوان */}
             <div className="grid md:grid-cols-5">
-              <div className="md:col-span-2 p-4">
+              {/* الموبايل: العنوان والسعر وزرار الطلب قبل الصور، عشان الزرار ميتأخرش */}
+              <div className="order-2 md:order-1 md:col-span-2 p-4">
                 {covers.length > 0 ? (
                   <div className={`grid gap-2 ${covers.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                     {covers.map((c, j) => (
@@ -111,11 +112,16 @@ async function List() {
                 ) : <div className="w-full h-72 rounded-2xl bg-gray-100" />}
               </div>
 
-              <div className="md:col-span-3 p-6 flex flex-col">
+              <div className="order-1 md:order-2 md:col-span-3 p-6 flex flex-col">
                 <div className="flex flex-wrap items-center gap-2 mb-3">
                   <OfferCountdown endsAt={b.offer_ends_at} />
                 </div>
                 <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{withCounts(b.title, kinds, pieces)}</h2>
+                {/* زرار الطلب بدري: قبل الوصف وقايمة المحتويات الطويلة */}
+                <div data-cta className="mb-3 flex flex-wrap items-center gap-2">
+                  <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" data-cta className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={18} /> اطلب العرض</a>
+                  <a href={telLink} className="btn-primary btn-md inline-flex items-center gap-2" dir="ltr"><Phone size={16} /> {SITE.phoneLocal}</a>
+                </div>
                 {b.description && <p className="text-gray-600 leading-relaxed mb-4 whitespace-pre-line">{withCounts(b.description, kinds, pieces)}</p>}
                 <p className="text-sm text-gray-500 mb-2">{kinds} صنف · {pieces} قطعة</p>
 
