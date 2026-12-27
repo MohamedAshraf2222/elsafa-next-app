@@ -13,6 +13,8 @@ import type { Product, Bundle } from "../lib/types";
 import { offerMath } from "../lib/offer";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
+import HomeCategoryGrid from "./HomeCategoryGrid";
+import MobileHero from "./MobileHero";
 import SmartImg from "./SmartImg";
 import Reveal from "./Reveal";
 import { ProductCard, type Indexed } from "./ProductCard";
@@ -92,6 +94,13 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   // صورة الهيرو الثابتة (public/photos/hero.jpg)، ولو مش موجودة بنستخدم صورة أول قسم
   const [heroSrc, setHeroSrc] = useState(HERO_SRC);
 
+  // صور هيرو الموبايل: صورة المصنع الأساسية، وبعدها صورة أكبر قسم عندنا (أطقم سرير).
+  // التبديل بينهم بالشفافية كل ٦ ثوان، ولو مفيش صورة تانية بيفضل على الأولى.
+  const heroShots = useMemo(() => {
+    const second = categoryList[1]?.cover ? imgSrc(categoryList[1].cover) : "";
+    return second ? [HERO_SRC, second] : [HERO_SRC];
+  }, [categoryList]);
+
   const handleAdd = useCallback((e: React.MouseEvent, product: Indexed) => {
     e.preventDefault();
     addToCart({ id: product.id, description: product.description, price: Number.isNaN(product._price) ? 0 : product._price, image: product.images[0] || "" });
@@ -107,8 +116,11 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
   return (
     <div>
-      {/* ===== الهيرو ===== */}
-      <section className="hero-weave rise rounded-3xl overflow-hidden mb-4 text-white">
+      {/* ===== الهيرو (موبايل) ===== */}
+      <MobileHero images={heroShots} total={allProducts.length} />
+
+      {/* ===== الهيرو (كمبيوتر) ===== */}
+      <section className="hidden lg:block hero-weave rise rounded-3xl overflow-hidden mb-4 text-white">
         <div className="grid lg:grid-cols-12 gap-3 sm:gap-8 items-center px-4 py-5 sm:px-6 sm:py-9 md:px-12 md:py-12">
           <div className="lg:col-span-7 flex flex-col gap-2.5 sm:gap-5">
             <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[11.5px] sm:px-3.5 sm:py-1.5 sm:text-[13px] font-semibold">
@@ -180,11 +192,18 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
       {/* تصفح حسب القسم — أول حاجة بعد الهيرو، بدل شريط «تصفح سريع» المكرر */}
       <section id="categories" className="mb-4 sm:mb-10 scroll-mt-24">
-        <Reveal className="mb-3 sm:mb-5">
-          <h2 className="text-[20px] sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
-          <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
+        <Reveal className="mb-2 sm:mb-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[19px] leading-tight sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
+            {/* على الموبايل بنستبدل السطر التوضيحي بعدد الأقسام عشان الشبكة تبدأ أعلى */}
+            <span className="sm:hidden text-[12px] text-gray-500 tabular-nums">{categoryList.length} قسم</span>
+          </div>
+          <p className="hidden sm:block text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
         </Reveal>
-        <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+        <HomeCategoryGrid items={categoryList} total={allProducts.length} onPick={pickCategory} />
+        <div className="hidden lg:block">
+          <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+        </div>
       </section>
 
       {/* الموبايل: نفس الكروت لكن صف رفيع بيتسحب، من غير ما تعلق على الهيرو */}
