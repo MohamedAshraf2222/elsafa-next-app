@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const products = await getProducts();
-  const all = await getAllProductsIncludingHidden(); // عشان لو الرابط قديم والمنتج بقى مش متاح نقولها صريح
+  // لو الاستعلام ده وقع (شبكة/قاعدة بيانات) بنكمل بالكتالوج العادي بدل ما الصفحة تطلع فاضية
+  const all = await getAllProductsIncludingHidden().catch(() => products); // عشان لو الرابط قديم والمنتج بقى مش متاح نقولها صريح
   const product = all.find((p) => p.id === Number(id)) ?? null;
   if (!product) notFound(); // صفحة 404 حقيقية بدل صفحة بتقول "مش موجود" بكود 200
   const suggested = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);

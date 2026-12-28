@@ -35,6 +35,22 @@ export default function CheckoutPage() {
     const gov = e.target.value;
     setForm((f) => ({ ...f, gov, area: "" }));
   };
+  // كود الخصم اللي اتطبق في السلة بيوصل هنا في الرابط (?coupon=) — بنطبقه تلقائيًا مرة واحدة.
+  // بنستنى لحد ما السلة تتحمّل من المتصفح، لأن الحساب على إجمالي صفر بيرجّع «السلة فاضية».
+  const couponFromUrl = useRef(false);
+  useEffect(() => {
+    if (couponFromUrl.current || cart.length === 0) return;
+    const fromUrl = new URLSearchParams(window.location.search).get("coupon");
+    if (!fromUrl) return;
+    couponFromUrl.current = true;
+    setCoupon(fromUrl);
+    (async () => {
+      const r = await checkCoupon(fromUrl, totalPrice);
+      if (r.ok) { setApplied({ code: r.code, discount: r.discount }); setCouponMsg("تم تطبيق الخصم: " + r.discount.toLocaleString("en-US") + " ج.م"); }
+      else setCouponMsg(r.error);
+    })();
+  }, [cart.length, totalPrice]);
+
   // السلة اتغيرت؟ الخصم القديم مبقاش صح — بنعيد حسابه على الإجمالي الجديد بدل ما يفضل راكب غلط
   const cartTotalRef = useRef(totalPrice);
   useEffect(() => {
