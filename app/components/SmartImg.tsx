@@ -71,6 +71,9 @@ export default function SmartImg({ src, alt = "", className = "", sizes, priorit
     return (
       <>
         {!shown && <span aria-hidden="true" className="img-ld absolute inset-0" />}
+        {/* الصورة مش مستخبية ورا حالة JS: لما تكون في كاش المتصفح بترسم في أول باينت،
+            من غير ما نستنى onLoad. اللمعة اللي تحتها بتفضل باينة بس لو الصورة لسه بتتحمل
+            (أول زيارة أو نت بطيء)، والرجوع للرئيسية بعد صفحة منتج بقى فوري. */}
         <Image
           ref={ref}
           src={url}
@@ -79,7 +82,7 @@ export default function SmartImg({ src, alt = "", className = "", sizes, priorit
           sizes={sizes}
           priority={priority}
           quality={quality}
-          className={`${className} transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
+          className={className}
           onLoad={onLoad}
           onError={onError}
         />
