@@ -1,9 +1,9 @@
-import { PAYMENT_METHODS, SHIPPING_PENDING_NOTE, type PaymentKey } from "./shop-config";
-import type { PlacedOrder } from "./order";
+import { PAYMENT_METHODS, type PaymentKey } from "./shop-config";
+import { SHIPPING_AGREED, type PlacedOrder } from "./order";
 
 // نص الطلب اللي بيتبعت على واتساب. مكان واحد بس عشان الفاتورة والرسالة مايختلفوش:
 // كل سطر في الأصناف + إجمالي المنتجات + الخصم (لو فيه) + الشحن = الإجمالي اللي العميل شايفه.
-const shippingLabel = (n: number | null) => (n === null ? SHIPPING_PENDING_NOTE : n === 0 ? "مجاني" : `${n.toLocaleString("en-US")} ج.م`);
+const shippingLabel = (n: number | null) => (n === null ? SHIPPING_AGREED : n === 0 ? "مجاني" : `${n.toLocaleString("en-US")} ج.م`);
 
 export function orderMessage(o: PlacedOrder, notes?: string): string {
   const discount = Number(o.discount) || 0;

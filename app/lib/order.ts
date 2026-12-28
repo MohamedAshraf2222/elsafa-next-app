@@ -2,6 +2,8 @@
 import type { PaymentKey } from "./shop-config";
 
 export const SHIPPING_NOTE = "يُحسب بعد التأكيد";
+// الطلب اللي بيتسجل من غير محافظة: مفيش سعر شحن، وبنقولها صريحة بدل ما نخترع رقم
+export const SHIPPING_AGREED = "يتفق عليه على واتساب";
 
 // صنف داخل الطلب. ده بالظبط الشكل اللي بيتخزن في orders.items
 export type OrderItem = { id: number; name: string; qty: number; price: number; color?: string };

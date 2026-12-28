@@ -1,5 +1,5 @@
 import { LOGO_SRC, SITE, imgSrc } from "../lib/utils";
-import { SHIPPING_PENDING_NOTE } from "../lib/shop-config";
+import { SHIPPING_AGREED } from "../lib/order";
 
 // ألوان الفاتورة: غيّرهم هنا لو عايزها حمرا زي القديمة (ACCENT = "#c40000")
 const ACCENT = "#14352e";
@@ -88,7 +88,7 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
             )}
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span>الشحن</span>
-              <b>{data.shipping == null ? SHIPPING_PENDING_NOTE : data.shipping === 0 ? "مجاني" : money(data.shipping)}</b>
+              <b>{data.shipping == null ? SHIPPING_AGREED : data.shipping === 0 ? "مجاني" : money(data.shipping)}</b>
             </div>
           </>
         )}

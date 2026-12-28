@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { adminClient, serviceConfigured } from "../lib/supabase-server";
-import { areasOf, GOVERNORATES, needsArea, PAYMENT_METHODS, shippingFor, type PaymentKey } from "../lib/shop-config";
+import { PAYMENT_METHODS, shippingFor, type PaymentKey } from "../lib/shop-config";
 import { parsePrice } from "../lib/utils";
 import { blocked, hit } from "../lib/rate-limit";
 import type { CreateOrderInput, CreateOrderResult, OrderItem, PlacedOrder } from "../lib/order";
@@ -47,17 +47,15 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   const notes = String(input?.notes ?? "").trim();
   const payment = String(input?.payment ?? "");
 
-  if (name.length < 2 || name.length > 80) return fail("اكتب الاسم صح");
-  if (phone.length < 10 || phone.length > 15) return fail("رقم التليفون مش صحيح");
-  if (!(GOVERNORATES as readonly string[]).includes(gov)) return fail("اختار المحافظة");
-  // المحافظة اللي فيها أكتر من سعر: المنطقة إجبارية، ولازم تكون من مناطقها بالجدول
-  if (needsArea(gov) && !area) return fail("اختار المنطقة عشان نحسب الشحن");
-  if (area && !areasOf(gov).some((a) => a.area === area)) return fail("المنطقة مش من المحافظة اللي اخترتها. راجع الاختيار.");
-  if (address.length < 1) return fail("اكتب عنوان التوصيل");
-  // الإيميل اختياري: بنتحقق منه بس لو العميل كتبه — خانة فاضية مش خطأ ومبتوقفش الطلب
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail("الإيميل مش مظبوط. صحّحه أو سيب الخانة فاضية.");
-  if (notes.length > 600) return fail("الملاحظات طويلة أوي");
-  if (!(payment in PAYMENT_METHODS)) return fail("اختار طريقة الدفع");
+  // مفيش أي خانة إجبارية: العميل يقدر يبعت الطلب وهو فاضي، وبناخده زي ما هو.
+  // اللي بيتحقق منه هنا هو الطلب نفسه (منتجات موجودة، أسعار حقيقية، إجمالي مطابق)، مش بيانات العميل.
+  const cleanName = name.slice(0, 80);
+  const cleanPhone = phone.slice(0, 15);
+  const cleanNotes = notes.slice(0, 600);
+  // الإيميل اختياري: لو مكتوب غلط بنتجاهله بدل ما نوقف الطلب
+  const cleanEmail = !email || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : "";
+  // طريقة الدفع: أي قيمة مش معروفة بترجع للدفع عند الاستلام بدل ما نرفض الطلب
+  const cleanPayment = (payment in PAYMENT_METHODS ? payment : "cod") as PaymentKey;
 
   // الكميات بس اللي بتيجي من المتصفح. بنضّم أي تكرار وبنحدّ الكمية بـ 99.
   // الكمية بس هي اللي بتيجي من المتصفح. المفتاح = المنتج + اللون، فنفس المنتج بلونين = سطرين.
@@ -124,18 +122,18 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   const { data: row, error: insErr } = await sb
     .from("orders")
     .insert({
-      customer_name: name,
-      customer_phone: phone,
+      customer_name: cleanName,
+      customer_phone: cleanPhone,
       governorate: gov,
       address,
-      notes: notes || null,
+      notes: cleanNotes || null,
       items,
       subtotal,
       // العمود shipping في الجدول NOT NULL، فبنكتب 0 وبنعلّم "لسه بيتحسب" بالعمود shipping_pending
       shipping: shipping ?? 0,
       shipping_pending: shipping === null,
       total,
-      payment_method: payment,
+      payment_method: cleanPayment,
       status: "new",
       coupon_code: couponCode,
       discount,
@@ -146,9 +144,9 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   if (insErr || !row) return fail("مقدرناش نسجل الطلب. ابعتّه على واتساب وهنظبطه من عندنا.", "unavailable");
 
   // الإيميل بيتحفظ بعد تسجيل الطلب وبأفضل مجهود — لو العمود customer_email لسه مش موجود، الطلب بيكمل عادي
-  if (email) {
+  if (cleanEmail) {
     try {
-      const { error: mailErr } = await sb.from("orders").update({ customer_email: email }).eq("id", row.id);
+      const { error: mailErr } = await sb.from("orders").update({ customer_email: cleanEmail }).eq("id", row.id);
       if (mailErr) console.error("order email save failed:", mailErr.message);
     } catch (e) {
       console.error("order email save failed:", (e as Error).message);
@@ -185,15 +183,15 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     id: Number(row.id),
     number: String(row.number),
     createdAt: String(row.created_at),
-    customer: { name, phone, gov, ...(area ? { area } : {}), address, email: email || undefined },
+    customer: { name: cleanName, phone: cleanPhone, gov, ...(area ? { area } : {}), address, email: cleanEmail || undefined },
     items,
     subtotal,
     shipping,
     discount,
     couponCode,
     total,
-    payment: payment as PaymentKey,
-    notes: notes || undefined,
+    payment: cleanPayment,
+    notes: cleanNotes || undefined,
   };
 
   // إيميلات الطلب: تأكيد للعميل (لو كتب إيميل) + إشعار للمالك.

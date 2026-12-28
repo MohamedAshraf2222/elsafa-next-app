@@ -3,7 +3,7 @@ import { useState, useMemo, useDeferredValue, useEffect, useCallback, useRef, me
 import { useCart } from "../context/CartContext";
 import {
   ShoppingBag, Check, MapPin, MessageCircle, Factory, Tag, Truck, BadgeCheck, Flame,
-  LayoutGrid, SearchX, AlertCircle,
+  LayoutGrid, SearchX, AlertCircle, ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import type { Product, Bundle } from "../lib/types";
 import { offerMath } from "../lib/offer";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
+import CategoryTiles from "./CategoryTiles";
 import SmartImg from "./SmartImg";
 import Reveal from "./Reveal";
 import { ProductCard, type Indexed } from "./ProductCard";
@@ -107,14 +108,56 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
   return (
     <div>
-      {/* ===== الهيرو ===== */}
-      <section className="hero-weave rise rounded-3xl overflow-hidden mb-4 text-white">
+      {/* ===== الهيرو على الموبايل: صورة حقيقية من صور الموقع + تدرج فوقها، والزرارين برّا الصورة تحتها ===== */}
+      <div className="sm:hidden mb-4">
+        <div className="-mx-4 relative overflow-hidden text-white">
+          {heroSrc && (
+            <img
+              src={heroSrc}
+              alt=""
+              width={1024}
+              height={764}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              onError={() => setHeroSrc(heroSrc === HERO_SRC && heroImage ? imgSrc(heroImage) : "")}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          )}
+          {/* تدرج غامق فوق الصورة عشان الكلام يفضل مقروء على أي صورة */}
+          <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.5) 45%, rgba(0,0,0,.18) 100%)" }} />
+          <div className="relative px-4 pt-3 pb-4 min-h-[212px] flex flex-col">
+            <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-black/35 border border-white/25 px-2.5 py-1 text-[12.5px] font-semibold">
+              <MapPin size={13} /> {SITE.address}
+            </p>
+            <div className="mt-auto pt-7">
+              <p className="text-[12.5px] font-semibold text-white/85">من المصنع للتاجر مباشرة</p>
+              <h1 className="mt-1 max-w-[220px] text-[27px] font-extrabold leading-[1.2]">مفروشات جملة بسعر المصنع</h1>
+              <p className="mt-1.5 text-[12.5px] font-semibold text-white/80 tabular-nums">
+                {allProducts.length} منتج · شحن لكل المحافظات
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+          <button onClick={() => pickCategory(null)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-[13.5px] font-bold transition-colors hover:bg-gray-100" style={{ color: "var(--forest)" }}>
+            <ArrowLeft size={17} /> تصفح المنتجات
+          </button>
+          <a href={waLink("مرحباً، أريد الاستفسار عن أسعار الجملة")} target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13.5px] font-bold transition-colors hover:brightness-95" style={{ background: "#FFEFD6", color: "#5D4200" }}>
+            <MessageCircle size={17} /> اطلب عبر واتساب
+          </a>
+        </div>
+      </div>
+
+      {/* ===== الهيرو من 640px وطالع: زي ما هو بالظبط ===== */}
+      <section className="hidden sm:block hero-weave rise rounded-3xl overflow-hidden mb-4 text-white">
         <div className="grid lg:grid-cols-12 gap-3 sm:gap-8 items-center px-4 py-5 sm:px-6 sm:py-9 md:px-12 md:py-12">
           <div className="lg:col-span-7 flex flex-col gap-2.5 sm:gap-5">
             <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[12.5px] sm:px-3.5 sm:py-1.5 sm:text-[13px] font-semibold">
               <MapPin size={14} /> {SITE.address}
             </p>
-            <h1 className="text-[19px] sm:text-[28px] lg:text-[40px] font-extrabold leading-[1.28] sm:leading-[1.35]">مفروشات جملة بسعر المصنع في المحلة الكبرى</h1>
+            <div role="heading" aria-level={1} className="text-[19px] sm:text-[28px] lg:text-[40px] font-extrabold leading-[1.28] sm:leading-[1.35]">مفروشات جملة بسعر المصنع في المحلة الكبرى</div>
             {/* على الموبايل الفقرة بتتقص لسطرين عشان أول منتج يبان أسرع */}
             <p className="hidden sm:block text-white/75 leading-relaxed max-w-xl text-[15px]">
               أكثر من {allProducts.length} منتج في {categoryList.length} قسم: أطقم سرير، بطاطين، كوفرتات، فوط حمام وبشاكير، بسعر المصنع لتجار الجملة وتجهيز العرائس. أضف طلبك للسلة وأكده أونلاين أو عبر واتساب مباشرة.
@@ -207,7 +250,13 @@ export default function HomeClient({ products, bundles }: { products: Product[];
           <h2 className="text-[20px] sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
           <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
         </Reveal>
-        <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+        {/* الموبايل: شبكة ٤ في الصف ثابتة. من 640px وطالع: الصف الأفقي زي ما هو بالظبط */}
+        <div className="sm:hidden">
+          <CategoryTiles items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+        </div>
+        <div className="hidden sm:block">
+          <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+        </div>
       </section>
 
       {/* الموبايل: نفس الكروت لكن صف رفيع بيتسحب، من غير ما تعلق على الهيرو */}
