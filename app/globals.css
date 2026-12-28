@@ -305,3 +305,29 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
   .price-card-sm { font-size: 1.125rem; }
   .btn-sm-card { padding: .5rem 1rem; font-size: .8125rem; }
 }
+
+/* ===== مقياس واحد لعناوين h1 على الموبايل =====
+   كانت 19 / 19 / 24 / 28 / 30px على خمس صفحات. دلوقتي 26px لكل h1،
+   وعنوان صفحة المنتج بياخد درجة أقل (22px) بـ .pdp-title.
+   !important لأن كل h1 شايل كلاس Tailwind للحجم وده بيغلب قاعدة العنصر. */
+@media (max-width: 640px) {
+  h1 { font-size: 26px !important; line-height: 1.3 !important; letter-spacing: -0.2px; }
+  .pdp-title { font-size: 22px !important; }
+}
+
+
+/* ============================================================
+   الموبايل بس (أقل من 640px):
+   1) الزرار العايم بتاع واتساب اتشال خالص، ومفيش أي بديل مكانه.
+   2) الفوتر بقى آخر حاجة، فالمساحة اللي كان بيحجزها للزرار مش لازمة،
+      والحشو الكبير تحت المحتوى كان بيسيب شريط أبيض فاضي قبل الفوتر.
+   من 640px وطالع كل ده ما بيتطبقش: الزرار المدور والحشو زي ما هما بالظبط.
+   ============================================================ */
+@media (max-width: 639px) {
+  .float-wa { display: none; }
+  main.container { padding-bottom: 1rem; }
+  footer.site-footer {
+    margin-top: 1rem;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}

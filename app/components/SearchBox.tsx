@@ -50,7 +50,7 @@ function Row({ hit, onPick }: { hit: SearchHit; onPick: () => void }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13.5px] font-bold leading-snug line-clamp-2">{hit.name}</span>
-          <span className="block text-[11.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
+          <span className="block text-[12.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
         </span>
         <span className="shrink-0 text-[14px] font-extrabold tabular-nums" data-price style={{ color: "var(--forest)" }}>
           {canAdd ? `${price.toLocaleString("en-US")} ج.م` : PRICE_ON_REQUEST}
@@ -78,7 +78,7 @@ function WhatsAppFallback({ onPick, compact }: { onPick: () => void; compact?: b
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-extrabold leading-tight">مش لاقي اللي بتدور عليه؟</p>
-          <p className="text-[11px] text-gray-500 font-semibold leading-tight">ابعت صورة أو كود على واتساب ونقولك عليه</p>
+          <p className="text-[12.5px] text-gray-500 font-semibold leading-tight">ابعت صورة أو كود على واتساب ونقولك عليه</p>
         </div>
         <a href={waLink("مش لاقي منتج على الموقع، ممكن أسأل عن")} target="_blank" rel="noopener noreferrer" onClick={onPick}
           className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[12.5px] font-extrabold text-white"
@@ -129,7 +129,17 @@ export default function SearchBox() {
     return () => clearTimeout(t);
   }, [q, idx]);
 
-  const openMobile = () => { setOverlay(true); setQ(""); setRes(null); warm(); };
+  // فتح شاشة البحث على الموبايل ميمسحش الكلمة اللي اتكتبت: العميل بيرجع يزوّد على بحثه
+  // (لحاف -> لحاف الفرعونية) بدل ما يكتبه من الأول. الكيرسور بيروح آخر الكلمة.
+  const mobileInput = useRef<HTMLInputElement>(null);
+  const openMobile = () => {
+    setOverlay(true);
+    warm();
+    requestAnimationFrame(() => {
+      const el = mobileInput.current;
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+  };
   const closeAll = useCallback(() => { setOverlay(false); setDrop(false); }, []);
 
   useEffect(() => {
@@ -189,8 +199,8 @@ export default function SearchBox() {
       {/* ===== الموبايل: خانة البحث في الهيدر بعرض الشاشة، بتفتح شاشة البحث الكاملة ===== */}
       <button type="button" onClick={openMobile} aria-label="بحث"
         className="search-wrap md:hidden order-last w-full flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2.5">
-        <Search size={17} className="text-gray-400 shrink-0" />
-        <span className={`text-[15px] font-semibold truncate ${q ? "text-gray-800" : "text-gray-400"}`}>
+        <Search size={17} className="text-gray-600 shrink-0" />
+        <span className={`text-[15px] font-semibold truncate ${q ? "text-gray-800" : "text-gray-600"}`}>
           {q || "ابحث بالاسم أو الكود"}
         </span>
       </button>
@@ -198,7 +208,7 @@ export default function SearchBox() {
       {/* ===== الكمبيوتر: خانة بحث في الناف بار + قائمة اقتراحات تحتها ===== */}
       <div ref={boxRef} className="relative hidden md:block shrink min-w-[200px] w-[240px] lg:w-[280px] xl:w-[280px] 2xl:w-[340px]">
         <form onSubmit={goToResults} className="search-wrap flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2 w-full">
-          <Search size={16} className="text-gray-400 shrink-0" />
+          <Search size={16} className="text-gray-600 shrink-0" />
           <input
             ref={desktopInput}
             value={q}
@@ -207,10 +217,10 @@ export default function SearchBox() {
             onChange={(e) => { setQ(e.target.value); setDrop(true); if (!idx) warm(); }}
             placeholder="ابحث بالاسم أو الكود"
             aria-label="بحث"
-            className="w-full bg-transparent text-[16px] outline-none placeholder:text-gray-400"
+            className="w-full bg-transparent text-[16px] outline-none placeholder:text-[#5f6b66]"
           />
           {q && (
-            <button type="button" onClick={() => { setQ(""); setRes(null); desktopInput.current?.focus(); }} aria-label="مسح البحث" className="tap-44 rounded-lg text-gray-400 hover:text-gray-700">
+            <button type="button" onClick={() => { setQ(""); setRes(null); desktopInput.current?.focus(); }} aria-label="مسح البحث" className="tap-44 rounded-lg text-gray-600 hover:text-gray-700">
               <X size={15} />
             </button>
           )}
@@ -256,16 +266,17 @@ export default function SearchBox() {
             <form onSubmit={goToResults} className="search-wrap flex-1 flex items-center gap-2 bg-[color:var(--stone)] border border-transparent rounded-xl px-3 py-2">
               <Search size={17} className="text-gray-500 shrink-0" />
               <input
+                ref={mobileInput}
                 autoFocus
                 value={q}
                 enterKeyHint="search"
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="ابحث بالاسم أو الكود"
                 aria-label="بحث"
-                className="w-full bg-transparent text-[16px] font-semibold outline-none placeholder:text-gray-400"
+                className="w-full bg-transparent text-[16px] font-semibold outline-none placeholder:text-[#5f6b66]"
               />
               {q && (
-                <button type="button" onClick={() => setQ("")} aria-label="مسح البحث" className="tap-44 rounded-lg text-gray-400">
+                <button type="button" onClick={() => setQ("")} aria-label="مسح البحث" className="tap-44 rounded-lg text-gray-600">
                   <X size={16} />
                 </button>
               )}

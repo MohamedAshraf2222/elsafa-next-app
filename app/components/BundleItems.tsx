@@ -88,8 +88,8 @@ export default function BundleItems({ items, gift }: { items: BundleItem[]; gift
                 <div className="relative z-20 flex gap-1.5 px-2 pt-2 overflow-x-auto" aria-label="ألوان المنتج">
                   {it.images.slice(0, 8).map((im, k) => (
                     <button key={k} type="button" onClick={() => setPicked((p) => ({ ...p, [it.id]: k }))} aria-label={`اللون ${k + 1}`}
-                      className={`relative shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 ${k === sel ? "border-[color:var(--brass)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                      <SmartImg src={imgSrc(im)} alt="" sizes="40px" quality={90} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                      className={`relative shrink-0 w-11 h-11 rounded-lg overflow-hidden border-2 ${k === sel ? "border-[color:var(--brass)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                      <SmartImg src={imgSrc(im)} alt="" sizes="44px" quality={90} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -105,7 +105,7 @@ export default function BundleItems({ items, gift }: { items: BundleItem[]; gift
                       {it.qty > 1 && <b className="block text-gray-800">{(it.unit * it.qty).toLocaleString("en-US")} ج.م للـ{qtyLabel(it.qty)}</b>}
                     </span>
                   ) : <span />}
-                  <Link href={`/product/${it.id}`} className="relative z-20 font-semibold hover:underline" style={{ color: "var(--forest)" }}>التفاصيل</Link>
+                  <Link href={`/product/${it.id}`} className="relative z-20 font-semibold hover:underline inline-flex items-center min-h-11" style={{ color: "var(--forest)" }}>التفاصيل</Link>
                 </div>
               </div>
             </div>

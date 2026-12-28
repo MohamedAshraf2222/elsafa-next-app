@@ -1,5 +1,6 @@
 // إعدادات الشحن والدفع. غيّر القيم هنا وهتظهر في الفاتورة ورسالة الواتساب.
 // المفاتيح (cod / instapay / vodafone) هي اللي بتتخزن في جدول orders، واللافتات العربية بتظهر للعميل بس.
+import { feeFor } from "./shipping-rates";
 
 export type PaymentKey = "cod" | "instapay" | "vodafone";
 
@@ -23,53 +24,29 @@ export const GOVERNORATES = [
 // المحافظة اللي بتظهر محددة أول ما الصفحة تفتح
 export const DEFAULT_GOVERNORATE = "الغربية";
 
-// مصاريف الشحن لكل محافظة بالجنيه. المحافظة اللي مش مكتوبة هنا بيظهر لها "الشحن يُحسب بعد تأكيد الطلب".
-// مثال: { "الغربية": 50, "القاهرة": 70 }
-// سيبها فاضية زي ما هي لحد ما تحدد الأسعار، والسلوك هيفضل زي دلوقتي بالظبط.
-// مصاريف الشحن لكل محافظة بالجنيه — نفس أسعار نسخة التجار، والمصدر الوحيد للأرقام دي:
-// صفحة الشحن وصفحة الطلب والفاتورة كلهم بيقروا من هنا. غيّر السعر هنا بس.
-export const SHIPPING_FEES: Record<string, number> = {
-  "الغربية": 135,
-  "القاهرة": 145,
-  "الجيزة": 135,
-  "الإسكندرية": 135,
-  "البحيرة": 135,
-  "الشرقية": 135,
-  "كفر الشيخ": 135,
-  "المنوفية": 135,
-  "دمياط": 135,
-  "القليوبية": 135,
-  "الدقهلية": 135,
-  "الإسماعيلية": 145,
-  "السويس": 200,
-  "بورسعيد": 145,
-  "الفيوم": 155,
-  "بني سويف": 155,
-  "المنيا": 155,
-  "أسيوط": 155,
-  "سوهاج": 165,
-  "قنا": 185,
-  "الأقصر": 205,
-  "أسوان": 225,
-  "الوادي الجديد": 280,
-  "البحر الأحمر": 240,
-  "جنوب سيناء": 290,
-  "مطروح": 210,
-};
-
-// محافظات بتتسعّر عند الطلب (مش في الجدول)
-export const SHIPPING_ON_REQUEST = ["شمال سيناء"];
+// أسعار الشحن نفسها مش في الملف ده: مكانها الوحيد app/lib/shipping-rates.ts (جدول الشركة بالمنطقة).
+// الملف ده بيعيد تصديرها، فأي صفحة بتستورد من هنا بتقرا نفس الأرقام بالظبط.
+export {
+  RATE_CARD_CARRIER,
+  RATE_CARD_EFFECTIVE,
+  SHIPPING_RATES,
+  SHIPPING_ON_REQUEST,
+  SHIPPING_FROM,
+  SHIPPING_TO,
+  areasOf,
+  needsArea,
+  type ShippingArea,
+} from "./shipping-rates";
 
 export const SHIPPING_DAYS_NOTE = "التوصيل خلال يومين";
 // 14 يوم للاسترجاع العادي (تغيير رأي)، و30 يوم لو المنتج فيه عيب — الرقم ده بيظهر للعميل وفي بيانات جوجل
 export const RETURNS_DAYS = 14;
 export const RETURNS_NOTE = "استبدال واسترجاع خلال 14 يوم";
-export const SHIPPING_FROM = Math.min(...Object.values(SHIPPING_FEES));
 
 export const SHIPPING_PENDING_NOTE = "الشحن يُحسب بعد تأكيد الطلب";
 
-// بيرجّع مصاريف الشحن، أو null لو المحافظة لسه مش متسعّرة
-export const shippingFor = (gov: string): number | null => (gov in SHIPPING_FEES ? SHIPPING_FEES[gov] : null);
+// بيرجّع مصاريف الشحن بالظبط، أو null لو المحافظة لسه مش متسعّرة أو المنطقة لسه ما اتاختارتش
+export const shippingFor = (gov: string, area?: string): number | null => feeFor(gov, area);
 
 export function paymentNote(p: PaymentKey): string {
   if (p === "instapay") return INSTAPAY_ADDRESS ? `حوّل على إنستاباي: ${INSTAPAY_ADDRESS}` : "هنبعتلك بيانات التحويل بعد تأكيد الطلب";

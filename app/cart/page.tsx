@@ -2,7 +2,7 @@
 import { cartKey, useCart } from "../context/CartContext";
 import { Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { imgSrc, PRICE_ON_REQUEST, waLink } from "../lib/utils";
+import { fmtPrice, imgSrc, PRICE_ON_REQUEST, waLink } from "../lib/utils";
 import { SHIPPING_FROM } from "../lib/shop-config";
 import SmartImg from "../components/SmartImg";
 
@@ -49,7 +49,7 @@ export default function CartPage() {
               <div className="flex-grow text-center sm:text-right">
                 <h3 className="font-semibold text-gray-800 line-clamp-1">{item.description.split("|")[0]}</h3>
                 {item.color && <p className="mt-1 text-[13px] font-semibold text-gray-500">اللون: <span className="text-gray-800">{item.color}</span></p>}
-                <p className="price-card mt-1">{item.price > 0 ? <>{item.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</p>
+                <p className="price-card mt-1">{item.price > 0 ? <>{fmtPrice(item.price)} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</p>
               </div>
 
               {/* أزرار الكمية 44×44 عشان الصباع ميجيبش غلط */}
@@ -83,7 +83,7 @@ export default function CartPage() {
         </div>
         <div className="flex justify-between items-center mb-4">
           <span className="text-gray-600">الشحن:</span>
-          <span className="font-semibold text-right">من {SHIPPING_FROM} ج.م حسب المحافظة<span className="block text-[11px] text-gray-500 font-normal">بيتحدد في صفحة الطلب حسب محافظتك</span></span>
+          <span className="font-semibold text-right">من {SHIPPING_FROM} ج.م حسب المنطقة<span className="block text-[11px] text-gray-500 font-normal">بيتحدد في صفحة الطلب حسب محافظتك ومنطقتك</span></span>
         </div>
         <div className="flex justify-between items-center mb-6 pt-4 border-t border-[color:var(--line)]">
           <span className="text-xl font-bold text-gray-800">الإجمالي (قبل الشحن):</span>

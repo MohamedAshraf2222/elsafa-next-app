@@ -35,7 +35,7 @@ const shippingLabel = (o: PlacedOrder) =>
   o.shipping == null ? SHIPPING_PENDING_NOTE.replace(/^الشحن\s+/, "") : o.shipping === 0 ? "مجاني" : money(o.shipping);
 
 const placeLine = (o: PlacedOrder) =>
-  [o.customer.gov, o.customer.address].map((s) => String(s ?? "").trim()).filter(Boolean).join(" · ");
+  [o.customer.gov, o.customer.area, o.customer.address].map((s) => String(s ?? "").trim()).filter(Boolean).join(" · ");
 
 // رقم التليفون لرابط tel: — لازم يبقى بصيغة دولية من غير صفر في الأول.
 // بنغطي: 01208588969 و+201208588969 و201208588969 و00201208588969 ومسافات/شرطات.
@@ -239,7 +239,7 @@ function ownerMail(o: PlacedOrder) {
       <tr><td style="padding:12px 14px;font-size:13px;color:#3d4a45;line-height:2;">
         <b style="color:${ACCENT};">الاسم:</b> ${esc(o.customer.name)}<br>
         <b style="color:${ACCENT};">التليفون:</b> ${tel ? `<a href="tel:${esc(tel)}" dir="ltr" style="color:${ACCENT};text-decoration:none;font-weight:700;">${esc(o.customer.phone)}</a>` : `<span dir="ltr">${esc(o.customer.phone)}</span>`}<br>
-        <b style="color:${ACCENT};">المحافظة:</b> ${esc(o.customer.gov)}<br>
+        <b style="color:${ACCENT};">المحافظة:</b> ${esc(o.customer.gov)}${o.customer.area ? ` — ${esc(o.customer.area)}` : ""}<br>
         <b style="color:${ACCENT};">العنوان:</b> ${esc(o.customer.address)}<br>
         ${notes ? `<b style="color:${ACCENT};">ملاحظات العميل:</b> <span style="color:#7a1f3d;font-weight:700;">${esc(notes)}</span><br>` : ""}
         <b style="color:${ACCENT};">الدفع:</b> ${esc(PAYMENT_METHODS[o.payment])}
@@ -258,7 +258,7 @@ function ownerMail(o: PlacedOrder) {
     ``,
     `الاسم: ${o.customer.name}`,
     `التليفون: ${o.customer.phone}`,
-    `المحافظة: ${o.customer.gov}`,
+    `المحافظة: ${o.customer.gov}${o.customer.area ? ` — ${o.customer.area}` : ""}`,
     `العنوان: ${o.customer.address}`,
     ...(notes ? [`ملاحظات العميل: ${notes}`] : []),
     `الدفع: ${PAYMENT_METHODS[o.payment]}`,

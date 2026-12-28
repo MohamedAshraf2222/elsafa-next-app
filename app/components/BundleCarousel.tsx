@@ -102,14 +102,14 @@ export default function BundleCarousel({ slides }: { slides: BundleSlide[] }) {
 
       {n > 1 && (
         <div className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-3">
-          <button onClick={() => go(-1)} aria-label="السابق" className="w-6 h-6 rounded-full bg-white/80 hover:bg-white flex items-center justify-center text-gray-700"><ChevronRight size={16} /></button>
+          <button onClick={() => go(-1)} aria-label="السابق" className="relative after:content-[''] after:absolute after:left-1/2 after:top-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-11 after:w-11 w-6 h-6 rounded-full bg-white/80 hover:bg-white flex items-center justify-center text-gray-700"><ChevronRight size={16} /></button>
           <div className="flex gap-1.5">
             {slides.map((s, idx) => (
-              <button key={s.id} onClick={() => setI(idx)} aria-label={`عرض ${idx + 1}`} className="h-1.5 rounded-full transition-all"
+              <button key={s.id} onClick={() => setI(idx)} aria-label={`عرض ${idx + 1}`} className="relative h-1.5 rounded-full transition-all after:content-[''] after:absolute after:left-0 after:right-0 after:top-1/2 after:-translate-y-1/2 after:h-11"
                 style={{ width: idx === i ? 22 : 7, background: idx === i ? "var(--brass)" : "#d9c9a6" }} />
             ))}
           </div>
-          <button onClick={() => go(1)} aria-label="التالي" className="w-6 h-6 rounded-full bg-white/80 hover:bg-white flex items-center justify-center text-gray-700"><ChevronLeft size={16} /></button>
+          <button onClick={() => go(1)} aria-label="التالي" className="relative after:content-[''] after:absolute after:left-1/2 after:top-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-11 after:w-11 w-6 h-6 rounded-full bg-white/80 hover:bg-white flex items-center justify-center text-gray-700"><ChevronLeft size={16} /></button>
         </div>
       )}
     </section>

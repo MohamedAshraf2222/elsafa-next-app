@@ -81,6 +81,13 @@ export const pricedOf = (v: string | number): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+// سعر للعرض: فواصل إنجليزي (12,500) مهما كان السعر متخزّن رقم أو نص.
+// كل مكان بيعرض سعر للعميل بيستخدم الدالة دي بدل ما يكتب الرقم بإيده.
+export const fmtPrice = (v: string | number | null | undefined): string => {
+  const n = parsePrice((v ?? "") as string | number);
+  return Number.isFinite(n) ? n.toLocaleString("en-US") : String(v ?? "");
+};
+
 export function parsePrice(v: string | number): number {
   if (typeof v === "number") return v;
   const cleaned = norm(String(v).replace(/[٬،,]/g, "").replace(/٫/g, ".")).replace(/[^\d.]/g, "");

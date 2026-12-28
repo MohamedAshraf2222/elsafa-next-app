@@ -6,7 +6,7 @@ import { useCart } from "../context/CartContext";
 import { useToast } from "../components/Toast";
 import Invoice, { type InvoiceData } from "../components/Invoice";
 import { SITE, waLink } from "../lib/utils";
-import { GOVERNORATES, PAYMENT_METHODS, paymentNote, shippingFor, SHIPPING_PENDING_NOTE, type PaymentKey } from "../lib/shop-config";
+import { areasOf, GOVERNORATES, needsArea, PAYMENT_METHODS, paymentNote, shippingFor, SHIPPING_FROM, SHIPPING_PENDING_NOTE, type PaymentKey } from "../lib/shop-config";
 import { checkCoupon, createOrder, markOrderSent } from "./actions";
 import type { PlacedOrder } from "../lib/order";
 import { orderMessage } from "../lib/order-text";
@@ -16,7 +16,7 @@ const govLabel = (n: number | null) => (n === null ? SHIPPING_PENDING_NOTE : n =
 export default function CheckoutPage() {
   const { cart, totalPrice, clearCart } = useCart();
   const toast = useToast();
-  const [form, setForm] = useState({ name: "", phone: "", gov: "", address: "", email: "", notes: "", payment: "cod" as PaymentKey });
+  const [form, setForm] = useState({ name: "", phone: "", gov: "", area: "", address: "", email: "", notes: "", payment: "cod" as PaymentKey });
   const [placed, setPlaced] = useState<PlacedOrder | null>(null); // الطلب المسجّل على السيرفر
   const [open, setOpen] = useState(false); // نافذة الفاتورة
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +31,18 @@ export default function CheckoutPage() {
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const govRef = useRef<HTMLSelectElement>(null);
+  const areaRef = useRef<HTMLSelectElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
     setFieldErr((prev) => { if (!prev[k]) return prev; const next = { ...prev }; delete next[k]; return next; });
+  };
+  // المحافظة اتغيرت؟ المنطقة بتتصفّر، لأن مناطق كل محافظة غير التانية
+  const setGov = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const gov = e.target.value;
+    setForm((f) => ({ ...f, gov, area: "" }));
+    setFieldErr((prev) => { if (!prev.gov && !prev.area) return prev; const next = { ...prev }; delete next.gov; delete next.area; return next; });
   };
   // السلة اتغيرت؟ الخصم القديم مبقاش صح — بنعيد حسابه على الإجمالي الجديد بدل ما يفضل راكب غلط
   const cartTotalRef = useRef(totalPrice);
@@ -62,6 +69,8 @@ export default function CheckoutPage() {
     if (!form.phone.trim()) errs.phone = "رقم التليفون مطلوب";
     else if (digits.length < 10 || digits.length > 15) errs.phone = "اكتب رقم تليفون صحيح";
     if (!form.gov.trim()) errs.gov = "اختار المحافظة";
+    // المحافظة اللي فيها أكتر من سعر: لازم العميل يختار منطقه، مفيش سعر بنفترضه
+    if (needsArea(form.gov) && !form.area.trim()) errs.area = "اختار المنطقة عشان نحسب الشحن";
     if (!form.address.trim()) errs.address = "العنوان مطلوب";
     // الإيميل اختياري: بنتحقق منه بس لو اتكتب — فاضي مش خطأ
     const mail = form.email.trim();
@@ -81,7 +90,17 @@ export default function CheckoutPage() {
     );
   }
 
-  const shipping = shippingFor(form.gov);
+  const shipping = shippingFor(form.gov, form.area);
+  // مناطق المحافظة اللي العميل ممكن يختار منها. لو المحافظة كلها بسعر واحد مفيش اختيار أصلًا.
+  const areaChoices = areasOf(form.gov);
+  const areaRequired = needsArea(form.gov);
+  // السعر مبيظهرش غير لما المنطقة تتحدد، ومبنخترعش سعر في النص
+  // قبل ما يختار محافظة بنقول «من أقل سعر» بدل «يُحسب بعد تأكيد الطلب»:
+  // السلة بتوعد برقم والطلب مينفعش يسحبه في لحظة التأكيد.
+  const shippingText = !form.gov
+    ? `من ${SHIPPING_FROM.toLocaleString("en-US")} ج.م`
+    : areaRequired && !form.area ? "اختار المنطقة" : govLabel(shipping);
+  const shippingHint = !form.gov ? "حسب المحافظة والمنطقة" : "";
 
   // الفاتورة بتتبني من الطلب اللي رجع من السيرفر (رقم وأسعار من قاعدة البيانات)
   const invoiceOf = (o: PlacedOrder): InvoiceData => ({
@@ -106,11 +125,11 @@ export default function CheckoutPage() {
 
   // نص احتياطي لو السيرفر وقع: نفس الرسالة من السلة اللي في المتصفح
   const fallbackText = () =>
-    `طلب جديد من الموقع\nالاسم: ${form.name}\nالتليفون: ${form.phone}\nالمحافظة: ${form.gov}\nالعنوان: ${form.address}\n\nالمنتجات:\n` +
+    `طلب جديد من الموقع\nالاسم: ${form.name}\nالتليفون: ${form.phone}\nالمحافظة: ${form.gov}${form.area ? ` — ${form.area}` : ""}\nالعنوان: ${form.address}\n\nالمنتجات:\n` +
     cart.map((i) => `• ${i.description.split("|")[0].trim()}${i.color ? ` — اللون: ${i.color}` : ""} × ${i.quantity} = ${(i.price * i.quantity).toLocaleString("en-US")} ج.م`).join("\n") +
     `\n\nإجمالي المنتجات: ${totalPrice.toLocaleString("en-US")} ج.م` +
     (applied && applied.discount > 0 ? `\nخصم (${applied.code}): -${applied.discount.toLocaleString("en-US")} ج.م` : "") +
-    `\nالشحن: ${SHIPPING_PENDING_NOTE}\nالإجمالي: ${Math.max(0, totalPrice - (applied?.discount ?? 0)).toLocaleString("en-US")} ج.م\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
+    `\nالشحن: ${shipping === null ? SHIPPING_PENDING_NOTE : `${shipping.toLocaleString("en-US")} ج.م`}\nالإجمالي: ${Math.max(0, totalPrice + (shipping ?? 0) - (applied?.discount ?? 0)).toLocaleString("en-US")} ج.م\nطريقة الدفع: ${PAYMENT_METHODS[form.payment]}` +
     (form.notes ? `\n\nملاحظات: ${form.notes}` : "");
 
   const submit = async (e: React.FormEvent) => {
@@ -119,7 +138,7 @@ export default function CheckoutPage() {
     const errs = checkForm();
     if (Object.keys(errs).length > 0) {
       setFieldErr(errs);
-      const first = errs.name ? nameRef.current : errs.phone ? phoneRef.current : errs.gov ? govRef.current : errs.address ? addressRef.current : emailRef.current;
+      const first = errs.name ? nameRef.current : errs.phone ? phoneRef.current : errs.gov ? govRef.current : errs.area ? areaRef.current : errs.address ? addressRef.current : emailRef.current;
       if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
       return;
     }
@@ -128,7 +147,7 @@ export default function CheckoutPage() {
     setError(null);
     try {
       const res = await createOrder({
-        customer: { name: form.name, phone: form.phone, gov: form.gov, address: form.address, email: form.email.trim() || undefined },
+        customer: { name: form.name, phone: form.phone, gov: form.gov, area: form.area.trim() || undefined, address: form.address, email: form.email.trim() || undefined },
         notes: form.notes,
         payment: form.payment,
         items: cart.map((i) => ({ id: i.id, qty: i.quantity, color: i.color })),
@@ -222,13 +241,25 @@ export default function CheckoutPage() {
           </div>
           <div>
             <label htmlFor="co-gov" className="mb-1.5 block text-[13px] font-bold text-gray-700">المحافظة</label>
-            <select id="co-gov" ref={govRef} autoComplete="address-level1" className="field" value={form.gov} onChange={set("gov")} aria-label="المحافظة"
+            <select id="co-gov" ref={govRef} autoComplete="address-level1" className="field" value={form.gov} onChange={setGov} aria-label="المحافظة"
               aria-invalid={!!fieldErr.gov} aria-describedby={fieldErr.gov ? "err-gov" : undefined} style={fieldErr.gov ? errStyle : undefined}>
               <option value="">اختار المحافظة</option>
               {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
             </select>
             <ErrLine id="err-gov" msg={fieldErr.gov} />
           </div>
+          {areaRequired && (
+            <div>
+              <label htmlFor="co-area" className="mb-1.5 block text-[13px] font-bold text-gray-700">المنطقة</label>
+              <select id="co-area" ref={areaRef} className="field" value={form.area} onChange={set("area")} aria-label="المنطقة"
+                aria-invalid={!!fieldErr.area} aria-describedby={fieldErr.area ? "err-area" : "hint-area"} style={fieldErr.area ? errStyle : undefined}>
+                <option value="">اختار المنطقة</option>
+                {areaChoices.map((a) => <option key={a.area}>{a.area}</option>)}
+              </select>
+              <ErrLine id="err-area" msg={fieldErr.area} />
+              {!fieldErr.area && <p id="hint-area" className="mt-1.5 text-[12.5px] text-gray-500">سعر الشحن بيختلف جوه المحافظة، فاختار منطقتك عشان يتحسب صح.</p>}
+            </div>
+          )}
           <div>
             <label htmlFor="co-address" className="mb-1.5 block text-[13px] font-bold text-gray-700">العنوان بالتفصيل</label>
             <input id="co-address" ref={addressRef} autoComplete="street-address" className="field" value={form.address} onChange={set("address")} placeholder="العنوان بالتفصيل" aria-label="العنوان بالتفصيل"
@@ -267,7 +298,7 @@ export default function CheckoutPage() {
 
           <button data-cta type="submit" disabled={busy} className="btn-accent btn-lg w-full disabled:opacity-60 inline-flex items-center justify-center gap-2">
             {busy && <Loader2 size={20} className="animate-spin" />}
-            {placed ? "عرض الفاتورة" : busy ? "جاري تسجيل الطلب..." : "إنشاء الفاتورة"}
+            {placed ? "عرض الفاتورة" : busy ? "جاري تسجيل الطلب..." : "تأكيد الطلب"}
           </button>
           <p className="text-sm text-gray-500">
             {placed ? `الطلب رقم ${placed.number} اتسجل. لو عايز تطلب حاجة تانية، أفرّغ السلة وابدأ من جديد.` : "هيتسجل طلبك برقم فاتورة، وتقدر تبعته على واتساب أو تنزّله."}
@@ -306,7 +337,10 @@ export default function CheckoutPage() {
           )}
           <div className="flex justify-between text-sm py-3 border-t border-[color:var(--line)]">
             <span className="text-gray-600">الشحن</span>
-            <span className="font-semibold">{govLabel(shipping)}</span>
+            <span className="font-semibold text-right">
+              {shippingText}
+              {shippingHint && <span className="block text-[11.5px] text-gray-500 font-normal">{shippingHint}</span>}
+            </span>
           </div>
           <div className="flex justify-between items-center pt-3 border-t border-[color:var(--line)]">
             <span className="font-bold text-gray-800">الإجمالي {shipping === null ? "(قبل الشحن)" : ""}</span>
@@ -329,7 +363,7 @@ export default function CheckoutPage() {
           <button data-cta type="submit" form="checkout-form" disabled={busy}
             className="btn-accent btn-md inline-flex shrink-0 items-center justify-center gap-2 disabled:opacity-60">
             {busy ? <Loader2 size={18} className="animate-spin" /> : null}
-            {placed ? "عرض الفاتورة" : "إنشاء الفاتورة"}
+            {placed ? "عرض الفاتورة" : "تأكيد الطلب"}
           </button>
         </div>
       </div>

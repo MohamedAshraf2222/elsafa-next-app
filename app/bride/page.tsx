@@ -7,7 +7,7 @@ import { getProducts } from "../lib/products";
 import { categoriesOf } from "../lib/categories";
 import { brideLd, pageMeta } from "../lib/seo";
 import type { Bundle, Product } from "../lib/types";
-import { SITE, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
+import { SITE, fmtPrice, imgSrc, parsePrice, telLink, waLink } from "../lib/utils";
 import BundleItems from "../components/BundleItems";
 import OfferCountdown from "../components/OfferCountdown";
 import OfferGate from "../components/OfferGate";
@@ -89,7 +89,7 @@ async function List() {
   );
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5 md:space-y-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {bundles.map((b, i) => {
         const { comps, kinds, m, pieces, covers, msg, gift } = views[i];
@@ -105,7 +105,7 @@ async function List() {
                 {covers.length > 0 ? (
                   <div className={`grid gap-2 ${covers.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                     {covers.map((c, j) => (
-                      <SmartImg key={j} src={imgSrc(c)} alt="" quality={90} loading={i === 0 ? "eager" : "lazy"} decoding="async"
+                      <SmartImg key={j} src={imgSrc(c)} alt={`${withCounts(b.title, kinds, pieces)} — صورة من العرض`} quality={90} loading={i === 0 ? "eager" : "lazy"} decoding="async"
                         className={`w-full object-cover rounded-2xl ${covers.length > 1 ? "h-36" : "h-72"}`} />
                     ))}
                   </div>
@@ -123,11 +123,11 @@ async function List() {
                   <a href={telLink} className="btn-primary btn-md inline-flex items-center gap-2" dir="ltr"><Phone size={16} /> {SITE.phoneLocal}</a>
                 </div>
                 {b.description && <p className="text-gray-600 leading-relaxed mb-4 whitespace-pre-line">{withCounts(b.description, kinds, pieces)}</p>}
-                <p className="text-sm text-gray-500 mb-2">{kinds} صنف · {pieces} قطعة</p>
+                <p className="text-sm text-[#4b5563] mb-2">{kinds} صنف · {pieces} قطعة</p>
 
                 <div className="mt-auto pt-4 border-t border-[color:var(--line)] flex flex-wrap items-end justify-between gap-4">
                   <div className="leading-tight">
-                    <span className="price-main">{price > 0 ? price.toLocaleString("en-US") : b.price} <span className="cur">ج.م</span></span>
+                    <span className="price-main">{price > 0 ? price.toLocaleString("en-US") : fmtPrice(b.price)} <span className="cur">ج.م</span></span>
                   </div>
                   <div data-cta className="flex flex-wrap gap-3">
                     <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" data-cta className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={20} /> اطلب العرض</a>
@@ -158,7 +158,7 @@ async function List() {
               <div className="leading-tight">
                 <p className="font-extrabold text-gray-800 text-lg">عجبك العرض؟ اطلبه دلوقتي</p>
                 <p className="text-sm text-gray-600 mt-1">
-                  {kinds} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString("en-US") : b.price} ج.م</b>
+                  {kinds} صنف · {pieces} قطعة بسعر <b>{price > 0 ? price.toLocaleString("en-US") : fmtPrice(b.price)} ج.م</b>
                 </p>
               </div>
               <div data-cta className="flex flex-wrap gap-3">
@@ -206,7 +206,7 @@ export default function BridePage() {
         </Suspense>
         <p className="text-center mt-6 text-sm">
           <Link href="/shipping" className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>الشحن لكل المحافظات</Link>
-          <span className="text-gray-400"> · </span>
+          <span className="text-gray-600"> · </span>
           <Link href="/" className="font-semibold hover:underline" style={{ color: "var(--forest)" }}>العودة للكتالوج</Link>
         </p>
       </section>

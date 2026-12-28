@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageCircle, Phone } from "lucide-react";
 import { pageMeta } from "../lib/seo";
+import { SHIPPING_FROM, SHIPPING_TO } from "../lib/shop-config";
 import { SITE, telLink, waLink } from "../lib/utils";
 
 // صفحة هبوط لبحث «مفروشات المحلة». النصوص كلها من الكوبي المعتمد بالحرف.
@@ -44,7 +45,7 @@ const FAQ = [
   },
   {
     q: "الشحن بكام وبيوصل إمتى؟",
-    a: "بنشحن من المحلة الكبرى لكل محافظات مصر. سعر الشحن ثابت لكل محافظة وبيبدأ من 135 ج.م، وبيظهر لوحده في صفحة الطلب قبل ما تأكد. التوصيل خلال يومين، وبنحدد معاك الميعاد بالظبط وقت تأكيد الطلب. ولو الكمية كبيرة بنتفق معاك على سعر شحن مناسب. والأوردرات الكبيرة أو المخصوصة بننفّذها نفس يوم تأكيد الطلب.",
+    a: `بنشحن من المحلة الكبرى لكل محافظات مصر. سعر الشحن ثابت لكل منطقة وبيبدأ من ${SHIPPING_FROM} ج.م وأعلى سعر ${SHIPPING_TO} ج.م، وبيظهر لوحده في صفحة الطلب قبل ما تأكد. التوصيل خلال يومين، وبنحدد معاك الميعاد بالظبط وقت تأكيد الطلب. ولو الكمية كبيرة بنتفق معاك على سعر شحن مناسب. والأوردرات الكبيرة أو المخصوصة بننفّذها نفس يوم تأكيد الطلب.`,
   },
   {
     q: "أدفع إزاي؟ وفيه عربون؟",
@@ -61,7 +62,46 @@ const FAQ = [
 ];
 
 // نفس الـJSON المعتمد، بيتحط في الصفحة كسكريبت واحد. سكيما المتجر في الـlayout زي ما هي.
-const MAHALLA_LD = `{"@context":"https://schema.org","@graph":[{"@type":"LocalBusiness","@id":"https://elsafafactory.com/#store","name":"مصنع الصفا للمفروشات","url":"https://elsafafactory.com/mahalla","telephone":"+201132877010","image":"https://elsafafactory.com/og.jpg","address":{"@type":"PostalAddress","streetAddress":"شارع قسم ثالث","addressLocality":"المحلة الكبرى","addressRegion":"الغربية","addressCountry":"EG"},"areaServed":"EG","sameAs":["https://www.facebook.com/elsafafactory/"],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday"],"opens":"09:00","closes":"21:00"}]},{"@type":"FAQPage","@id":"https://elsafafactory.com/mahalla#faq","mainEntity":[{"@type":"Question","name":"إزاي أطلب من المصنع؟","acceptedAnswer":{"@type":"Answer","text":"ضيف المنتجات اللي عايزها للسلة، اكتب بياناتك، واعمل الفاتورة وابعتها على واتساب. أو كلمنا على 01132877010. الفاتورة لوحدها مش تأكيد للطلب، والطلب بيتأكد لما نرد عليك ونتأكد من التوافر وتكلفة الشحن، وبعدها بنشحنه."}},{"@type":"Question","name":"بتبيعوا جملة ولا قطاعي؟ والحد الأدنى للجملة كام؟","acceptedAnswer":{"@type":"Answer","text":"الاتنين، بنبيع جملة وقطاعي. الحد الأدنى لطلب الجملة 30,000 ج.م. الأسعار المعروضة قطاعي بس محسوبة بسعر الجملة، والتجار ليهم خصم أكبر."}},{"@type":"Question","name":"السعر للطقم ولا للقطعة؟","acceptedAnswer":{"@type":"Answer","text":"السعر المعروض للطقم كامل مش للقطعة. يعني لما تلاقي «فوطه 4 قطع قطن ديجراديه» بـ450 ج.م، الـ450 دي سعر الأربع قطع مع بعض، مش سعر القطعة الواحدة."}},{"@type":"Question","name":"الشحن بكام وبيوصل إمتى؟","acceptedAnswer":{"@type":"Answer","text":"بنشحن من المحلة الكبرى لكل محافظات مصر. سعر الشحن ثابت لكل محافظة وبيبدأ من 135 ج.م، وبيظهر لوحده في صفحة الطلب قبل ما تأكد. التوصيل خلال يومين، وبنحدد معاك الميعاد بالظبط وقت تأكيد الطلب. ولو الكمية كبيرة بنتفق معاك على سعر شحن مناسب. والأوردرات الكبيرة أو المخصوصة بننفّذها نفس يوم تأكيد الطلب."}},{"@type":"Question","name":"أدفع إزاي؟ وفيه عربون؟","acceptedAnswer":{"@type":"Answer","text":"كاش عند الاستلام، أو إنستاباي، أو فودافون كاش. أي أوردر عليه عربون، وقيمته بتتحدد حسب الطلب وبالاتفاق مع العميل، وبيتدفع إنستاباي أو فودافون كاش، والباقي كاش عند الاستلام. ومتحوّلش أي مبلغ قبل ما نأكد الطلب ونبعتلك بيانات التحويل."}},{"@type":"Question","name":"ينفع أرجّع أو أستبدل؟","acceptedAnswer":{"@type":"Answer","text":"للمستهلك: خلال 14 يوم من الاستلام تقدر ترجّع أو تستبدل من غير ما تبدي أسباب، بشرط إن المنتج بحالته الأصلية، من غير استعمال أو غسيل، وبالتغليف ومعاه الفاتورة. ولو فيه عيب، عندك 30 يوم للاستبدال أو الاسترجاع من غير أي تكلفة. للتجار: شروط الاستبدال بتتحدد بالاتفاق وقت تأكيد الطلب."}},{"@type":"Question","name":"فين المصنع ومواعيد العمل؟","acceptedAnswer":{"@type":"Answer","text":"المصنع في شارع قسم ثالث، المحلة. مواعيد العمل من السبت للخميس، من 9 الصبح لـ 9 بالليل، والجمعة مغلق. التليفون: 01132877010."}}]}]}`;
+// بيانات جوجل للصفحة: نفس مصفوفة FAQ فوق، فالسؤال والجواب والأسعار مصدرهم واحد ومستحيل يختلفوا.
+const MAHALLA_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "https://elsafafactory.com/#store",
+      name: "مصنع الصفا للمفروشات",
+      url: "https://elsafafactory.com/mahalla",
+      telephone: "+201132877010",
+      image: "https://elsafafactory.com/og.jpg",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "شارع قسم ثالث",
+        addressLocality: "المحلة الكبرى",
+        addressRegion: "الغربية",
+        addressCountry: "EG",
+      },
+      areaServed: "EG",
+      sameAs: ["https://www.facebook.com/elsafafactory/"],
+      openingHoursSpecification: [
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
+          opens: "09:00",
+          closes: "21:00",
+        },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://elsafafactory.com/mahalla#faq",
+      mainEntity: FAQ.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ],
+});
 
 export default function MahallaPage() {
   return (
@@ -83,7 +123,7 @@ export default function MahallaPage() {
             <li key={c.href}>
               <Link href={c.href} className="flex items-center justify-between gap-3 py-2.5 text-gray-700 hover:text-[color:var(--forest)]">
                 <span className="font-semibold">{c.text}</span>
-                <span className="text-sm text-gray-400 shrink-0">التفاصيل ›</span>
+                <span className="text-sm text-gray-600 shrink-0">التفاصيل ›</span>
               </Link>
             </li>
           ))}
@@ -103,7 +143,7 @@ export default function MahallaPage() {
       <section className="shop-card p-6 mb-6">
         <h2 className="text-xl md:text-2xl font-extrabold text-gray-800 mb-3">الشحن والتوصيل</h2>
         <p className="text-gray-700 leading-loose mb-4">
-          بنشحن من المحلة الكبرى لكل محافظات مصر. سعر الشحن ثابت لكل محافظة، بيبدأ من 135 ج.م، وبيظهر لوحده في صفحة الطلب قبل ما تأكد، وبيتكتب في الفاتورة. التوصيل خلال يومين، وبنحدد معاك الميعاد بالظبط وقت تأكيد الطلب.
+          بنشحن من المحلة الكبرى لكل محافظات مصر. سعر الشحن ثابت لكل منطقة، بيبدأ من {SHIPPING_FROM} ج.م وأعلى سعر {SHIPPING_TO} ج.م، وبيظهر لوحده في صفحة الطلب قبل ما تأكد، وبيتكتب في الفاتورة. التوصيل خلال يومين، وبنحدد معاك الميعاد بالظبط وقت تأكيد الطلب.
         </p>
         <p className="text-gray-700 leading-loose mb-4">لو الكمية كبيرة، كلمنا على واتساب ونتفق معاك على سعر شحن مناسب. والأوردرات الكبيرة أو المخصوصة بننفّذها نفس يوم تأكيد الطلب.</p>
         <Link href="/shipping" className="btn-primary btn-md inline-flex items-center gap-2">الشحن لكل المحافظات</Link>

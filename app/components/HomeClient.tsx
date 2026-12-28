@@ -13,8 +13,6 @@ import type { Product, Bundle } from "../lib/types";
 import { offerMath } from "../lib/offer";
 import BundleCarousel, { type BundleSlide } from "./BundleCarousel";
 import CategoryRow from "./CategoryRow";
-import HomeCategoryGrid from "./HomeCategoryGrid";
-import MobileHero from "./MobileHero";
 import SmartImg from "./SmartImg";
 import Reveal from "./Reveal";
 import { ProductCard, type Indexed } from "./ProductCard";
@@ -94,13 +92,6 @@ export default function HomeClient({ products, bundles }: { products: Product[];
   // صورة الهيرو الثابتة (public/photos/hero.jpg)، ولو مش موجودة بنستخدم صورة أول قسم
   const [heroSrc, setHeroSrc] = useState(HERO_SRC);
 
-  // صور هيرو الموبايل: صورة المصنع الأساسية، وبعدها صورة أكبر قسم عندنا (أطقم سرير).
-  // التبديل بينهم بالشفافية كل ٦ ثوان، ولو مفيش صورة تانية بيفضل على الأولى.
-  const heroShots = useMemo(() => {
-    const second = categoryList[1]?.cover ? imgSrc(categoryList[1].cover) : "";
-    return second ? [HERO_SRC, second] : [HERO_SRC];
-  }, [categoryList]);
-
   const handleAdd = useCallback((e: React.MouseEvent, product: Indexed) => {
     e.preventDefault();
     addToCart({ id: product.id, description: product.description, price: Number.isNaN(product._price) ? 0 : product._price, image: product.images[0] || "" });
@@ -116,14 +107,11 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
   return (
     <div>
-      {/* ===== الهيرو (موبايل) ===== */}
-      <MobileHero images={heroShots} total={allProducts.length} />
-
-      {/* ===== الهيرو (كمبيوتر) ===== */}
-      <section className="hidden lg:block hero-weave rise rounded-3xl overflow-hidden mb-4 text-white">
+      {/* ===== الهيرو ===== */}
+      <section className="hero-weave rise rounded-3xl overflow-hidden mb-4 text-white">
         <div className="grid lg:grid-cols-12 gap-3 sm:gap-8 items-center px-4 py-5 sm:px-6 sm:py-9 md:px-12 md:py-12">
           <div className="lg:col-span-7 flex flex-col gap-2.5 sm:gap-5">
-            <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[11.5px] sm:px-3.5 sm:py-1.5 sm:text-[13px] font-semibold">
+            <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[12.5px] sm:px-3.5 sm:py-1.5 sm:text-[13px] font-semibold">
               <MapPin size={14} /> {SITE.address}
             </p>
             <h1 className="text-[19px] sm:text-[28px] lg:text-[40px] font-extrabold leading-[1.28] sm:leading-[1.35]">مفروشات جملة بسعر المصنع في المحلة الكبرى</h1>
@@ -142,7 +130,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
               </a>
             </div>
             {/* عدد المنتجات: على الموبايل مفيش صورة هيرو، فبنعرضه هنا */}
-            <p className="lg:hidden text-[11.5px] font-semibold text-white/70 tabular-nums">
+            <p className="lg:hidden text-[12.5px] font-semibold text-white/70 tabular-nums">
               {allProducts.length}+ منتج · أسعار المصنع مباشرة بدون وسطاء
             </p>
           </div>
@@ -151,22 +139,18 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             <div className="hidden lg:block lg:col-span-5">
               <div className="relative rounded-2xl overflow-hidden border border-white/20 shadow-md">
                 {/* ملف عادي من public/hero.webp: من غير next/image، من غير تحسين، ومن غير أي تغيير في الصيغة.
-                    width/height ثابتين عشان الصفحة متتحركش وهو بيتحمّل.
-                    الـ<source> هنا مش تفصيلة: البلوك ده مخفي تحت lg:، والصورة اللي جوّه عنصر مخفي
-                    (display:none) المتصفح بيحمّلها برضه لأن مكانه بيبقى ٠×٠ فوق الشاشة.
-                    فبنجعل الـsrc عن طريق source بميديا lg وبس، والموبايل مابينزّلش الملف الأصلي
-                    خالص (موبايل الهيرو بقى ليه صورته المصغّرة لوحده). */}
-                <picture>
-                  <source media="(min-width: 1024px)" srcSet={heroSrc} />
-                  <img
-                    alt="تشكيلة مفروشات مصنع الصفا"
-                    width={1200}
-                    height={800}
-                    decoding="async"
-                    onError={() => setHeroSrc(heroSrc === HERO_SRC && heroImage ? imgSrc(heroImage) : "")}
-                    className="w-full h-80 object-cover"
-                  />
-                </picture>
+                    width/height ثابتين عشان الصفحة متتحركش وهو بيتحمّل، وأولوية عالية لأنه أول حاجة بتظهر. */}
+                <img
+                  src={heroSrc}
+                  alt="تشكيلة مفروشات مصنع الصفا"
+                  width={1200}
+                  height={800}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  onError={() => setHeroSrc(heroSrc === HERO_SRC && heroImage ? imgSrc(heroImage) : "")}
+                  className="w-full h-80 object-cover"
+                />
                 <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold" style={{ background: "rgba(0,30,23,.88)" }}>
                   <span>أسعار المصنع مباشرة بدون وسطاء</span>
                   <span className="tabular-nums text-white/80">{allProducts.length}+ منتج</span>
@@ -219,18 +203,11 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
       {/* تصفح حسب القسم — أول حاجة بعد الهيرو، بدل شريط «تصفح سريع» المكرر */}
       <section id="categories" className="mb-4 sm:mb-10 scroll-mt-24">
-        <Reveal className="mb-2 sm:mb-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-[19px] leading-tight sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
-            {/* على الموبايل بنستبدل السطر التوضيحي بعدد الأقسام عشان الشبكة تبدأ أعلى */}
-            <span className="sm:hidden text-[12px] text-gray-500 tabular-nums">{categoryList.length} قسم</span>
-          </div>
-          <p className="hidden sm:block text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
+        <Reveal className="mb-3 sm:mb-5">
+          <h2 className="text-[20px] sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
+          <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
         </Reveal>
-        <HomeCategoryGrid items={categoryList} total={allProducts.length} onPick={pickCategory} />
-        <div className="hidden lg:block">
-          <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
-        </div>
+        <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
       </section>
 
       {/* الموبايل: نفس الكروت لكن صف رفيع بيتسحب، من غير ما تعلق على الهيرو */}
@@ -243,7 +220,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
               <span className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center" style={{ background: "var(--stone)", color: "var(--forest)" }}><t.icon size={18} /></span>
               <div className="leading-snug">
                 <h3 className="font-bold text-gray-900 text-[13px]">{t.title}</h3>
-                <p className="text-[11.5px] text-gray-500">{t.text}</p>
+                <p className="text-[12.5px] text-gray-500">{t.text}</p>
               </div>
             </article>
           ))}
@@ -251,16 +228,14 @@ export default function HomeClient({ products, bundles }: { products: Product[];
       </section>
 
       <div className="flex flex-col">
-          {/* عروض العروسة: على الموبايل بتيجي أول حاجة بعد الأقسام، زي الكمبيوتر بالظبط.
-              قبل كده كانت بعد أول صف منتجات، وشبكة الأقسام الجديدة (٨٤٧ بكسل) نزّلتها
-              لتحت خالص فبقيت مش باينة في أول شاشتين. */}
-          <div className="order-1 lg:order-none">
+          {/* عروض العروسة: على الموبايل بتنزل بعد أول صف منتجات عشان أول منتج يبان أسرع */}
+          <div className="order-2 lg:order-none">
             <BundleCarousel slides={slides} />
           </div>
 
           {/* أقسام: تخفيضات / الأكثر مبيعاً / تصفيات / وصل حديثاً (الفاضي مبيظهرش) */}
           {sections.map((c, ci) => (
-            <section key={c.key} className={`mb-6 sm:mb-10 ${ci === 0 ? "order-2 lg:order-none" : "order-3 lg:order-none"}`}>
+            <section key={c.key} className={`mb-6 sm:mb-10 ${ci === 0 ? "order-1 lg:order-none" : "order-3 lg:order-none"}`}>
               <Reveal className="flex items-end justify-between gap-4 mb-3 sm:mb-5">
                 <div className="flex items-center gap-3">
                   <span className="w-1.5 h-10 rounded-full" style={{ background: c.color }} />
@@ -269,17 +244,13 @@ export default function HomeClient({ products, bundles }: { products: Product[];
                     <p className="hidden sm:block text-sm text-gray-500">{c.blurb}</p>
                   </div>
                 </div>
-                <button onClick={() => pickCollection(c.key)} className="font-bold text-sm hover:underline shrink-0" style={{ color: "var(--forest)" }}>
+                <button onClick={() => pickCollection(c.key)} className="font-bold text-sm hover:underline shrink-0 min-h-11 inline-flex items-center" style={{ color: "var(--forest)" }}>
                   عرض الكل ({c.items.length})
                 </button>
               </Reveal>
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
                 {c.items.slice(0, 4).map((p, i) => (
-                  /* index بيستخدمه الكارت في حاجتين: تأخير الحركة (بيتحسب بالعمود فمش بيتأثر)،
-                     وتحميل الصورة بأولوية لو index < 4. الأقسام اللي تحت أول شاشة مبتحتاجش
-                     تحميل مسبق، فبنبعت رقم أكبر من ٤ عشان صورها تتحمّل عادي مع السكرول.
-                     كل صف كان بيحمّل ٤ صور مسبقاً، ٤ صفوف = ١٦ صورة بتزاحم أول رسم للصفحة. */
-                  <ProductCard key={p.id} product={p} index={ci === 0 ? i : i + 4} added={addedId === p.id} onAdd={handleAdd} variant="home" />
+                  <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} variant="home" />
                 ))}
               </div>
             </section>

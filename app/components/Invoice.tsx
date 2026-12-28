@@ -10,7 +10,7 @@ export type InvoiceItem = { id: number; name: string; code: string; qty: number;
 export type InvoiceData = {
   number: string;
   dateLabel: string;
-  customer: { name: string; phone: string; gov: string; address: string };
+  customer: { name: string; phone: string; gov: string; area?: string; address: string };
   items: InvoiceItem[];
   subtotal?: number;
   discount?: number;        // الخصم بكود الكوبون (لو فيه)
@@ -27,7 +27,8 @@ const COLS = "40px minmax(0,1fr) 34px 52px 62px";
 const NUM = { fontVariantNumeric: "tabular-nums", direction: "ltr" } as const;
 
 // سطر المكان: بيجمع المحافظة والعنوان ويشيل الفواصل الفاضية (كان بيطلع "--" لو العنوان فاضي)
-const placeLine = (gov: string, address: string) => [gov, address].map((s) => (s ?? "").trim()).filter(Boolean).join(" · ");
+const placeLine = (gov: string, area: string | undefined, address: string) =>
+  [gov, area, address].map((s) => (s ?? "").trim()).filter(Boolean).join(" · ");
 
 export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.Ref<HTMLDivElement> }) {
   const pieces = data.items.reduce((s, i) => s + i.qty, 0);
@@ -51,7 +52,7 @@ export default function Invoice({ data, ref }: { data: InvoiceData; ref?: React.
         {data.customer.name && (
           <div style={{ marginTop: 4, padding: "6px 8px", background: SOFT, borderRadius: 8 }}>
             العميل: <b>{data.customer.name}</b> · <span dir="ltr">{data.customer.phone}</span>
-            {placeLine(data.customer.gov, data.customer.address) && <><br />{placeLine(data.customer.gov, data.customer.address)}</>}
+            {placeLine(data.customer.gov, data.customer.area, data.customer.address) && <><br />{placeLine(data.customer.gov, data.customer.area, data.customer.address)}</>}
           </div>
         )}
       </div>

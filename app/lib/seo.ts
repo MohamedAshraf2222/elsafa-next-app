@@ -1,5 +1,6 @@
 import { SITE, imgSrc, parsePrice, titleOf } from "./utils";
-import { RETURNS_DAYS, SHIPPING_FEES } from "./shop-config";
+import { RETURNS_DAYS } from "./shop-config";
+import { BASE_FEE_BY_GOV } from "./shipping-rates";
 import { SOCIAL_LINKS, STORE_HOURS } from "./shop-config";
 
 // رابط الموقع الأساسي. الدومين الرسمي هو الافتراضي، ومتغير NEXT_PUBLIC_SITE_URL يقدر يغيّره لو احتاجنا.
@@ -47,10 +48,11 @@ export const businessLd = {
     : {}),
 };
 
-// تفاصيل الشحن لجوجل: بنجمع المحافظات اللي ليها نفس السعر في بند واحد
+// تفاصيل الشحن لجوجل: جوجل بياخد سعر واحد للمحافظة، فبنستخدم سعر المدينة الأساسية
+// (الجدول الكامل بالمنطقة في صفحة الشحن، والحساب الحقيقي في feeFor)
 const shippingDetailsLd = () => {
   const groups = new Map<number, string[]>();
-  for (const [gov, fee] of Object.entries(SHIPPING_FEES)) {
+  for (const [gov, fee] of Object.entries(BASE_FEE_BY_GOV)) {
     const arr = groups.get(fee) ?? [];
     arr.push(gov);
     groups.set(fee, arr);

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useCart } from "../../context/CartContext";
 import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, Flame, ZoomIn, PackageSearch } from "lucide-react";
 import Link from "next/link";
-import { parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, titleOf, colorsOf, isColorsLine, hexOf, norm } from "../../lib/utils";
+import { fmtPrice, parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, titleOf, colorsOf, isColorsLine, hexOf, norm } from "../../lib/utils";
 import { SHIPPING_FROM, SHIPPING_DAYS_NOTE } from "../../lib/shop-config";
 import { badgeFor, discountPercent } from "../../lib/collections";
 import type { Product } from "../../lib/types";
@@ -99,7 +99,7 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
                 </button>
               </>
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-[13px] text-gray-400">لا توجد صورة</div>
+              <div className="flex h-full w-full items-center justify-center text-[13px] text-gray-600">لا توجد صورة</div>
             )}
             <div className="pointer-events-none absolute right-2 top-2 z-10 flex flex-wrap items-center justify-end gap-1.5">
               <span className="shop-badge text-white" style={{ background: "var(--forest)" }}>{product.category}</span>
@@ -123,7 +123,7 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
         </div>
 
         <div className="flex w-full flex-col justify-center md:w-1/2">
-          <h1 className="mb-1.5 text-[19px] font-extrabold leading-snug text-gray-800 md:mb-2 md:text-[30px] md:leading-relaxed">{title}</h1>
+          <h1 className="pdp-title mb-1.5 text-[19px] font-extrabold leading-snug text-gray-800 md:mb-2 md:text-[30px] md:leading-relaxed">{title}</h1>
           <p className="text-[13px] text-gray-500 md:text-[13px]">كود المنتج: <span className="ltr-code text-[13.5px] font-semibold text-gray-600" dir="ltr">{`elsafa-${product.id}`}</span></p>
 
           <div className="mt-2 border-y border-[color:var(--line)] py-2.5 md:mt-5 md:py-4">
@@ -134,7 +134,7 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
               </p>
             )}
             <div className="price-main">
-              {hasPrice ? <>{product.price} <span className="cur">جنيه مصري</span></> : PRICE_ON_REQUEST}
+              {hasPrice ? <>{fmtPrice(product.price)} <span className="cur">جنيه مصري</span></> : PRICE_ON_REQUEST}
             </div>
           </div>
 
@@ -178,7 +178,7 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
             {added ? "تمت الإضافة" : "أضف إلى السلة"}
           </button>
           )}
-          <a href={waLink(`أريد الاستفسار عن: ${title}${hasPrice ? ` - السعر ${product.price} ج.م` : ""}${activeColor ? ` - اللون: ${activeColor}` : ""}`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
+          <a href={waLink(`أريد الاستفسار عن: ${title}${hasPrice ? ` - السعر ${fmtPrice(product.price)} ج.م` : ""}${activeColor ? ` - اللون: ${activeColor}` : ""}`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
             data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">
             <MessageCircle size={19} /> اسأل أو اطلب عبر واتساب
           </a>
@@ -223,7 +223,7 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-3.5">
                     <h3 className="line-clamp-2 text-[13.5px] font-bold leading-relaxed text-gray-900">{titleOf(p.description)}</h3>
-                    <span className="price-card mt-auto">{p.price} <span className="cur">ج.م</span></span>
+                    <span className="price-card mt-auto">{fmtPrice(p.price)} <span className="cur">ج.م</span></span>
                   </div>
                 </article>
               </Link>

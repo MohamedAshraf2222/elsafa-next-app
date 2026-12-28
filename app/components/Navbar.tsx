@@ -76,12 +76,12 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   return (
     <>
     <nav ref={navRef} className="nav-glass sticky top-0 z-50">
-      <div className="container mx-auto px-4 min-h-16 flex flex-wrap items-center justify-between gap-3 md:gap-4 py-2 md:py-0">
+      <div className="container mx-auto px-4 min-h-[56px] flex flex-wrap items-center justify-between gap-3 md:gap-4 py-1 md:min-h-16 md:py-0">
         <Link href="/" className="flex items-center gap-3 shrink-0" onClick={goHome}>
           <Logo size={44} />
           <span className="leading-tight">
             <span className="block text-lg font-extrabold whitespace-nowrap" style={{ color: "var(--forest)" }}>{SITE.name}</span>
-            <span className="hidden sm:block text-[11px] text-gray-500 whitespace-nowrap">{SITE.tagline}</span>
+            <span className="hidden sm:block text-[12.5px] text-gray-500 whitespace-nowrap">{SITE.tagline}</span>
           </span>
         </Link>
 
@@ -105,7 +105,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
               <div className={`${catOpen ? "block" : "hidden"} absolute top-full mt-3 right-0 w-64 bg-white border border-[color:var(--line)] rounded-2xl shadow-lg p-2 max-h-[70vh] overflow-auto`}>
                 {categories.map((c) => (
                   <Link key={c.slug} href={`/category/${c.slug}`} className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 text-sm font-semibold text-gray-700">
-                    <span>{c.label}</span><span className="text-xs text-gray-400 tabular-nums">{c.count}</span>
+                    <span>{c.label}</span><span className="text-xs text-gray-600 tabular-nums">{c.count}</span>
                   </Link>
                 ))}
               </div>
@@ -133,7 +133,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
         <div className="rise xl:hidden fixed inset-x-0 bottom-0 z-50 bg-white border-t border-[color:var(--line)] shadow-lg px-4 py-3 flex flex-col overflow-y-auto"
           style={{ overscrollBehavior: "contain", top: navH }}>
           {links.map((l) => {
-            const cls = `py-3 font-semibold border-b border-[color:var(--line)] last:border-0 ${isActive(l.href) ? "text-[color:var(--brass)]" : "text-gray-700"}`;
+            const cls = `py-3 font-semibold border-b border-[color:var(--line)] last:border-0 ${isActive(l.href) ? "text-[color:var(--brass-ink)]" : "text-gray-700"}`;
             return l.href.includes("#") ? (
               <a key={l.href} href={l.href} onClick={(e) => { goHash(e, l.href); setOpen(false); }} className={cls}>{l.label}</a>
             ) : (
@@ -142,7 +142,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
           })}
           {categories.length > 0 && (
             <div className="py-3 border-b border-[color:var(--line)]">
-              <p className="text-xs font-bold text-gray-400 mb-2">الأقسام</p>
+              <p className="text-xs font-bold text-gray-600 mb-2">الأقسام</p>
               <div className="flex flex-wrap gap-2">
                 {categories.map((c) => <Link key={c.slug} href={`/category/${c.slug}`} onClick={() => setOpen(false)} className="px-3 py-1.5 rounded-full border border-[color:var(--line)] text-sm font-semibold text-gray-700">{c.label}</Link>)}
               </div>

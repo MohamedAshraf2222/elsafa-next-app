@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { adminClient, serviceConfigured } from "../lib/supabase-server";
-import { GOVERNORATES, PAYMENT_METHODS, shippingFor, type PaymentKey } from "../lib/shop-config";
+import { areasOf, GOVERNORATES, needsArea, PAYMENT_METHODS, shippingFor, type PaymentKey } from "../lib/shop-config";
 import { parsePrice } from "../lib/utils";
 import { blocked, hit } from "../lib/rate-limit";
 import type { CreateOrderInput, CreateOrderResult, OrderItem, PlacedOrder } from "../lib/order";
@@ -41,6 +41,7 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   const name = String(input?.customer?.name ?? "").trim();
   const phone = digits(String(input?.customer?.phone ?? ""));
   const gov = String(input?.customer?.gov ?? "").trim();
+  const area = String(input?.customer?.area ?? "").trim().slice(0, 80);
   const address = String(input?.customer?.address ?? "").trim();
   const email = String(input?.customer?.email ?? "").trim().slice(0, 120);
   const notes = String(input?.notes ?? "").trim();
@@ -49,6 +50,9 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   if (name.length < 2 || name.length > 80) return fail("اكتب الاسم صح");
   if (phone.length < 10 || phone.length > 15) return fail("رقم التليفون مش صحيح");
   if (!(GOVERNORATES as readonly string[]).includes(gov)) return fail("اختار المحافظة");
+  // المحافظة اللي فيها أكتر من سعر: المنطقة إجبارية، ولازم تكون من مناطقها بالجدول
+  if (needsArea(gov) && !area) return fail("اختار المنطقة عشان نحسب الشحن");
+  if (area && !areasOf(gov).some((a) => a.area === area)) return fail("المنطقة مش من المحافظة اللي اخترتها. راجع الاختيار.");
   if (address.length < 1) return fail("اكتب عنوان التوصيل");
   // الإيميل اختياري: بنتحقق منه بس لو العميل كتبه — خانة فاضية مش خطأ ومبتوقفش الطلب
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail("الإيميل مش مظبوط. صحّحه أو سيب الخانة فاضية.");
@@ -95,7 +99,8 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     return fail(`الأسعار اتغيرت. راجع السلة الأول (إجمالي المنتجات دلوقتي ${subtotal.toLocaleString("en-US")} ج.م).`, "total_changed");
   }
 
-  const shipping = shippingFor(gov);
+  // السعر بيتحسب هنا من نفس الملف اللي صفحة الشحن بتقرا منه — مفيش رقم بيتاخد من المتصفح
+  const shipping = shippingFor(gov, area);
 
   // كود الخصم: بيتحقق منه على السيرفر، ومفيش أي خصم بيتحسب من المتصفح
   const couponRaw = String(input?.coupon ?? "").trim().slice(0, 40);
@@ -180,7 +185,7 @@ async function placeOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
     id: Number(row.id),
     number: String(row.number),
     createdAt: String(row.created_at),
-    customer: { name, phone, gov, address, email: email || undefined },
+    customer: { name, phone, gov, ...(area ? { area } : {}), address, email: email || undefined },
     items,
     subtotal,
     shipping,

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ShoppingBag } from "lucide-react";
-import { imgSrc, parsePrice, pricedOf, PRICE_ON_REQUEST } from "../lib/utils";
+import { fmtPrice, imgSrc, parsePrice, pricedOf, PRICE_ON_REQUEST } from "../lib/utils";
 import { pageHref, pageWindow, type Filters } from "../lib/category-filter";
 import { useCart } from "../context/CartContext";
 import SmartImg from "./SmartImg";
@@ -119,7 +119,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
                   <h2 className="font-bold text-gray-900 line-clamp-2 leading-relaxed text-base min-h-[3.25rem] group-hover:underline">{p.title}</h2>
                 </Link>
                 <div className="mt-auto pt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="price-card" data-price>{pricedOf(p.price) !== null ? <>{p.price} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
+                  <span className="price-card" data-price>{pricedOf(p.price) !== null ? <>{fmtPrice(p.price)} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}</span>
                   {pricedOf(p.price) !== null && (
                     <button type="button" data-cta onClick={() => addItem(p)} aria-label={`أضف ${p.title} إلى السلة`}
                       className={`${addedId === p.id ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card w-full justify-center flex items-center gap-1.5 sm:w-auto shrink-0`}>
@@ -145,7 +145,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
           )}
           {pageWindow(page, pages).map((n, i) =>
             n === "gap" ? (
-              <span key={`gap-${i}`} className="px-1 text-gray-400">…</span>
+              <span key={`gap-${i}`} className="px-1 text-gray-600">…</span>
             ) : n === page ? (
               <span key={n} aria-current="page" className="min-w-10 text-center px-3 py-2 rounded-full text-sm font-bold text-white" style={{ background: "var(--forest)" }}>{n}</span>
             ) : (

@@ -47,6 +47,12 @@ const nextConfig = {
   // 301 بالكود الصريح مش permanent:true — لأن Next بيحوّل permanent لـ308، والمطلوب 301.
   async redirects() {
     return [
+      // /search كان بيرجّع 404؛ البحث الحقيقي /products?q= — التحويل بيمرّر ?q= لوحده.
+      {
+        source: "/search",
+        destination: "/products",
+        statusCode: 301,
+      },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.elsafafactory.com" }],

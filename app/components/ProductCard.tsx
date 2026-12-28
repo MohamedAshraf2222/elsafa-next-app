@@ -2,7 +2,7 @@
 import { memo, useRef } from "react";
 import Link from "next/link";
 import { Check, ShoppingBag, Flame } from "lucide-react";
-import { imgSrc, PRICE_ON_REQUEST, titleOf } from "../lib/utils";
+import { fmtPrice, imgSrc, PRICE_ON_REQUEST, titleOf } from "../lib/utils";
 import { badgeFor, discountPercent } from "../lib/collections";
 import type { Product } from "../lib/types";
 import SmartImg from "./SmartImg";
@@ -30,14 +30,14 @@ export const ProductCard = memo(function ProductCard({
   return (
     <Link ref={cardRef} href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
       <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
-        <div data-float-avoid className={`relative bg-gray-100 overflow-hidden ${home ? "aspect-[4/5] sm:aspect-square" : "aspect-square"}`}>
+        <div data-float-avoid className={`relative bg-gray-100 overflow-hidden aspect-[4/5]`}>
           {product.images?.[0] ? (
             <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
               sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw"
               quality={90}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-400">لا توجد صورة</div>
+            <div className="w-full h-full flex items-center justify-center text-gray-600">لا توجد صورة</div>
           )}
           {badge && (
             <span className={`shop-badge absolute z-10 text-white ${home ? "shop-badge-mini top-1.5 right-1.5 sm:top-3 sm:right-3 shadow-sm sm:shadow-lg ring-1 sm:ring-2 ring-white/60" : "top-3 right-3 shadow-lg ring-2 ring-white/70"}`} style={{ background: badge.color }}>
@@ -57,7 +57,7 @@ export const ProductCard = memo(function ProductCard({
           <div className="leading-tight min-w-0" data-price>
             {disc > 0 && <span className={`price-old block whitespace-nowrap${home ? " hidden sm:block" : ""}`}>{product._old.toLocaleString("en-US")} ج.م</span>}
             {product._price > 0
-              ? <span className="price-card price-card-sm whitespace-nowrap">{product.price} <span className="cur">ج.م</span></span>
+              ? <span className="price-card price-card-sm whitespace-nowrap">{fmtPrice(product._price)} <span className="cur">ج.م</span></span>
               : <span className="price-card price-card-sm whitespace-nowrap">{PRICE_ON_REQUEST}</span>}
           </div>
           {product._price > 0 && (
