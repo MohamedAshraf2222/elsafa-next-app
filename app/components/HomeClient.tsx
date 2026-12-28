@@ -221,7 +221,30 @@ export default function HomeClient({ products, bundles }: { products: Product[];
         </Reveal>
       </div>
 
-      {/* أول منتجات بأسعارها: على الموبايل شريط بيتسحب، عشان أول شاشة فيها سعر ومنتج مش هيرو بس */}
+
+
+
+      {/* تصفح حسب القسم — أول حاجة بعد الهيرو */}
+      <section id="categories" className="mb-4 sm:mb-10 scroll-mt-24">
+        <Reveal className="mb-3 sm:mb-5">
+          <h2 className="text-[20px] sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
+          <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
+        </Reveal>
+        {/* الموبايل: شبكة ٤ في الصف ثابتة. من 640px وطالع: الصف الأفقي زي ما هو بالظبط */}
+        <div className="sm:hidden">
+          <CategoryTiles items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+        </div>
+        <div className="hidden sm:block">
+          <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
+        </div>
+      </section>
+
+      {/* العروض — بعد الأقسام وعلى طول قبل الأكثر طلباً */}
+      <section className="mb-4 sm:mb-10">
+        <BundleCarousel slides={slides} />
+      </section>
+
+      {/* الأكثر طلباً — بعد العروض */}
       <section className="mb-4 sm:mb-10">
         <div className="flex items-end justify-between gap-3 mb-3">
           <div>
@@ -244,22 +267,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
         </div>
       </section>
 
-      {/* تصفح حسب القسم — أول حاجة بعد الهيرو، بدل شريط «تصفح سريع» المكرر */}
-      <section id="categories" className="mb-4 sm:mb-10 scroll-mt-24">
-        <Reveal className="mb-3 sm:mb-5">
-          <h2 className="text-[20px] sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
-          <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
-        </Reveal>
-        {/* الموبايل: شبكة ٤ في الصف ثابتة. من 640px وطالع: الصف الأفقي زي ما هو بالظبط */}
-        <div className="sm:hidden">
-          <CategoryTiles items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
-        </div>
-        <div className="hidden sm:block">
-          <CategoryRow items={categoryList} total={allProducts.length} heroImage={heroSrc || (heroImage ? imgSrc(heroImage) : "")} onPick={pickCategory} />
-        </div>
-      </section>
-
-      {/* الموبايل: نفس الكروت لكن صف رفيع بيتسحب، من غير ما تعلق على الهيرو */}
+      {/* الموبايل: كروت المميزات في صف رفيع بيتسحب */}
       <section className="lg:hidden mb-4">
         <Reveal as="section" stagger className="flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1">
           {trust.map((t, i) => (
@@ -277,14 +285,9 @@ export default function HomeClient({ products, bundles }: { products: Product[];
       </section>
 
       <div className="flex flex-col">
-          {/* عروض العروسة: على الموبايل بتنزل بعد أول صف منتجات عشان أول منتج يبان أسرع */}
-          <div className="order-2 lg:order-none">
-            <BundleCarousel slides={slides} />
-          </div>
-
           {/* أقسام: تخفيضات / الأكثر مبيعاً / تصفيات / وصل حديثاً (الفاضي مبيظهرش) */}
           {sections.map((c, ci) => (
-            <section key={c.key} className={`mb-6 sm:mb-10 ${ci === 0 ? "order-1 lg:order-none" : "order-3 lg:order-none"}`}>
+            <section key={c.key} className="mb-6 sm:mb-10">
               <Reveal className="flex items-end justify-between gap-4 mb-3 sm:mb-5">
                 <div className="flex items-center gap-3">
                   <span className="w-1.5 h-10 rounded-full" style={{ background: c.color }} />

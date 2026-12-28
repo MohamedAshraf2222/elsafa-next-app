@@ -39,15 +39,15 @@ export default function CategoryRow({
   // dir = -1: باقي الأقسام (شمال) ، dir = 1: رجوع (يمين)
   const slide = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.85, behavior: "smooth" });
 
-  const tile = "group relative block h-36 shrink-0 grow-0 snap-start rounded-2xl overflow-hidden text-right basis-[calc((100%-2rem)/3)] sm:basis-[calc((100%-2rem)/3)] lg:basis-[calc((100%-5rem)/6)]";
+  const tile = "group relative block h-44 shrink-0 grow-0 snap-start rounded-2xl overflow-hidden text-right basis-[calc((100%-2rem)/3)] sm:basis-[calc((100%-2rem)/3)] lg:basis-[calc((100%-5rem)/6)]";
   const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white shadow-md border border-[color:var(--line)] flex items-center justify-center text-gray-700 hover:bg-gray-50 relative after:content-[''] after:absolute after:left-1/2 after:top-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-11 after:w-11";
 
   return (
     <div className="relative">
       <div ref={ref} onScroll={update} className="flex gap-4 overflow-x-auto scroll-smooth snap-x scrollbar-hide">
         <button onClick={() => onPick(null)} className={tile} style={{ background: "var(--forest)" }}>
-          {heroImage && <SmartImg src={heroImage} alt="" sizes="(min-width: 1536px) 237px, (min-width: 1024px) 15vw, (min-width: 640px) 30vw, 44vw" quality={90} className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
-          <span className="absolute inset-0 bg-gradient-to-t from-[#001E17] via-[#001E17]/40 to-transparent" />
+          {heroImage && <SmartImg src={heroImage} alt="" sizes="(min-width: 1536px) 237px, (min-width: 1024px) 15vw, (min-width: 640px) 30vw, 44vw" quality={90} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />}
+          <span className="absolute inset-0 bg-gradient-to-t from-[#001E17]/95 via-[#001E17]/45 to-transparent" />
           <span className="absolute bottom-3 inset-x-3 text-white">
             <span className="block font-bold">كل المنتجات</span>
             <span className="block text-[13px] text-white/75 tabular-nums">{total} منتج</span>
@@ -56,8 +56,8 @@ export default function CategoryRow({
 
         {items.map((c) => (
           <Link key={c.name} href={`/category/${categorySlug(c.name)}`} className={tile} style={{ background: "var(--forest)" }}>
-            {c.cover && <SmartImg src={imgSrc(c.cover)} alt="" sizes="(min-width: 1536px) 237px, (min-width: 1024px) 15vw, (min-width: 640px) 30vw, 44vw" quality={90} className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" />}
-            <span className="absolute inset-0 bg-gradient-to-t from-[#001E17] via-[#001E17]/40 to-transparent" />
+            {c.cover && <SmartImg src={imgSrc(c.cover)} alt="" sizes="(min-width: 1536px) 237px, (min-width: 1024px) 15vw, (min-width: 640px) 30vw, 44vw" quality={90} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />}
+            <span className="absolute inset-0 bg-gradient-to-t from-[#001E17]/95 via-[#001E17]/45 to-transparent" />
             <span className="absolute bottom-3 inset-x-3 text-white">
               <span className="block font-bold leading-snug line-clamp-1">{categoryInfo(c.name).label}</span>
               <span className="block text-[13px] text-white/75 tabular-nums">{c.count} منتج</span>
