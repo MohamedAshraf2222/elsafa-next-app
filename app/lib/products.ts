@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
+import { reportError } from "./error-report";
 
 // الأعمدة المسموح بقراءتها في أي مكان. التكلفة مش منهم — بتتقرا بس من fetchCosts في الأدمن.
 const PUBLIC_COLS = "id, category, description, price, images, created_at, old_price, tags, available, sort_order, home_order";
@@ -25,12 +26,31 @@ export function mapRow(r: Row): Product {
   };
 }
 
+// آخر قراءة ناجحة، محفوظة في الذاكرة. لو Supabase وقع لحظة، الصفحة بتكمل بالنسخة دي
+// بدل ما ترجع 500 أو شاشة بيضا. (الذاكرة بتتبني تاني مع أول قراءة بعد أي نشر.)
+let lastGood: Product[] | null = null;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// شبكة أو قاعدة بيانات بترفض لحظة: محاولة تانية وتالتة قبل ما نستسلم
+async function withRetry<T>(fn: () => PromiseLike<T>, tries = 3): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      lastErr = e;
+      if (i < tries - 1) await sleep(250 * (i + 1));
+    }
+  }
+  throw lastErr;
+}
+
 // Supabase بيرجّع 1000 صف بس في الطلب الواحد، فبنجيب على دفعات
 export async function fetchAllRows(client: SupabaseClient): Promise<Product[]> {
   const rows: Row[] = [];
   for (let from = 0; ; from += 1000) {
     // بنسمّي الأعمدة بالاسم (مش *) عشان عمود التكلفة مايتسحبش أبداً في أي قراءة عامة.
-    const { data, error } = await client
+    const { data, error } = await withRetry(() => client
       .from("products")
       .select(PUBLIC_COLS)
       // الترتيب اللي بيديره من صفحة «ترتيب المنتجات» في الأدمن هو الأول،
@@ -38,10 +58,10 @@ export async function fetchAllRows(client: SupabaseClient): Promise<Product[]> {
       .order("sort_order", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false, nullsFirst: false })
       .order("id", { ascending: true })
-      .range(from, from + 999);
+      .range(from, from + 999));
     if (error) {
       // لو عمود من الأعمدة دي لسه مش موجود في قاعدة البيانات (نسخة قديمة)، بنرجع لـ * والسايت بيفضل شغال
-      const fb = await client.from("products").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: true }).range(from, from + 999);
+      const fb = await withRetry(() => client.from("products").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: true }).range(from, from + 999));
       if (fb.error) throw new Error(fb.error.message);
       rows.push(...((fb.data ?? []) as Row[]));
       if (!fb.data || fb.data.length < 1000) break;
@@ -62,7 +82,17 @@ export const getProducts = cache(async (): Promise<Product[]> => {
   cacheTag("products");
   if (!supabaseConfigured) return []; // كل البيانات من Supabase بس، لو المتغيرات مش متضبطة الموقع بيظهر فاضي بدل ما يقع
   // المنتجات اللي مش متاحة بتتشال من كل الموقع (الرئيسية، الأقسام، البحث)
-  return (await fetchAllRows(publicClient())).filter((p) => p.available !== false);
+  try {
+    const rows = await fetchAllRows(publicClient());
+    lastGood = rows; // نسخة سليمة للطوارئ
+    return rows.filter((p) => p.available !== false);
+  } catch (e) {
+    // قاعدة البيانات رفضت بعد كل المحاولات: بنكمل بآخر نسخة سليمة عندنا بدل 500.
+    // ولو مفيش أي نسخة (أول تشغيل بعد نشر)، بنرمي الخطأ عشان تظهر صفحة خطأ حقيقية مش شاشة بيضا.
+    await reportError(e, { where: "getProducts", note: "قراءة المنتجات فشلت" });
+    if (lastGood) return lastGood.filter((p) => p.available !== false);
+    throw e;
+  }
 });
 
 // نفس القراءة بس من غير فلتر — بتستخدمها صفحة المنتج عشان تقول "غير متاح" بدل 404
@@ -71,7 +101,13 @@ export async function getAllProductsIncludingHidden(): Promise<Product[]> {
   cacheLife("hours");
   cacheTag("products");
   if (!supabaseConfigured) return [];
-  return fetchAllRows(publicClient());
+  try {
+    return await fetchAllRows(publicClient());
+  } catch (e) {
+    await reportError(e, { where: "getAllProductsIncludingHidden" });
+    if (lastGood) return lastGood;
+    throw e;
+  }
 }
 
 // تكلفة المنتجات — للأدمن بس. لو العمود لسه مش موجود (السكربت ماتشغّلش) بترجّع {} والسايت بيفضل شغال.
@@ -92,7 +128,11 @@ export async function fetchCosts(client: SupabaseClient): Promise<Record<number,
 // كل عنصر فيه اسم اللون اللي في الصورة (أو نص فاضي لو الصورة مش متحدد لها لون).
 // لو الـSQL بتاعه لسه ماشتغلش والعمود مش موجود، بنرجّع [] والسايت بيفضل شغال من غير تبديل صور.
 export async function fetchImageColors(client: SupabaseClient, id: number): Promise<string[]> {
-  const { data, error } = await client.from("products").select("image_colors").eq("id", id).maybeSingle();
+  // لو الشبكة وقعت هنا، الصفحة كلها مينفعش تقع عشان ألوان الصور: بنرجّع [] ونكمل
+  const { data, error } = await client.from("products").select("image_colors").eq("id", id).maybeSingle().then(
+    (r) => r,
+    () => ({ data: null, error: { message: "network" } as { message: string } })
+  );
   if (error || !data) return [];
   const raw = (data as { image_colors?: unknown }).image_colors;
   return Array.isArray(raw) ? raw.map((v) => (typeof v === "string" ? v : "")) : [];

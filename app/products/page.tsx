@@ -53,7 +53,10 @@ async function Products({ searchParams }: { searchParams: Promise<SP> }) {
   const products = await getProducts();
   // نفس ترتيب الرئيسية القديم (home_order اللي أودي ظابطه)، والباقي بعده
   const ordered = [...products].sort((a, b) => (a.home_order ?? Number.MAX_SAFE_INTEGER) - (b.home_order ?? Number.MAX_SAFE_INTEGER));
-  const slim = ordered.map((p) => (p.images.length > 1 ? { ...p, images: p.images.slice(0, 1) } : p));
+  // بنبعت الاسم والنقط (قبل ||) وبنسيب فقرة الشرح الطويلة على السيرفر: ٤٠٪ أقل نص في الصفحة،
+  // والبحث لسه بيلاقي الاسم والقسم والنقط. الصورة الأولى بس زي الأول.
+  // بنشيل كمان الحقول اللي المتصفح مش بيستخدمها (تاريخ الإنشاء وترتيب المخزن) — ٨٥٣ منتج × حقلين = وزن زيادة
+  const slim = ordered.map((p) => ({ ...p, description: p.description.split("||")[0].trim(), images: p.images.slice(0, 1), created_at: null, sort_order: null, home_order: null }));
 
   const sortRaw = one(sp.sort);
   const initial: CatalogueParams = {

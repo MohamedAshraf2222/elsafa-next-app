@@ -141,8 +141,10 @@ async function List() {
             {comps.length > 0 && (
               <div className="border-t border-[color:var(--line)] p-4 md:p-6">
                 <h3 className="font-extrabold text-gray-800 mb-3">محتويات العرض</h3>
-                <BundleItems items={comps.map((c) => ({ id: c.p.id, name: c.p.description.split("|")[0].trim(), category: c.p.category, qty: c.qty, unit: c.unit, images: c.p.images }))}
-                  gift={gift ? { id: gift.id, name: gift.description.split("|")[0].trim(), category: gift.category, qty: 1, unit: 0, images: gift.images } : null} />
+                {/* أول ٤ صور بس من كل منتج: كل صورة زيادة بتتحمّل وبتتحط في الصفحة،
+                    وصفحة العروسة كانت بتنزّل ٣٨٧ صورة في أول فتحة */}
+                <BundleItems items={comps.map((c) => ({ id: c.p.id, name: c.p.description.split("|")[0].trim(), category: c.p.category, qty: c.qty, unit: c.unit, images: c.p.images.slice(0, 4) }))}
+                  gift={gift ? { id: gift.id, name: gift.description.split("|")[0].trim(), category: gift.category, qty: 1, unit: 0, images: gift.images.slice(0, 4) } : null} />
                 {b.items.length > 0 && (
                   <ul className="mt-3 space-y-1">
                     {b.items.map((it, k) => (

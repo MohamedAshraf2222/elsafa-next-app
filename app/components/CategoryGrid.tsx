@@ -56,10 +56,12 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
 
   return (
     <div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <input type="search" className="field col-span-2 md:col-span-1" value={draft.q} onChange={(e) => push({ ...draft, q: e.target.value }, 400)} placeholder="ابحث في القسم" aria-label="ابحث في القسم" />
-        <input className="field" inputMode="numeric" value={draft.min} onChange={(e) => push({ ...draft, min: e.target.value }, 500)} placeholder="السعر من" aria-label="السعر من" />
-        <input className="field" inputMode="numeric" value={draft.max} onChange={(e) => push({ ...draft, max: e.target.value }, 500)} placeholder="السعر إلى" aria-label="السعر إلى" />
+      {/* الموبايل: البحث في سطر، والسعر والترتيب في سطر واحد تحته — كانوا ٣ سطور
+          وبيزقّوا أول منتج بسعره تحت الشاشة */}
+      <div className="mb-3 grid grid-cols-6 gap-2 md:mb-4 md:grid-cols-4 md:gap-3">
+        <input type="search" className="field col-span-6 md:col-span-1" value={draft.q} onChange={(e) => push({ ...draft, q: e.target.value }, 400)} placeholder="ابحث في القسم" aria-label="ابحث في القسم" />
+        <input className="field col-span-2 md:col-span-1" inputMode="numeric" value={draft.min} onChange={(e) => push({ ...draft, min: e.target.value }, 500)} placeholder="السعر من" aria-label="السعر من" />
+        <input className="field col-span-2 md:col-span-1" inputMode="numeric" value={draft.max} onChange={(e) => push({ ...draft, max: e.target.value }, 500)} placeholder="السعر إلى" aria-label="السعر إلى" />
         <select className="field col-span-2 md:col-span-1" value={draft.sort} onChange={(e) => push({ ...draft, sort: e.target.value as Filters["sort"] })} aria-label="الترتيب">
           <option value="new">الترتيب</option>
           <option value="asc">الأقل سعراً</option>
@@ -70,13 +72,13 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
           المقاس وعدد القطع اختيار واحد بس في المرة: لينك أي شيب بيفضّي المجموعة التانية،
           ولينك الشيب الشغال بيفضّيه هو نفسه (toggle off). */}
       {(facets.pieces.length > 0 || facets.sizes.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 md:mb-4 md:flex-wrap md:overflow-visible md:pb-0">
           {facets.sizes.map((s) => {
             const on = filters.size === s.key;
             const href = pageHref(basePath, on ? { ...filters, size: "" } : { ...filters, size: s.key, pieces: "" }, 1);
             return (
               <Link key={s.key} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
-                className={`px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
+                className={`shrink-0 px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
                 style={on ? { background: "var(--forest)" } : undefined}>
                 {s.label} ({s.count})
               </Link>
@@ -87,7 +89,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
             const href = pageHref(basePath, on ? { ...filters, pieces: "" } : { ...filters, pieces: String(n), size: "" }, 1);
             return (
               <Link key={n} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
-                className={`px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
+                className={`shrink-0 px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
                 style={on ? { background: "var(--forest)" } : undefined}>
                 {n} قطع ({c})
               </Link>
@@ -96,7 +98,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
         </div>
       )}
 
-      <p className="text-sm text-gray-500 mb-4">
+      <p className="mb-3 text-sm text-gray-500 md:mb-4">
         {total} منتج{pages > 1 ? ` — صفحة ${page} من ${pages}` : ""}
       </p>
 

@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { useCart } from "../../context/CartContext";
-import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, Flame, ZoomIn, PackageSearch } from "lucide-react";
+import { cartKey, useCart } from "../../context/CartContext";
+import { ShoppingBag, Check, ArrowRight, ShieldCheck, Truck, Clock, MessageCircle, Flame, ZoomIn, PackageSearch, Plus, Minus } from "lucide-react";
 import Link from "next/link";
 import { fmtPrice, parsePrice, pricedOf, PRICE_ON_REQUEST, waLink, imgSrc, titleOf, colorsOf, isColorsLine, hexOf, norm } from "../../lib/utils";
 import { SHIPPING_FROM, SHIPPING_DAYS_NOTE } from "../../lib/shop-config";
@@ -14,7 +14,8 @@ import { track, trackView } from "../../lib/track";
 
 export default function ProductClient({ product, suggested, imageColors = [] }: { product: Product | null; suggested: Product[]; imageColors?: string[] }) {
   const router = useRouter();
-  const { addToCart } = useCart();
+  const { addToCart, updateQuantity } = useCart();
+  const [qty, setQty] = useState(1); // الكمية اللي العميل بيضيفها من صفحة المنتج
   const [mainImage, setMainImage] = useState(product?.images[0] || "");
   const [added, setAdded] = useState(false);
   const [color, setColor] = useState(""); // اللون اللي العميل اختاره (فاضي = أول لون في القائمة)
@@ -23,6 +24,7 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMainImage(product?.images[0] || "");
+    setQty(1);
     setAdded(false);
     setZoom(false);
     // عدّاد المشاهدة: مرة واحدة لكل جلسة لكل منتج
@@ -67,13 +69,16 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
 
   const handleAdd = () => {
     // اللون اللي العميل اختاره (وصورته لو متسجلة) بيمشي مع السطر لحد الطلب
-    addToCart({
+    const line = {
       id: product.id,
       description: product.description,
       price: parsePrice(product.price) || 0,
       image: colorImage(activeColor) || product.images[0] || "",
       color: activeColor || undefined,
-    });
+    };
+    addToCart(line);
+    // الكمية المختارة: بنزود على الكمية اللي في السلة (لو المنتج موجود أصلاً بنفس اللون)
+    if (qty > 1) updateQuantity(cartKey(line), qty);
     setAdded(true);
     setTimeout(() => setAdded(false), 1400);
   };
@@ -138,6 +143,19 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
             </div>
           </div>
 
+          {/* التوفر والشحن والاسترجاع جنب السعر، قبل أي حاجة تانية — العميل مايدوّرش عليهم */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] font-semibold md:mt-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1" style={{ background: "#E7F6EC", color: "#14532d" }}>
+              <Check size={13} /> متوفر وجاهز للشحن
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-gray-600">
+              <Truck size={14} style={{ color: "var(--brass)" }} /> الشحن من {SHIPPING_FROM} ج.م لكل المحافظات
+            </span>
+            <Link href="/returns" className="inline-flex items-center gap-1.5 text-[color:var(--forest)] underline underline-offset-2">
+              <Clock size={14} /> الاستبدال والاسترجاع
+            </Link>
+          </div>
+
           {colors.length > 0 && (
             <div className="mt-2 md:mt-5">
               <p className="mb-1.5 text-[13px] font-semibold text-gray-500 md:mb-2">اللون: <span className="text-gray-800">{activeColor}</span></p>
@@ -173,10 +191,22 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
           )}
 
           {hasPrice && (
-          <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg mt-3 flex w-full md:mt-6 items-center justify-center gap-2.5`}>
-            {added ? <Check size={20} /> : <ShoppingBag size={20} />}
-            {added ? "تمت الإضافة" : "أضف إلى السلة"}
-          </button>
+          <div className="mt-3 flex items-stretch gap-2 md:mt-6">
+            {/* الكمية: ٤٤×٤٤ مساحة لمس، والرقم في النص */}
+            <div className="flex shrink-0 items-center gap-1 rounded-xl border border-[color:var(--line)] bg-[color:var(--stone)] p-1">
+              <button onClick={() => setQty((q) => Math.min(99, q + 1))} className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-700 transition-colors hover:bg-white" aria-label="زيادة الكمية">
+                <Plus size={19} />
+              </button>
+              <span className="w-7 text-center font-bold tabular-nums">{qty}</span>
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-700 transition-colors hover:bg-white disabled:opacity-40" aria-label="تقليل الكمية">
+                <Minus size={19} />
+              </button>
+            </div>
+            <button data-cta onClick={handleAdd} className={`${added ? "btn-accent" : "btn-primary"} btn-lg flex flex-1 items-center justify-center gap-2.5`}>
+              {added ? <Check size={20} /> : <ShoppingBag size={20} />}
+              {added ? "تمت الإضافة" : "أضف إلى السلة"}
+            </button>
+          </div>
           )}
           <a href={waLink(`أريد الاستفسار عن: ${title}${hasPrice ? ` - السعر ${fmtPrice(product.price)} ج.م` : ""}${activeColor ? ` - اللون: ${activeColor}` : ""}`)} onClick={() => track({ product_id: product.id, kind: "wa" })} target="_blank" rel="noopener noreferrer"
             data-cta className="btn-accent btn-lg mt-3 flex w-full items-center justify-center gap-2">

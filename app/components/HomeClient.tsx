@@ -148,6 +148,34 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             <MessageCircle size={17} /> اطلب عبر واتساب
           </a>
         </div>
+
+        {/* الأكثر طلباً: شريط صغير جوه بلوك الهيرو، عشان أول منتج بسعره يبان في أول شاشة
+            من غير سكرول. القسم الكامل تحت بيفضل للكمبيوتر بس (مفيش عنوان مكرر على الموبايل). */}
+        {featured.length > 0 && (
+          <div className="mt-3">
+            <div className="mb-2 flex items-end justify-between">
+              <h2 className="text-[15px] font-extrabold text-gray-900">الأكثر طلباً</h2>
+              <Link href="/products" className="text-[12.5px] font-bold" style={{ color: "var(--forest)" }}>كل المنتجات ←</Link>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1">
+              {featured.slice(0, 6).map((p, i) => (
+                <Link key={p.id} href={`/product/${p.id}`} className="shop-card w-[46%] shrink-0 snap-start overflow-hidden">
+                  <div className="relative aspect-square bg-gray-100">
+                    {p.images?.[0] && (
+                      <SmartImg src={imgSrc(p.images[0])} alt={titleOf(p.description)} sizes="(max-width: 639px) 45vw, 180px" quality={90} priority={i < 2} className="h-full w-full object-cover" />
+                    )}
+                  </div>
+                  <div className="p-2">
+                    <p className="line-clamp-2 text-[12px] font-bold leading-snug text-gray-900">{titleOf(p.description)}</p>
+                    <p className="mt-1 price-card price-card-sm whitespace-nowrap">
+                      {p._price > 0 ? <>{p._price.toLocaleString("en-US")} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ===== الهيرو من 640px وطالع: زي ما هو بالظبط ===== */}
@@ -244,8 +272,8 @@ export default function HomeClient({ products, bundles }: { products: Product[];
         <BundleCarousel slides={slides} />
       </section>
 
-      {/* الأكثر طلباً — بعد العروض */}
-      <section className="mb-4 sm:mb-10">
+      {/* الأكثر طلباً — بعد العروض. على الموبايل الشريط اللي فوق بيغطيه، فالقسم ده للكمبيوتر */}
+      <section className="hidden sm:block mb-4 sm:mb-10">
         <div className="flex items-end justify-between gap-3 mb-3">
           <div>
             <h2 className="text-[19px] sm:text-[22px] font-extrabold text-gray-900">الأكثر طلباً</h2>

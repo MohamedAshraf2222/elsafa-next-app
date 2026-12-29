@@ -76,19 +76,24 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
       {/* rel=prev/next بتتبعت في الهيد عشان جوجل يمشي على سلسلة الصفحات */}
       {page > 1 && <link rel="prev" href={abs(pageHref(base, filtered ? f : NO_FILTERS, page - 1))} />}
       {page < pages && <link rel="next" href={abs(pageHref(base, filtered ? f : NO_FILTERS, page + 1))} />}
-      <nav aria-label="مسار التنقل" className="text-sm text-gray-500 mb-4"><Link href="/" className="hover:underline">الرئيسية</Link> <span>›</span> <Link href={base} className="hover:underline">{cat.label}</Link>{page > 1 && <> <span>›</span> <span className="text-gray-800">صفحة {page}</span></>}</nav>
-      <h1 className="text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي من مصنع الصفا بالمحلة الكبرى</h1>
-      <p className="text-gray-700 leading-loose max-w-3xl mb-2">
+      {/* على الموبايل: العنوان، وبعده المنتجات على طول، وبعدها الفقرة والزرار والروابط.
+          السبب: العميل لازم يشوف منتج بسعره في أول شاشة من غير سكرول.
+          على الكمبيوتر الترتيب زي ما هو بالظبط (md:block بيرجّع كل حاجة لمكانها). */}
+      <div className="flex flex-col md:block">
+      <nav aria-label="مسار التنقل" className="order-1 md:order-none text-sm text-gray-500 mb-4"><Link href="/" className="hover:underline">الرئيسية</Link> <span>›</span> <Link href={base} className="hover:underline">{cat.label}</Link>{page > 1 && <> <span>›</span> <span className="text-gray-800">صفحة {page}</span></>}</nav>
+      <h1 className="order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي من مصنع الصفا بالمحلة الكبرى</h1>
+      <p className="order-4 md:order-none text-gray-700 leading-loose max-w-3xl mb-2">
         {cat.intro} عندنا {cat.count} منتج في القسم{Number.isFinite(cat.min) ? `، وأسعارهم من ${cat.min.toLocaleString("en-US")} إلى ${cat.max.toLocaleString("en-US")} ج.م` : ""}. المصنع في {SITE.address.split("،")[0]} وبنشحن لكل محافظات مصر.
       </p>
-      <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={18} /> اسأل على واتساب</a>
+      <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="order-5 md:order-none btn-accent btn-md inline-flex items-center gap-2 self-start"><MessageCircle size={18} /> اسأل على واتساب</a>
 
       {/* روابط داخلية: العروض الجاهزة والشحن، بتوصل جوجل بالصفحات وبتمنع أي صفحة تبقى طرف لوحدها */}
-      <div className="flex flex-wrap gap-2 mt-4 mb-8 text-sm">
+      <div className="order-6 md:order-none flex flex-wrap gap-2 mt-4 mb-8 text-sm">
         <Link href="/bride" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بتجهز عروسة؟ شوف عروض العروسة الجاهزة</Link>
         <Link href="/shipping" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">الشحن لكل المحافظات</Link>
       </div>
 
+      <div className="order-3 md:order-none">
       <CategoryGrid
         basePath={base}
         page={page}
@@ -98,6 +103,8 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
         facets={facetsFor(cat.items, f)}
         items={slice.map((p) => ({ id: p.id, title: productTitle(p.description), text: p.description, price: p.price, image: p.images?.[0] ?? "" }))}
       />
+      </div>
+      </div>
 
       <section className="mt-12">
         <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>

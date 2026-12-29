@@ -16,7 +16,9 @@ async function Catalog() {
   const home = [...products].sort((a, b) => (a.home_order ?? Number.MAX_SAFE_INTEGER) - (b.home_order ?? Number.MAX_SAFE_INTEGER));
   // الرئيسية بتستخدم أول صورة بس من كل منتج، فمش محتاجين نبعت كل صور المنتج (وكمان اللي معاهم في السلة)
   // للمتصفح: 837 منتج × 4 صور = حوالي نص ميجا في الـ HTML ببلاش.
-  const slim = home.map((p) => (p.images.length > 1 ? { ...p, images: p.images.slice(0, 1) } : p));
+  // الرئيسية بتعرض الاسم بس من الوصف، فمش محتاجين نبعت الفقرات الطويلة (٢٠٩ ألف حرف → ٢٦ ألف).
+  // نفس الشيء للصور: أول صورة بس. الاسم اللي بيتخزن في السلة هو نفسه من غير أي فرق.
+  const slim = home.map((p) => ({ ...p, description: p.description.split("|")[0].trim(), images: p.images.slice(0, 1), created_at: null, sort_order: null }));
   return <HomeClient products={slim} bundles={bundles} />;
 }
 

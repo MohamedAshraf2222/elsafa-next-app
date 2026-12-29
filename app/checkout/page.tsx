@@ -18,7 +18,8 @@ export default function CheckoutPage() {
   const toast = useToast();
   const [form, setForm] = useState({ name: "", phone: "", gov: "", area: "", address: "", email: "", notes: "", payment: "cod" as PaymentKey });
   const [placed, setPlaced] = useState<PlacedOrder | null>(null); // الطلب المسجّل على السيرفر
-  const [open, setOpen] = useState(false); // نافذة الفاتورة
+  const [open, setOpen] = useState(false); // نافذة الفاتورة بعد التأكيد
+  const [previewOpen, setPreviewOpen] = useState(false); // معاينة الفاتورة قبل التأكيد
   const [error, setError] = useState<string | null>(null);
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState<{ code: string; discount: number } | null>(null);
@@ -107,6 +108,25 @@ export default function CheckoutPage() {
     paymentNote: paymentNote(o.payment),
     total: o.total,
   });
+
+  // معاينة الفاتورة قبل التأكيد: نفس شكل الفاتورة اللي هتتسجل، بس من بيانات الفورم والسلة الحالية.
+  // الرقم لسه مش موجود (بيتعمل على السيرفر)، فبنكتب «معاينة» بدل رقم مزيّف.
+  const previewData: InvoiceData = {
+    number: "معاينة",
+    dateLabel: new Date().toLocaleString("ar-EG-u-nu-latn", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Cairo" }),
+    customer: { name: form.name || "—", phone: form.phone || "—", gov: form.gov || "—", area: form.area, address: form.address || "—" },
+    items: cart.map((i) => ({
+      id: i.id, name: i.description.split("|")[0].trim(), code: `elsafa-${i.id}`,
+      qty: i.quantity, price: i.price, image: i.image, color: i.color,
+    })),
+    subtotal: totalPrice,
+    discount: applied?.discount ?? 0,
+    couponCode: applied?.code ?? null,
+    shipping,
+    paymentLabel: PAYMENT_METHODS[form.payment],
+    paymentNote: paymentNote(form.payment),
+    total: Math.max(0, totalPrice + (shipping ?? 0) - (applied?.discount ?? 0)),
+  };
 
   const textMessage = (o: PlacedOrder) => orderMessage(o, form.notes);
 
@@ -267,6 +287,11 @@ export default function CheckoutPage() {
             {busy && <Loader2 size={20} className="animate-spin" />}
             {placed ? "عرض الفاتورة" : busy ? "جاري تسجيل الطلب..." : "تأكيد الطلب"}
           </button>
+          {!placed && (
+            <button type="button" onClick={() => setPreviewOpen(true)} className="w-full rounded-full border border-[color:var(--line)] bg-white py-3 font-bold text-[color:var(--forest)] hover:bg-[color:var(--stone)]">
+              معاينة الفاتورة قبل التأكيد
+            </button>
+          )}
           <p className="text-sm text-gray-500">
             {placed ? `الطلب رقم ${placed.number} اتسجل. لو عايز تطلب حاجة تانية، أفرّغ السلة وابدأ من جديد.` : "هيتسجل طلبك برقم فاتورة، وتقدر تبعته على واتساب أو تنزّله."}
           </p>
@@ -359,6 +384,23 @@ export default function CheckoutPage() {
                 </button>
                 <button onClick={finish} className="w-full text-sm font-semibold text-gray-500 hover:text-gray-800 pt-1">تم الإرسال، أفرّغ السلة</button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* نافذة المعاينة: نفس الفاتورة بالظبط، من غير أي تسجيل للطلب */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-[70] bg-black/55 overflow-y-auto" role="dialog" aria-modal="true" aria-label="معاينة الفاتورة">
+          <div className="min-h-full flex items-start justify-center p-2">
+            <div className="rise bg-white rounded-3xl p-4 w-full max-w-md relative my-4">
+              <button onClick={() => setPreviewOpen(false)} aria-label="إغلاق" className="absolute top-3 left-3 p-2 text-gray-500 hover:text-gray-800"><X size={22} /></button>
+              <h2 className="font-extrabold text-lg text-gray-800 text-center mb-1">معاينة الفاتورة</h2>
+              <p className="mb-3 text-center text-[12.5px] text-gray-500">دي معاينة بس — الطلب لسه ماتسجلش. رقم الفاتورة بيتحدد بعد التأكيد.</p>
+              <div className="overflow-x-auto flex justify-center -mx-4">
+                <Invoice data={previewData} />
+              </div>
+              <button onClick={() => setPreviewOpen(false)} className="btn-accent btn-lg w-full mt-4">رجوع للتأكيد</button>
             </div>
           </div>
         </div>
