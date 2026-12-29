@@ -132,7 +132,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             </p>
             <div className="mt-auto pt-7">
               <p className="text-[12.5px] font-semibold text-white/85">من المصنع للتاجر مباشرة</p>
-              <h1 className="mt-1 max-w-[220px] text-[27px] font-extrabold leading-[1.2]">مفروشات جملة بسعر المصنع</h1>
+              <h1 className="mt-1 max-w-[260px] text-[27px] font-extrabold leading-[1.2]">مفروشات جملة بسعر المصنع من مصنع الصفا للمفروشات</h1>
               <p className="mt-1.5 text-[12.5px] font-semibold text-white/80 tabular-nums">
                 {allProducts.length} منتج · شحن لكل المحافظات
               </p>

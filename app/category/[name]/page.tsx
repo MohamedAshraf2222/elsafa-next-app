@@ -74,7 +74,9 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
       itemListElement: slice.map((p, i) => ({ "@type": "ListItem", position: (page - 1) * PER_PAGE + i + 1, url: `${SITE_URL}/product/${p.id}`, name: productTitle(p.description) })) } },
   ];
   return (
-    <div>
+    // المسافة فوق مسار التنقل كانت ٣٢px واللي تحته ١٦px، فالسطر كان طالع لوحده في فراغ.
+    // -mt-4 بيخلي الاتنين ١٦px، من غير أي تغيير في المسافات التانية المعتمدة.
+    <div className="-mt-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {/* rel=prev/next بتتبعت في الهيد عشان جوجل يمشي على سلسلة الصفحات */}
       {page > 1 && <link rel="prev" href={abs(pageHref(base, filtered ? f : NO_FILTERS, page - 1))} />}
@@ -149,7 +151,7 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
           </div>
         );
       })()}
-      <h1 className="order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي من مصنع الصفا بالمحلة الكبرى</h1>
+      <h1 className="order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي{cat.slug === "بطانيه" ? " بسعر المصنع" : ""} من مصنع الصفا{cat.slug === "بطانيه" ? "" : " بالمحلة الكبرى"}</h1>
       <p className="order-4 md:order-none text-gray-700 leading-loose max-w-3xl mb-2">
         {cat.intro} عندنا {cat.count} منتج في القسم{Number.isFinite(cat.min) ? `، وأسعارهم من ${cat.min.toLocaleString("en-US")} إلى ${cat.max.toLocaleString("en-US")} ج.م` : ""}. المصنع في {SITE.address.split("،")[0]} وبنشحن لكل محافظات مصر.
       </p>
@@ -172,6 +174,61 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
       />
       </div>
       </div>
+
+      {/* محتوى قسم البطاطين — تحت الشبكة بالظبط، مابيلمسش البانر ولا العنوان ولا أول صف منتجات.
+          كل رقم هنا (وزن، سعر، موديل) محسوب من كتالوج القسم نفسه: 43 منتج، من 460 لـ 2400 ج.م. */}
+      {cat.slug === "بطانيه" && (
+        <section className="mt-10 max-w-3xl">
+          <h2 className="text-xl font-extrabold mb-3">بطاطين جملة من المصنع — دليل الوزن والسعر</h2>
+          <p className="text-gray-700 leading-loose mb-4">
+            عندنا {cat.count} موديل بطانية في القسم، أسعارها من {cat.min.toLocaleString("en-US")} إلى {cat.max.toLocaleString("en-US")} ج.م.
+            البطانية بتتحدد بالوزن قبل أي حاجة: الوزن هو اللي بيقول البطانية دي تنفع لشتا المحلة ولا لبيت في القاهرة، وهل تنفع للعرايس ولا للاستخدام اليومي.
+            وإحنا من مصانع بطاطين الجملة في المحلة الكبرى، فالسعر اللي فوق سعر مصنع مش سعر تاجر.
+          </p>
+
+          <h3 className="text-lg font-extrabold mb-2">الوزن اللي تختار عليه</h3>
+          <ul className="text-gray-700 leading-loose mb-4 space-y-1">
+            <li><strong>خفيفة (2–3 ك):</strong> من 460 إلى 755 ج.م — للاستخدام اليومي والأوضة اللي فيها دفاية.</li>
+            <li><strong>متوسطة (6–7 ك):</strong> من 1,210 إلى 1,575 ج.م — الاختيار الأكثر طلباً لجهاز العروسة وللشتا العادي.</li>
+            <li><strong>ثقيلة (8 ك):</strong> من 1,465 إلى 1,725 ج.م — لأبرد الشهور وللي بيسأل على بطانية تقيلة.</li>
+            <li><strong>بطاطين أطفال:</strong> 7 موديلات من 890 إلى 2,400 ج.م، بمقاسات أصغر من بطانية الكبار.</li>
+          </ul>
+          <p className="text-gray-700 leading-loose mb-4">
+            فيه كمان موديلات بتتباع من غير وزن مكتوب في اسمها — دي بنقولك وزنها على واتساب قبل ما تطلب.
+          </p>
+
+          <h3 className="text-lg font-extrabold mb-2">الفرق بين بطانية الكبار وبطانية الأطفال</h3>
+          <p className="text-gray-700 leading-loose mb-4">
+            بطانية الكبار أكبر في المقاس وبتتوزن بالكيلو (2 و3 و6 و7 و8 ك)، وبطانية الأطفال أصغر وبتتجهز لمقاس سرير الطفل.
+            الاتنين من نفس الموديلات اللي بتشوفها فوق، زي أصلان ونانا ورمسيس، فالاختيار بينهم بيرجع لمقاس السرير مش للخامة.
+          </p>
+
+          <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
+          <div className="space-y-3 mb-5">
+            <div className="shop-card p-4">
+              <p className="font-bold mb-1">سعر بطانية 6 كيلو كام؟</p>
+              <p className="text-gray-700 leading-relaxed">من 1,210 إلى 1,425 ج.م، وفيه 5 موديلات بالوزن ده في القسم. السعر بيختلف بالموديل والخامة مش بالوزن لوحده.</p>
+            </div>
+            <div className="shop-card p-4">
+              <p className="font-bold mb-1">بتبيعوا جملة وقطاعي؟</p>
+              <p className="text-gray-700 leading-relaxed">الاتنين. البيع القطاعي بنفس سعر المصنع المعروض فوق، والجملة للتجار بخصم أكبر، والحد الأدنى لطلب الجملة 30,000 ج.م، وتفاصيل الكميات بنبعتها على واتساب.</p>
+            </div>
+            <div className="shop-card p-4">
+              <p className="font-bold mb-1">بطانية جهاز العروسة تكون كام كيلو؟</p>
+              <p className="text-gray-700 leading-relaxed">الغالب في جهاز العروسة هو الوزن المتوسط (6–7 ك)، وأسعاره من 1,210 إلى 1,575 ج.م. ولو العروسة بتحب التقيل، الوزن 8 ك موجود بـ1,465 إلى 1,725 ج.م.</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 text-sm">
+            <Link href="/category/دفايه" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بطاطين جملة من المصنع — شوف الدفايات كمان</Link>
+            <Link href="/category/لحاف" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">لحاف للشتا</Link>
+            <Link href="/bride" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بطاطين جهاز العروسة</Link>
+            <Link href="/mahalla" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بطاطين المحلة الكبرى</Link>
+            <Link href="/product/198" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بطانية 8 ك من نانا</Link>
+            <Link href="/product/191" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بطانية 6 ك من نانا</Link>
+          </div>
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>

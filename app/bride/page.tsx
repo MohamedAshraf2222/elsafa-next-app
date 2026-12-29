@@ -121,7 +121,9 @@ async function List() {
                 </div>
                 <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{withCounts(b.title, kinds, pieces)}</h2>
                 {/* زرار الطلب بدري: قبل الوصف وقايمة المحتويات الطويلة */}
-                <div data-cta className="mb-3 flex flex-wrap items-center gap-2">
+                {/* على الموبايل الزرار بدري (قبل الصور والوصف) عشان ميتأخرش.
+                    على الكمبيوتر كان بيطلع جنب زرار الفوتر بنفس النص — فبنشيله هنا ونسيب زرار الفوتر. */}
+                <div data-cta className="mb-3 flex flex-wrap items-center gap-2 md:hidden">
                   <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" data-cta className="btn-accent btn-md inline-flex items-center gap-2"><MessageCircle size={18} /> اطلب العرض</a>
                   <a href={telLink} className="btn-primary btn-md inline-flex items-center gap-2" dir="ltr"><Phone size={16} /> {SITE.phoneLocal}</a>
                 </div>

@@ -37,8 +37,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   // الفقرة بقت وصف الصفحة في جوجل، ومن غيرها السلوك القديم زي ما هو
   const desc = (paragraph ? `${base} ${paragraph}` : `${base}${details ? ` ${details.slice(0, 80)}` : ""}`).slice(0, 155);
   const img = p.images[0] ? absImg(p.images[0]) : undefined;
+  // العنوان: الاسم + السعر + «| مصنع الصفا». اللاحقة القصيرة بتفضي حروف للسعر
+  // على الأسماء الطويلة، والاسم الكامل للبراند لسه في العنوان الرئيسي وفي الـschema.
+  // absolute عشان قالب الموقع مايضيفش اللاحقة الطويلة تاني.
+  const priceBit = Number.isFinite(price) && price > 0 ? ` بسعر ${price.toLocaleString("en-US")} ج.م` : "";
+  // لو الاسم مكرر بنضيف «- كود N» بس لو العنوان لسه هيقف تحت حد القطع في جوجل،
+  // عشان السعر والبراند ميتقطعوش في الحالة دي.
+  const SUFFIX = " | مصنع الصفا";
+  const withCode = `${name} - كود ${p.id}${priceBit}${SUFFIX}`;
+  const withPrice = `${name}${priceBit}${SUFFIX}`;
+  // الأسماء الطويلة جداً: السعر بينزل للوصف (زي الأول) بدل ما يتقطع هو أو البراند في العنوان
+  const titleTag = duplicated && withCode.length <= 60 ? withCode : withPrice.length <= 62 ? withPrice : `${name}${SUFFIX}`;
   return {
-    title,
+    title: { absolute: titleTag },
     description: desc,
     alternates: { canonical: `/product/${p.id}` },
     openGraph: { type: "website", locale: "ar_EG", title, description: desc, url: `/product/${p.id}`, ...(img ? { images: [{ url: img }] } : {}) },

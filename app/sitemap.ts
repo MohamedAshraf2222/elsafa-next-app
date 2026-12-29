@@ -18,9 +18,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return d > t ? d : t;
     }, 0);
   const siteDate = Math.max(newest(products), newest(bundles));
-  // كل لينك لازم يكون فيه lastmod. المنتج اللي ليه created_at بياخد تاريخه،
-  // واللي created_at بتاعه null بياخد تاريخ آخر تعديل معروف للكتالوج (مش تاريخ مخترع لكل منتج).
-  const stamp = (ms?: number | null): { lastModified: Date } => ({ lastModified: new Date(ms || siteDate || Date.now()) });
+  // lastmod بيتكتب بس لما يكون فيه تاريخ حقيقي للمنتج أو للقسم.
+  // ٨٢٢ منتج من ٨٥٣ مالهمش created_at خالص، وكانوا كلهم بياخدوا تاريخ واحد (تاريخ آخر تعديل
+  // للكتالوج) — وده بيدرّب جوجل إنه يتجاهل lastmod في الخريطة كلها. الأصدق إننا نسيبها فاضية
+  // لما التاريخ مجهول، بدل ما نكتب تاريخ مش بتاع الصفحة.
+  const stamp = (ms?: number | null): { lastModified?: Date } => (ms ? { lastModified: new Date(ms) } : {});
 
   const pages: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1, ...stamp(siteDate) },
@@ -39,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cats: MetadataRoute.Sitemap = catList.map((c) => ({ url: catUrl(c.slug), changeFrequency: "weekly" as const, priority: 0.9, ...stamp(newest(c.items)) }));
   const items: MetadataRoute.Sitemap = products.map((p) => ({
     url: `${SITE_URL}/product/${p.id}`,
-    ...stamp(p.created_at ? new Date(p.created_at).getTime() : siteDate),
+    ...stamp(p.created_at ? new Date(p.created_at).getTime() : null),
     changeFrequency: "weekly" as const,
     priority: 0.6,
   }));

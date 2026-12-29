@@ -23,16 +23,30 @@ export const pageMeta = (title: string, description: string, path: string) => ({
   twitter: { card: "summary_large_image" as const, title, description, images: ["/og.jpg"] },
 });
 
+// الاسم واحد في كل حاجة: «مصنع الصفا للمفروشات». التنويعات اللي الناس بتكتبها
+// بتتسجل في alternateName عشان جوجل يربطها بنفس الكيان بدل ما يفتكرهم مصنعين مختلفين.
+export const BRAND_NAME = "مصنع الصفا للمفروشات";
+export const BRAND_ALIASES = ["مصنع الصفا", "الصفا للمفروشات", "مصنع الصفا للمفروشات"];
+
 export const businessLd = {
   "@context": "https://schema.org",
   "@type": "Store",
-  name: "مصنع الصفا للمفروشات",
+  name: BRAND_NAME,
+  alternateName: BRAND_ALIASES,
   url: SITE_URL,
   logo: abs("/photos/logo.png"),
   image: abs("/og.jpg"),
   telephone: `+${SITE.phoneIntl}`,
   priceRange: "$$",
-  address: { "@type": "PostalAddress", addressLocality: "المحلة الكبرى", addressRegion: "الغربية", addressCountry: "EG" },
+  // العنوان هنا بالحقول اللي الكود نفسه بيملكها فعلاً: الشارع زي ما هو مكتوب في صفحة المحلة،
+  // والمدينة والمحافظة من SITE.address. مفيش علامة مميزة ولا كود بريدي لحد ما يتأكدوا من العميل.
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "شارع قسم ثالث",
+    addressLocality: "المحلة الكبرى",
+    addressRegion: "الغربية",
+    addressCountry: "EG",
+  },
   areaServed: "EG",
   // الاتنين دول بيظهروا في جوجل بس لو متظبطين في shop-config (مفيش بيانات مخترعة هنا)
   ...(SOCIAL_LINKS.length ? { sameAs: SOCIAL_LINKS } : {}),
@@ -90,9 +104,9 @@ export function productLd(p: { id: number; description: string; category: string
     sku: String(p.id),
     url: abs(`/product/${p.id}`),
     image: p.images.slice(0, 5).map(absImg),
-    brand: { "@type": "Brand", name: "مصنع الصفا" },
+    brand: { "@type": "Brand", name: BRAND_NAME },
     ...(Number.isFinite(price) && price > 0
-      ? { offers: { "@type": "Offer", url: abs(`/product/${p.id}`), priceCurrency: "EGP", price, availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition", seller: { "@type": "Organization", name: "مصنع الصفا" }, shippingDetails: shippingDetailsLd(), hasMerchantReturnPolicy: RETURN_POLICY_LD } }
+      ? { offers: { "@type": "Offer", url: abs(`/product/${p.id}`), priceCurrency: "EGP", price, availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition", seller: { "@type": "Organization", name: BRAND_NAME }, shippingDetails: shippingDetailsLd(), hasMerchantReturnPolicy: RETURN_POLICY_LD } }
       : {}),
   };
 }
@@ -123,7 +137,7 @@ export function brideLd(bundles: BrideBundleLd[]) {
         name,
         ...(desc ? { description: desc.replace(/\|/g, " - ") } : {}),
         ...(images.length ? { image: images } : {}),
-        brand: { "@type": "Brand", name: "مصنع الصفا" },
+        brand: { "@type": "Brand", name: BRAND_NAME },
         ...(Number.isFinite(b.price) && b.price > 0
           ? {
               offers: {
@@ -133,7 +147,7 @@ export function brideLd(bundles: BrideBundleLd[]) {
                 price: b.price,
                 availability: "https://schema.org/InStock",
                 itemCondition: "https://schema.org/NewCondition",
-                seller: { "@type": "Organization", name: "مصنع الصفا" },
+                seller: { "@type": "Organization", name: BRAND_NAME },
                 shippingDetails: shippingDetailsLd(),
                 hasMerchantReturnPolicy: RETURN_POLICY_LD,
               },
