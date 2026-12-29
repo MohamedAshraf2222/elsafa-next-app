@@ -5,11 +5,11 @@ import { SearchX, AlertCircle, ChevronRight, ChevronLeft, X, MessageCircle, Slid
 import { norm, parsePrice, titleOf, waLink } from "../lib/utils";
 import { rankByQuery, suggestQuery, vocabFromTexts } from "../lib/search";
 import { COLLECTIONS, inCollection } from "../lib/collections";
+import { PAGE_SIZE } from "../lib/pagination";
 import type { Product } from "../lib/types";
 import { useCart } from "../context/CartContext";
 import { ProductCard, type Indexed } from "./ProductCard";
 
-export const PAGE_SIZE = 24;
 
 export type CatalogueParams = {
   q: string;

@@ -30,10 +30,20 @@ export function matchHay(t: MatchText): string {
   return `${t.nm} ${t.ct} ${t.ds}`;
 }
 
+// الكلمات القصيرة لازم تبدأ بيها كلمة حقيقية، وإلا «صفر» هتطابق جوه «أصفر»
+// وترجع منتجات مالها علاقة. الكلمات الأطول بتفضل بالمطابقة الجزئية المعتادة.
+export function tokenInHay(hay: string, tok: string): boolean {
+  if (tok.length > 3) return hay.includes(tok);
+  return hay
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .some((word) => stripAl(word).startsWith(tok));
+}
+
 // رتبة المطابقة: ٠ = كل الكلمات في الاسم، ١ = في الاسم أو القسم،
 // ٢ = في الوصف كمان، ٣ = مش مطابق. الرقم ممكن يتحقق بطريقة تانية (كود/سعر) عن طريق fallback.
 export function matchTier(tokens: string[], t: MatchText, fallback?: (tok: string) => boolean): number {
-  const ok = (hay: string, tok: string) => hay.includes(tok) || (fallback ? fallback(tok) : false);
+  const ok = (hay: string, tok: string) => tokenInHay(hay, tok) || (fallback ? fallback(tok) : false);
   if (!tokens.length) return 0;
   if (tokens.every((tok) => ok(t.nm, tok))) return 0;
   if (tokens.every((tok) => ok(`${t.nm} ${t.ct}`, tok))) return 1;
@@ -54,7 +64,7 @@ export function textTier(tokens: string[], t: MatchText, code: string): number {
   if (!tokens.length) return 0;
   const num = (x: string) => /^\d+$/.test(x);
   if (tokens.every((tok) => num(tok) && code === tok)) return -1;
-  const ok = (hay: string, tok: string) => hay.includes(tok) || (num(tok) && code.startsWith(tok));
+  const ok = (hay: string, tok: string) => tokenInHay(hay, tok) || (num(tok) && code.startsWith(tok));
   if (tokens.every((tok) => ok(t.nm, tok))) return 0;
   if (tokens.every((tok) => ok(`${t.nm} ${t.ct}`, tok))) return 1;
   if (tokens.every((tok) => ok(matchHay(t), tok))) return 2;
@@ -192,6 +202,8 @@ export function correctWord(word: string, vocab: Vocabulary): string | null {
   let bestFreq = -1;
   for (const [w, freq] of vocab) {
     if (Math.abs(w.length - word.length) > max) continue;
+    // كلمة قصيرة صحيحة مش غلطة لمجرد إنها جزء من كلمة أطول: «صفر» مش تصحيحها «أصفر».
+    if (word.length <= 3 && w !== word && w.includes(word)) continue;
     const d = editDistance(word, w, max);
     if (d <= max && (d < bestD || (d === bestD && freq > bestFreq))) {
       best = w; bestD = d; bestFreq = freq;
@@ -222,12 +234,12 @@ export function search(index: CompiledIndex, rawQuery: string, limit = 8): Searc
     if (isNumeric(tok)) {
       return { tok, test: (d) => d.code === tok || d.code.startsWith(tok) };
     }
-    const direct = (d: SearchDoc) => matchHay(matchText(d)).includes(tok);
+    const direct = (d: SearchDoc) => tokenInHay(matchHay(matchText(d)), tok);
     if (index.docs.some(direct)) return { tok, test: direct };
     const fixed = correctWord(tok, index.vocab);
     if (fixed) {
       correctedWords.push(fixed);
-      return { tok: fixed, test: (d) => matchHay(matchText(d)).includes(fixed) };
+      return { tok: fixed, test: (d) => tokenInHay(matchHay(matchText(d)), fixed) };
     }
     return { tok, test: direct };
   });

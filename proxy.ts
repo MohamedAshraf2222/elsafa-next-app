@@ -7,8 +7,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // ومش عايزين نسحب معاه crypto بتاع Node.
 const ADMIN_COOKIE = "safa_session";
 
-// عدد المنتجات في صفحة القسم (نفس PER_PAGE اللي في app/lib/category-filter.ts)
-const PER_PAGE = 24;
+// عدد المنتجات في الصفحة: مصدره الوحيد app/lib/pagination.ts (نفس اللي الكتالوج بيستخدمه)
+import { PAGE_SIZE as PER_PAGE } from "./app/lib/pagination";
 
 // عدد منتجات كل قسم. بنجيب قايمة الأقسام مرة واحدة كل شوية ونحسبها هنا،
 // لأن اسم القسم في الداتابيز ممكن يكون فيه مسافة والرابط فيه شرطة (طقم سرير ↔ طقم-سرير).
@@ -36,6 +36,29 @@ async function categoryCounts(): Promise<Map<string, number> | null> {
     }
     catCache = { map, at: Date.now() };
     return map;
+  } catch {
+    return null;
+  }
+}
+
+// عدد المنتجات الكلي (للترقيم في /products). طلب HEAD واحد وبنقرا الإجمالي من Content-Range،
+// وبيتكاش ٥ دقايق زي عدد كل قسم.
+let prodCache: { n: number; at: number } | null = null;
+async function productCount(): Promise<number | null> {
+  if (prodCache && Date.now() - prodCache.at < COUNT_TTL) return prodCache.n;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url}/rest/v1/products?select=id`, {
+      method: "HEAD",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "count=exact" },
+    });
+    if (!res.ok) return null;
+    const n = Number((res.headers.get("content-range") ?? "").split("/")[1]);
+    if (!Number.isFinite(n)) return null;
+    prodCache = { n, at: Date.now() };
+    return n;
   } catch {
     return null;
   }
@@ -73,12 +96,29 @@ export async function proxy(req: NextRequest) {
       const n = Number(rawPage);
       const base = "/category/" + req.nextUrl.pathname.split("/")[2];
       if (!Number.isInteger(n) || n < 1) return notFoundPage(base);
-      const filtered = ["q", "min", "max"].some((k) => (req.nextUrl.searchParams.get(k) ?? "") !== "");
+      const filtered = ["q", "min", "max", "pieces", "size", "sort"].some((k) => (req.nextUrl.searchParams.get(k) ?? "") !== "");
       if (!filtered) {
         const counts = await categoryCounts();
         const slug = decodeURIComponent(req.nextUrl.pathname.split("/")[2] ?? "");
         const count = counts?.get(slug);
         if (typeof count === "number" && n > Math.max(1, Math.ceil(count / PER_PAGE))) return notFoundPage(base);
+      }
+    }
+  }
+
+  // نفس الحارس لصفحة الكتالوج: /products?page=N بره المدى = 404 حقيقي،
+  // والروابط المفلترة أو المرتّبة بتفضل تفتح (وnoindex) لأن عدد نتائجها بيتحسب في الكلاينت.
+  if (req.method === "GET" && req.nextUrl.pathname === "/products") {
+    const rawPage = req.nextUrl.searchParams.get("page");
+    if (rawPage !== null && rawPage.trim() !== "") {
+      const n = Number(rawPage);
+      if (!Number.isInteger(n) || n < 1) return notFoundPage("/products");
+      const filtered = ["q", "cat", "collection", "min", "max", "sort", "pieces", "size"].some(
+        (k) => (req.nextUrl.searchParams.get(k) ?? "") !== ""
+      );
+      if (!filtered) {
+        const total = await productCount();
+        if (typeof total === "number" && n > Math.max(1, Math.ceil(total / PER_PAGE))) return notFoundPage("/products");
       }
     }
   }
@@ -100,5 +140,7 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/category/:path*"],
+  // /products داخل الماتشر عشان الترقيم اللي بره المدى يرجع 404 منه؛
+  // أي ريكوست تاني على المسار ده بيعدي بـ NextResponse.next() من غير أي شغل زيادة.
+  matcher: ["/admin/:path*", "/category/:path*", "/products"],
 };

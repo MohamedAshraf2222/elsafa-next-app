@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getProducts } from "../lib/products";
-import Catalogue, { PAGE_SIZE, type CatalogueParams } from "../components/Catalogue";
+import Catalogue, { type CatalogueParams } from "../components/Catalogue";
+import { PAGE_SIZE } from "../lib/pagination";
 
 const BASE = "https://elsafafactory.com";
 
@@ -15,9 +16,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const q = one(sp.q);
   // أي فلتر أو بحث = صفحة مش للفهرسة (زي صفحات الأقسام المفلترة بالظبط).
   // الصفحة النضيفة /products وترقيم الصفحات بس هما اللي بيتفهرسوا.
-  const filtered = Boolean(q || cat || one(sp.collection) || one(sp.min) || one(sp.max) || one(sp.sort));
-  // كانونيكال لكل صفحة نفسها (ترقيم صفحات سليم)، والفلاتر والترتيب بيرجعوا للأصل
-  const canonical = page > 1 ? `${BASE}/products?page=${page}` : `${BASE}/products`;
+  const filtered = Boolean(q || cat || one(sp.collection) || one(sp.min) || one(sp.max) || one(sp.sort) || one(sp.pieces) || one(sp.size));
+  // الترقيم النضيف بس هو اللي بيشاور على نفسه؛ أي بحث أو فلتر أو ترتيب noindex وكانونيكاله الكتالوج الأصلي
+  const canonical = !filtered && page > 1 ? `${BASE}/products?page=${page}` : `${BASE}/products`;
   const title = q
     ? `نتائج البحث عن «${q}»`
     : cat
@@ -90,6 +91,8 @@ async function Products({ searchParams }: { searchParams: Promise<SP> }) {
   );
 }
 
+// الترقيم اللي بره المدى بيرجع 404 من proxy.ts قبل ما الصفحة تتبني، فالستاتس بيتحدد
+// من غير ما نستنى searchParams هنا — الاستناه هنا كان بيمنع الصفحة من الستريم (Next بتحذّر منه).
 export default function Page({ searchParams }: { searchParams: Promise<SP> }) {
   return (
     <Suspense fallback={<Skeleton />}>
