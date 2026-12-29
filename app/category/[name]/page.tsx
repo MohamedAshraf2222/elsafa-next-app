@@ -84,12 +84,52 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
           على الكمبيوتر الترتيب زي ما هو بالظبط (md:block بيرجّع كل حاجة لمكانها). */}
       <div className="flex flex-col md:block">
       <nav aria-label="مسار التنقل" className="order-1 md:order-none text-sm text-gray-500 mb-4"><Link href="/" className="hover:underline">الرئيسية</Link> <span>›</span> <Link href={base} className="hover:underline">{cat.label}</Link>{page > 1 && <> <span>›</span> <span className="text-gray-800">صفحة {page}</span></>}</nav>
+      {/* بانر القسم: لوحة بهوية المصنع فوق المنتجات — الاسم، العدد، مدى السعر، وسطر القيمة.
+          كل الأرقام بتتحسب من منتجات القسم نفسه وقت الرندر، مفيش رقم مكتوب بالإيد.
+          الصورة: أول صورة منتج في القسم فيها صورة فعلية؛ لو مفيش، اللوحة بتظهر من غير صورة (عمرها ما تطلع مربع فاضي).
+          القسم اللي مفيهوش منتجات مبياخدش بانر خالص.
+          وبيظهر بس في أول صفحة من غير فلتر — في الصفحة ٢ أو أي بحث/فلتر جوه القسم مبيظهرش،
+          عشان ما يزقّش المنتجات لتحت والعميل أصلاً بيضيّق النتيجة. */}
+      {cat.count > 0 && cat.items.length > 0 && page === 1 && !filtered && (() => {
+        const tile = cat.items.find((p) => (p.images?.[0] ?? "").trim() !== "")?.images[0] ?? "";
+        const hasPrice = Number.isFinite(cat.min) && cat.min > 0 && Number.isFinite(cat.max) && cat.max > 0;
+        const money = (n: number) => n.toLocaleString("en-US");
+        return (
+          <div className="order-1 md:order-none hero-weave relative mb-3 sm:mb-4 flex h-[120px] sm:h-[168px] w-full overflow-hidden rounded-2xl text-white">
+            {tile !== "" && (
+              <div className="relative h-full w-[112px] sm:w-[186px] shrink-0 p-2 sm:p-3">
+                <span className="relative block h-full w-full overflow-hidden rounded-xl" style={{ boxShadow: "0 0 0 1px rgba(184,137,59,0.55)" }}>
+                  <img src={imgSrc(tile)} alt={`${cat.label} من مصنع الصفا`} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 40%" }} />
+                </span>
+              </div>
+            )}
+            <div className="flex min-w-0 flex-1 items-center gap-2 pl-2.5 pr-1 sm:pl-5">
+              <div className="min-w-0 flex-1 text-center">
+                <p className="text-[13.5px] sm:text-[20px] font-extrabold leading-tight">قسم {cat.label}</p>
+                <span aria-hidden="true" className="mx-auto mt-1 block h-[2px] w-7 sm:w-10 rounded-full" style={{ background: "var(--brass)" }} />
+                <p className="mt-1.5 hidden sm:block text-[12.5px] font-semibold leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>أسعار المصنع · جملة وقطاعي · توصيل لكل المحافظات</p>
+                {hasPrice && (
+                  <p className="mt-1.5 flex items-baseline justify-center gap-1.5">
+                    <span className="text-[10.5px] sm:text-[12px]" style={{ color: "rgba(255,255,255,0.7)" }}>يبدأ من</span>
+                    <span className="text-[20px] sm:text-[30px] font-extrabold leading-none tabular-nums" style={{ color: "var(--brass)" }}>{money(cat.min)}</span>
+                    <span className="text-[12px] sm:text-[14px] font-bold">ج.م</span>
+                    <span className="text-[10.5px] sm:text-[12px] tabular-nums" style={{ color: "rgba(255,255,255,0.7)" }}>حتى {money(cat.max)}</span>
+                  </p>
+                )}
+              </div>
+              <span className="flex shrink-0 flex-col items-center justify-center rounded-lg px-2 py-1 sm:rounded-xl sm:px-4 sm:py-2" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(184,137,59,0.45)" }}>
+                <span className="text-[15px] sm:text-[20px] font-extrabold leading-none tabular-nums">{money(cat.count)}</span>
+                <span className="text-[9.5px] sm:text-[11px] mt-0.5" style={{ color: "rgba(255,255,255,0.72)" }}>منتج</span>
+              </span>
+            </div>
+          </div>
+        );
+      })()}
       <h1 className="order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي من مصنع الصفا بالمحلة الكبرى</h1>
       <p className="order-4 md:order-none text-gray-700 leading-loose max-w-3xl mb-2">
         {cat.intro} عندنا {cat.count} منتج في القسم{Number.isFinite(cat.min) ? `، وأسعارهم من ${cat.min.toLocaleString("en-US")} إلى ${cat.max.toLocaleString("en-US")} ج.م` : ""}. المصنع في {SITE.address.split("،")[0]} وبنشحن لكل محافظات مصر.
       </p>
       <a href={waLink(`مرحباً، عايز أستفسر عن ${cat.label} بالجملة`)} target="_blank" rel="noopener noreferrer" className="order-5 md:order-none btn-accent btn-md inline-flex items-center gap-2 self-start"><MessageCircle size={18} /> اسأل على واتساب</a>
-
       {/* روابط داخلية: العروض الجاهزة والشحن، بتوصل جوجل بالصفحات وبتمنع أي صفحة تبقى طرف لوحدها */}
       <div className="order-6 md:order-none flex flex-wrap gap-2 mt-4 mb-8 text-sm">
         <Link href="/bride" className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold">بتجهز عروسة؟ شوف عروض العروسة الجاهزة</Link>
