@@ -168,6 +168,17 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
     else window.history.pushState(null, "", url);
   }, []);
 
+  // الفلاتر: كل تغيير حقيقي بيبقى خطوة في الهيستوري، فالرجوع بيرجع خطوة خطوة
+  // لحد الكتالوج من غير فلتر، وبعد كده بس يخرج من الصفحة.
+  // الكتابة السريعة (حرف ورا حرف) بتتحسب خطوة واحدة: أي تغيير جوه ٧٠٠ مللي بيستبدل اللي قبله.
+  const lastPush = useRef(0);
+  const syncFilter = useCallback((next: CatalogueParams) => {
+    const now = Date.now();
+    const mode: "push" | "replace" = now - lastPush.current < 700 ? "replace" : "push";
+    lastPush.current = now;
+    syncUrl(next, mode);
+  }, [syncUrl]);
+
   // الانتقال لصفحة: نفس مكان الكتالوج، وبعنوان جديد في الهيستوري فالرجوع شغال
   const goToPage = (n: number) => {
     const target = Math.min(Math.max(1, n), totalPages);
@@ -201,7 +212,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
       const value = String((e as CustomEvent).detail ?? "");
       setQ(value);
       setPage(1);
-      syncUrl({ ...params, q: value, page: 1 }, "replace");
+      syncFilter({ ...params, q: value, page: 1 });
     };
     window.addEventListener("safa:query", onQuery);
     return () => window.removeEventListener("safa:query", onQuery);
@@ -216,7 +227,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
     if (patch.max !== undefined) setMaxPrice(patch.max);
     if (patch.sort !== undefined) setSort(patch.sort);
     setPage(1);
-    syncUrl(next, "replace");
+    syncFilter(next);
   };
 
   const clearAll = () => { setFilter({ q: "", cat: "", collection: "", min: "", max: "", sort: "default" }); window.dispatchEvent(new CustomEvent("safa:query", { detail: "" })); };
@@ -320,7 +331,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
           </h2>
 
           {suggestion && (
-            <button onClick={() => { setQ(suggestion); setMinDraft(""); setMaxDraft(""); syncUrl({ ...params, q: suggestion, page: 1, min: "", max: "" }, "replace"); setMinPrice(""); setMaxPrice(""); }}
+            <button onClick={() => { setQ(suggestion); setMinDraft(""); setMaxDraft(""); syncFilter({ ...params, q: suggestion, page: 1, min: "", max: "" }); setMinPrice(""); setMaxPrice(""); }}
               className="rounded-xl border-2 px-4 py-2 text-[15px] font-extrabold underline decoration-2 underline-offset-4"
               style={{ borderColor: "var(--forest)", color: "var(--forest)" }}>
               هل تقصد «{suggestion}»؟ اضغط للبحث

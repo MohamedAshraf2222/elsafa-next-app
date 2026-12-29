@@ -51,7 +51,9 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
   const push = (next: Filters, wait = 0) => {
     setDraft(next);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => startTransition(() => router.replace(pageHref(basePath, next, 1), { scroll: false })), wait);
+    // push مش replace: كل فلتر بيبقى خطوة، والرجوع بيرجع للفلتر اللي قبله وبعده للكتالوج،
+    // بدل ما الرجوع يطير بره الكتالوج من أول ضغطة.
+    timer.current = setTimeout(() => startTransition(() => router.push(pageHref(basePath, next, 1), { scroll: false })), wait);
   };
 
   return (

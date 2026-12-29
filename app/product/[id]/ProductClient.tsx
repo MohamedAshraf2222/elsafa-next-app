@@ -187,6 +187,13 @@ export default function ProductClient({ product, suggested, imageColors = [] }: 
                   </button>
                 ))}
               </div>
+              {/* الصدق بدل التضليل: لو اللون اللي العميل اختاره مالوش صورة متسجلة،
+                  الصورة اللي على الشمال مش صورة اللون ده — بنقولها صريح بدل ما نسيبها تكدب */}
+              {color && !colorImage(color) && (
+                <p className="mt-1.5 text-[12px] font-semibold text-gray-500">
+                  صورة اللون «{color}» لسه مش متاحة — اللي معروضة صورة المنتج بشكل عام.
+                </p>
+              )}
             </div>
           )}
 
