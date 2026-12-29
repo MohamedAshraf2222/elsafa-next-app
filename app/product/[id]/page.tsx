@@ -9,9 +9,15 @@ import { SITE_URL, absImg, productLd, productTitle } from "../../lib/seo";
 import { norm, parsePrice, waLink } from "../../lib/utils";
 import ProductClient from "./ProductClient";
 
+// عدد صفحات المنتجات اللي بتتبني وقت الـbuild. الباقي بيتعمل عند أول طلب وبيتكاش
+// بنفس use cache + cacheTag("products")، فالزائر ومحرك البحث مش شايفين فرق.
+// السبب: بناء ٩١٠ صفحة ساكنة بيعدّي ٢ جيجا هيب (حوالي ٣.٣ ميجا لكل صفحة) والبناء بيفشل بـOOM.
+// ٢٥٠ صفحة = حوالي ٢٧٠ صفحة ساكنة إجمالاً، وده بيفضل جوّه الهيب الافتراضي بأمان.
+const PRERENDER_LIMIT = 250;
+
 export async function generateStaticParams() {
   const products = await getProducts();
-  const ids = products.map((p) => ({ id: String(p.id) }));
+  const ids = products.slice(0, PRERENDER_LIMIT).map((p) => ({ id: String(p.id) }));
   return ids.length ? ids : [{ id: "0" }];
 }
 

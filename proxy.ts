@@ -64,6 +64,29 @@ async function productCount(): Promise<number | null> {
   }
 }
 
+// كودات المنتجات الموجودة فعلاً (بما فيها غير المتاح، لأن صفحته بتقول «غير متاح» مش 404).
+// نفس كاش الـ٥ دقايق، عشان أي كود مش موجود يرجّع 404 حقيقي قبل ما الصفحة تتبني.
+let idCache: { set: Set<string>; at: number } | null = null;
+
+async function productIds(): Promise<Set<string> | null> {
+  if (idCache && Date.now() - idCache.at < COUNT_TTL) return idCache.set;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url}/rest/v1/products?select=id&limit=2000`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { id: number | string }[];
+    const set = new Set(rows.map((r) => String(r.id)));
+    idCache = { set, at: Date.now() };
+    return set;
+  } catch {
+    return null;
+  }
+}
+
 // 404 حقيقي من البروكسي: الستاتس بيتحدد قبل ما الصفحة تتبني، فالترقيم اللي بره المدى
 // مابيرجعش 200 بصفحة فاضية زي ما كان بيحصل.
 const notFoundPage = (base: string) => new NextResponse(
@@ -123,6 +146,15 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // /product/<كود>: الكود مش رقم أو مش موجود في الكتالوج = 404 حقيقي.
+  // من غير الحارس ده الصفحة بترجع 200 بـnoindex لأن notFound() بيحصل بعد ما الهيكل اتبعت.
+  if (req.method === "GET" && req.nextUrl.pathname.startsWith("/product/")) {
+    const id = decodeURIComponent(req.nextUrl.pathname.slice("/product/".length));
+    if (!/^\d+$/.test(id)) return notFoundPage("/products");
+    const ids = await productIds();
+    if (ids && !ids.has(id)) return notFoundPage("/products");
+  }
+
   // الحارس ده للأدمن بس — أي راوت تاني بيعدي زي ما هو
   const { pathname } = req.nextUrl;
   if (!pathname.startsWith("/admin")) return NextResponse.next();
@@ -142,5 +174,5 @@ export async function proxy(req: NextRequest) {
 export const config = {
   // /products داخل الماتشر عشان الترقيم اللي بره المدى يرجع 404 منه؛
   // أي ريكوست تاني على المسار ده بيعدي بـ NextResponse.next() من غير أي شغل زيادة.
-  matcher: ["/admin/:path*", "/category/:path*", "/products"],
+  matcher: ["/admin/:path*", "/category/:path*", "/product/:path*", "/products"],
 };

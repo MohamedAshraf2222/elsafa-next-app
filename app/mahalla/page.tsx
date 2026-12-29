@@ -4,6 +4,8 @@ import { MessageCircle, Phone } from "lucide-react";
 import { pageMeta } from "../lib/seo";
 import { SHIPPING_FROM, SHIPPING_TO } from "../lib/shop-config";
 import { SITE, telLink, waLink } from "../lib/utils";
+import { getProducts } from "../lib/products";
+import { categoriesOf } from "../lib/categories";
 
 // صفحة هبوط لبحث «مفروشات المحلة». النصوص كلها من الكوبي المعتمد بالحرف.
 const TITLE = "مفروشات المحلة الكبرى بسعر المصنع — من 95 ج.م وشحن لكل مصر";
@@ -13,22 +15,14 @@ const DESCRIPTION =
 // العنوان جاهز وفيه اسم البراند، فبنستخدم absolute عشان قالب الموقع مايضيفهوش تاني
 export const metadata: Metadata = { ...pageMeta(TITLE, DESCRIPTION, "/mahalla"), title: { absolute: TITLE } };
 
-// الأقسام الـ13: الاسم وعدد المنتجات ومدى السعر والرابط، زي الجدول المعتمد
-const CATS = [
-  { text: "فوط حمام — 210 منتج — من 125 إلى 1,099 ج.م", href: "/category/فوطه" },
-  { text: "أطقم سرير — 160 منتج — من 275 إلى 1,505 ج.م", href: "/category/طقم-سرير" },
-  { text: "دفايات سرير — 82 منتج — من 140 إلى 1,505 ج.م", href: "/category/دفايه" },
-  { text: "لحاف — 62 منتج — من 425 إلى 3,290 ج.م", href: "/category/لحاف" },
-  { text: "كوفرتات فايبر — 59 منتج — من 510 إلى 2,145 ج.م", href: "/category/كوفرته-فايبر" },
-  { text: "بطاطين — 43 منتج — من 460 إلى 2,400 ج.م", href: "/category/بطانيه" },
-  { text: "مفارش سرير سوفت — 40 منتج — من 385 إلى 1,540 ج.م", href: "/category/مفرش-سوفت" },
-  { text: "كوفرتات بيكا — 39 منتج — من 310 إلى 1,705 ج.م", href: "/category/كوفرته-بيكا" },
-  { text: "برانس وبشاكير — 36 منتج — من 250 إلى 2,620 ج.م", href: "/category/برنس-وبشكير" },
-  { text: "فوط تواليت ومطبخ — 35 منتج — من 95 إلى 425 ج.م", href: "/category/فوطه-تواليت-ومطبخ" },
-  { text: "مفارش سرير قطيفة — 31 منتج — من 1,005 إلى 2,195 ج.م", href: "/category/مفرش-قطيفه" },
-  { text: "أطقم مطبوعة — 31 منتج — من 165 إلى 655 ج.م", href: "/category/طقم-مطبوع" },
-  { text: "بشاكير — 25 منتج — من 110 إلى 660 ج.م", href: "/category/بشكير" },
-];
+// الأقسام الـ13: الاسم وعدد المنتجات ومدى السعر والرابط — كله بيتحسب من الكتالوج وقت الرندر.
+// مفيش رقم مكتوب بالإيد، فمستحيل الصفحة دي تختلف مع صفحة القسم (كانت بتقول فوط حمام من 125
+// وصفحة القسم بتقول 130).
+const catRows = (cats: { label: string; slug: string; count: number; min: number; max: number }[]) =>
+  cats.map((c) => ({
+    text: `${c.label} — ${c.count} منتج — من ${Number.isFinite(c.min) ? c.min.toLocaleString("en-US") : "—"} إلى ${Number.isFinite(c.max) ? c.max.toLocaleString("en-US") : "—"} ج.م`,
+    href: `/category/${c.slug}`,
+  }));
 
 const FAQ = [
   {
@@ -103,7 +97,7 @@ const MAHALLA_LD = JSON.stringify({
   ],
 });
 
-export default function MahallaPage() {
+export default async function MahallaPage() {
   return (
     <div className="max-w-5xl mx-auto">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: MAHALLA_LD }} />
@@ -119,7 +113,7 @@ export default function MahallaPage() {
         <h2 className="text-xl md:text-2xl font-extrabold text-gray-800 mb-3">الأقسام والأسعار</h2>
         <p className="text-gray-700 leading-loose mb-4">عندنا 853 منتج في 13 قسم، وده عدد المنتجات ومدى السعر في كل قسم:</p>
         <ul className="divide-y divide-[color:var(--line)]">
-          {CATS.map((c) => (
+          {catRows(categoriesOf(await getProducts())).map((c) => (
             <li key={c.href}>
               <Link href={c.href} className="flex items-center justify-between gap-3 py-2.5 text-gray-700 hover:text-[color:var(--forest)]">
                 <span className="font-semibold">{c.text}</span>

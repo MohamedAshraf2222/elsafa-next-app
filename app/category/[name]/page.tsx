@@ -95,9 +95,9 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
         const hasPrice = Number.isFinite(cat.min) && cat.min > 0 && Number.isFinite(cat.max) && cat.max > 0;
         const money = (n: number) => n.toLocaleString("en-US");
         return (
-          <div className="order-1 md:order-none hero-weave relative mb-3 sm:mb-4 flex h-[120px] sm:h-[168px] w-full overflow-hidden rounded-2xl text-white">
+          <div className="order-1 md:order-none hero-weave relative mb-3 sm:mb-4 hidden sm:flex h-[168px] w-full overflow-hidden rounded-2xl text-white">
             {tile !== "" && (
-              <div className="relative h-full w-[112px] sm:w-[186px] shrink-0 p-2 sm:p-3">
+              <div className="relative hidden h-full w-[186px] shrink-0 p-3 sm:block">
                 <span className="relative block h-full w-full overflow-hidden rounded-xl" style={{ boxShadow: "0 0 0 1px rgba(184,137,59,0.55)" }}>
                   <img src={imgSrc(tile)} alt={`${cat.label} من مصنع الصفا`} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 40%" }} />
                 </span>
@@ -105,13 +105,13 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
             )}
             <div className="flex min-w-0 flex-1 items-center gap-2 pl-2.5 pr-1 sm:pl-5">
               <div className="min-w-0 flex-1 text-center">
-                <p className="text-[13.5px] sm:text-[20px] font-extrabold leading-tight">قسم {cat.label}</p>
-                <span aria-hidden="true" className="mx-auto mt-1 block h-[2px] w-7 sm:w-10 rounded-full" style={{ background: "var(--brass)" }} />
+                <p className="text-[12.5px] sm:text-[20px] font-extrabold leading-tight">قسم {cat.label}</p>
+                <span aria-hidden="true" className="mx-auto mt-0.5 block h-[2px] w-6 rounded-full sm:mt-1 sm:w-10" style={{ background: "var(--brass)" }} />
                 <p className="mt-1.5 hidden sm:block text-[12.5px] font-semibold leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>أسعار المصنع · جملة وقطاعي · توصيل لكل المحافظات</p>
                 {hasPrice && (
-                  <p className="mt-1.5 flex items-baseline justify-center gap-1.5">
-                    <span className="text-[10.5px] sm:text-[12px]" style={{ color: "rgba(255,255,255,0.7)" }}>يبدأ من</span>
-                    <span className="text-[20px] sm:text-[30px] font-extrabold leading-none tabular-nums" style={{ color: "var(--brass)" }}>{money(cat.min)}</span>
+                  <p className="mt-1 flex items-baseline justify-center gap-1.5 sm:mt-1.5">
+                    <span className="text-[10px] sm:text-[12px]" style={{ color: "rgba(255,255,255,0.7)" }}>يبدأ من</span>
+                    <span className="text-[18px] sm:text-[30px] font-extrabold leading-none tabular-nums" style={{ color: "var(--brass)" }}>{money(cat.min)}</span>
                     <span className="text-[12px] sm:text-[14px] font-bold">ج.م</span>
                     <span className="text-[10.5px] sm:text-[12px] tabular-nums" style={{ color: "rgba(255,255,255,0.7)" }}>حتى {money(cat.max)}</span>
                   </p>
@@ -121,6 +121,30 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
                 <span className="text-[15px] sm:text-[20px] font-extrabold leading-none tabular-nums">{money(cat.count)}</span>
                 <span className="text-[9.5px] sm:text-[11px] mt-0.5" style={{ color: "rgba(255,255,255,0.72)" }}>منتج</span>
               </span>
+            </div>
+          </div>
+        );
+      })()}
+      {/* بانر القسم — موبايل: كارت مقسوم ٨٣px (بلوك نحاسي فيه العدد + الاسم والسعر على النقشة) */}
+      {cat.count > 0 && page === 1 && !filtered && (() => {
+        const money = (n: number) => n.toLocaleString("en-US");
+        return (
+          <div className="order-1 md:order-none relative mb-3 flex h-[62px] w-full overflow-hidden rounded-2xl text-white sm:hidden" style={{ background: "var(--forest)" }}>
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: "var(--brass)" }} />
+            <div className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-0.5" style={{ background: "var(--brass)" }}>
+              <span className="text-[20px] font-extrabold leading-none tabular-nums" style={{ color: "#14352e" }}>{money(cat.count)}</span>
+              <span className="text-[9.5px] font-bold" style={{ color: "rgba(20,53,46,0.75)" }}>منتج في القسم</span>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-center px-3">
+              <p className="text-[13.5px] font-extrabold leading-tight">قسم {cat.label}</p>
+              <p className="mt-0.5 text-[10px]" style={{ color: "rgba(255,255,255,0.65)" }}>أسعار المصنع · جملة وقطاعي</p>
+              {Number.isFinite(cat.min) && cat.min > 0 && (
+                <p className="mt-0.5 flex items-baseline gap-1">
+                  <span className="text-[10px]" style={{ color: "rgba(255,255,255,0.65)" }}>يبدأ من</span>
+                  <span className="text-[15px] font-extrabold leading-none tabular-nums" style={{ color: "var(--brass)" }}>{money(cat.min)}</span>
+                  <span className="text-[10px]">ج.م</span>
+                </p>
+              )}
             </div>
           </div>
         );

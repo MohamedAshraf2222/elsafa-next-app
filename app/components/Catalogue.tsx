@@ -115,7 +115,8 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
 
     if (sort !== "default") {
       list = [...list].sort((a, b) => {
-        const an = Number.isNaN(a._price), bn = Number.isNaN(b._price);
+        // «السعر عند الطلب» (سعر ٠ أو فاضي) بيتحط آخر القايمة في الترتيب بالسعر، مش أولها
+        const an = !(a._price > 0), bn = !(b._price > 0);
         if (an || bn) return an === bn ? 0 : an ? 1 : -1;
         return sort === "asc" ? a._price - b._price : b._price - a._price;
       });
