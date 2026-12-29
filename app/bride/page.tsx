@@ -105,8 +105,11 @@ async function List() {
                 {covers.length > 0 ? (
                   <div className={`grid gap-2 ${covers.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                     {covers.map((c, j) => (
-                      <SmartImg key={j} src={imgSrc(c)} alt={`${withCounts(b.title, kinds, pieces)} — صورة من العرض`} quality={90} loading={i === 0 ? "eager" : "lazy"} decoding="async"
-                        className={`w-full object-cover rounded-2xl ${covers.length > 1 ? "h-36" : "h-72"}`} />
+                      <div key={j} className={`relative overflow-hidden rounded-2xl ${covers.length > 1 ? "h-36" : "h-72"}`}>
+                        <SmartImg src={imgSrc(c)} alt={`${withCounts(b.title, kinds, pieces)} — صورة ${j + 1} من العرض`} quality={90} loading={i === 0 ? "eager" : "lazy"} decoding="async"
+                          sizes={covers.length > 1 ? "(min-width: 768px) 18vw, 45vw" : "(min-width: 768px) 36vw, 90vw"}
+                          className="absolute inset-0 h-full w-full object-cover" />
+                      </div>
                     ))}
                   </div>
                 ) : <div className="w-full h-72 rounded-2xl bg-gray-100" />}
@@ -182,7 +185,7 @@ async function CategoryLinks() {
   return (
     <div className="flex flex-wrap justify-center gap-2">
       {cats.map((c) => (
-        <Link key={c.slug} href={`/category/${c.slug}`} className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">{c.label} ({c.count})</Link>
+        <Link key={c.slug} href={`/category/${c.slug}`} className="inline-flex min-h-11 items-center px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">{c.label} ({c.count})</Link>
       ))}
     </div>
   );

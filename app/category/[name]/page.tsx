@@ -38,9 +38,12 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   // الصفحة ١ = المسار النضيف، وكل صفحة N بتشاور على نفسها. أي فلتر بيرجّع الـcanonical للأصل
   // وبيتحط noindex عشان نسخ الفلترة ما تتنافسش مع الصفحة الأصلية.
   const canonical = filtered ? base : pageHref(base, NO_FILTERS, Math.min(page, pages));
+  // سعر البداية الحقيقي من الكتالوج بيدخل العنوان: «بطاطين جملة من 460 ج.م» بيقول للعميل
+  // قبل ما يدوس إن عنده حاجة في ميزانيته. الرقم بييجي من الداتا نفسها، مفيش رقم مكتوب بالإيد.
+  const priceBit = Number.isFinite(cat.min) && cat.min > 0 ? ` من ${cat.min.toLocaleString("en-US")} ج.م` : "";
   const from = Number.isFinite(cat.min) ? ` بأسعار تبدأ من ${cat.min.toLocaleString("en-US")} ج.م` : "";
-  const title = page > 1 && !filtered ? `${cat.label} جملة وقطاعي بالمحلة الكبرى — صفحة ${page}` : `${cat.label} جملة وقطاعي بالمحلة الكبرى`;
-  const description = `${cat.label} بسعر المصنع من مصنع الصفا بالمحلة الكبرى: ${cat.count} منتج${from}. متوفرة جملة للتجار وقطاعي لتجهيز العرائس، وشحن لكل المحافظات.${page > 1 && !filtered ? ` صفحة ${page} من ${pages}.` : ""}`;
+  const title = page > 1 && !filtered ? `${cat.label} جملة${priceBit} بالمحلة الكبرى — صفحة ${page}` : `${cat.label} جملة${priceBit} بالمحلة الكبرى`;
+  const description = `${cat.label} بسعر المصنع من مصنع الصفا بالمحلة الكبرى: ${cat.count} منتج${from}. جملة للتجار وقطاعي لتجهيز العرائس، وشحن لكل المحافظات. اطلب على واتساب.${page > 1 && !filtered ? ` صفحة ${page} من ${pages}.` : ""}`;
   const img = cat.cover ? abs(imgSrc(cat.cover)) : undefined;
   return {
     title, description,

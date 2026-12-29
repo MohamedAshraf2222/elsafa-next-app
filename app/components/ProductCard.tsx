@@ -12,7 +12,7 @@ export type Indexed = Product & { _text: string; _price: number; _old: number };
 
 /* ---------- كارت المنتج ---------- */
 export const ProductCard = memo(function ProductCard({
-  product, index, added, onAdd, variant = "default", showCode = false,
+  product, index, added, onAdd, variant = "default", showCode = false, priority,
 }: {
   product: Indexed; index: number; added: boolean; onAdd: (e: React.MouseEvent, p: Indexed) => void;
   /* variant="home": على الموبايل صورة أطول 4:5، اسم وسعر بس، بادج صغير في الركن،
@@ -20,6 +20,8 @@ export const ProductCard = memo(function ProductCard({
   variant?: "default" | "home";
   /* showCode: في نتايج البحث بنعرض كود المنتج عشان العميل يطابق اللي كتبه */
   showCode?: boolean;
+  /* الأولوية لصورة LCP الحقيقية بس: اللي بيستدعي الكارت بيقول أي كروت تتحمّل الأول */
+  priority?: boolean;
 }) {
   const cardRef = useRef<HTMLAnchorElement | null>(null);
   useItemReveal(cardRef, index);
@@ -27,12 +29,14 @@ export const ProductCard = memo(function ProductCard({
   const badge = badgeFor(product);
   const disc = discountPercent(product._price, product._old);
   const title = titleOf(product.description);
+  // من غير تمرير صريح: نفس السلوك القديم بالظبط (أول ٤ كروت) — مفيش حاجة بقت أبطأ
+  const eager = priority ?? index < 4;
   return (
     <Link ref={cardRef} href={`/product/${product.id}`} className="rise group block h-full" style={{ "--i": Math.min(index, 11) } as React.CSSProperties}>
       <article className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
         <div data-float-avoid className={`relative bg-gray-100 overflow-hidden aspect-[4/5]`}>
           {product.images?.[0] ? (
-            <SmartImg src={imgSrc(product.images[0])} alt={product.description} priority={index < 4}
+            <SmartImg src={imgSrc(product.images[0])} alt={title} priority={eager}
               sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw"
               quality={90}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />

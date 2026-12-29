@@ -89,7 +89,7 @@ export default function BundleItems({ items, gift }: { items: BundleItem[]; gift
                   {it.images.slice(0, 8).map((im, k) => (
                     <button key={k} type="button" onClick={() => setPicked((p) => ({ ...p, [it.id]: k }))} aria-label={`اللون ${k + 1}`}
                       className={`relative shrink-0 w-11 h-11 rounded-lg overflow-hidden border-2 ${k === sel ? "border-[color:var(--brass)]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                      <SmartImg src={imgSrc(im)} alt="" sizes="44px" quality={90} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                      <SmartImg src={imgSrc(im)} alt={`${it.name} — صورة اللون ${k + 1}`} sizes="44px" quality={90} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

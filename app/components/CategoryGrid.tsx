@@ -80,7 +80,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
             const href = pageHref(basePath, on ? { ...filters, size: "" } : { ...filters, size: s.key, pieces: "" }, 1);
             return (
               <Link key={s.key} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
-                className={`shrink-0 px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
+                className={`inline-flex min-h-11 shrink-0 items-center px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
                 style={on ? { background: "var(--forest)" } : undefined}>
                 {s.label} ({s.count})
               </Link>
@@ -91,7 +91,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
             const href = pageHref(basePath, on ? { ...filters, pieces: "" } : { ...filters, pieces: String(n), size: "" }, 1);
             return (
               <Link key={n} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
-                className={`shrink-0 px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
+                className={`inline-flex min-h-11 shrink-0 items-center px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
                 style={on ? { background: "var(--forest)" } : undefined}>
                 {n} قطع ({c})
               </Link>
@@ -115,7 +115,7 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
             <article key={p.id} className="shop-card h-full flex flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm">
               <Link href={`/product/${p.id}`} className="group block">
                 <div data-float-avoid className="relative aspect-square bg-gray-100 overflow-hidden">
-                  {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 4} sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw" quality={90} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
+                  {p.image && <SmartImg src={imgSrc(p.image)} alt={p.title} priority={i < 2} sizes="(min-width: 1536px) 358px, (min-width: 1024px) 23vw, 46vw" quality={90} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                 </div>
               </Link>
               <div className="p-4 flex flex-col gap-1.5 flex-1">

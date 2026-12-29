@@ -57,7 +57,10 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
     const el = document.getElementById(hash);
     if (!el) return;
     e.preventDefault();
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    const scroll = () => el.scrollIntoView({ behavior: "smooth", block: "start" });
+    scroll();
+    // قفل منيو الموبايل وتحميل الصور ممكن يزحزحوا الصفحة بعد أول نزلة؛ نثبّت الوصول مرة كمان.
+    window.setTimeout(scroll, 350);
     window.history.pushState(null, "", href);
   };
 

@@ -355,7 +355,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
               <h3 className="mb-3 text-[15px] font-extrabold text-gray-800">{suggestion ? `منتجات قريبة من «${suggestion}»` : "منتجات ممكن تعجبك"}</h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 items-stretch">
                 {nearby.map((p, i) => (
-                  <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} showCode />
+                  <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} priority={i < 2} showCode />
                 ))}
               </div>
             </div>
@@ -365,7 +365,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
         <>
           <div key={`${cat}-${collection}-${q}-${sort}-${current}`} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
             {shown.map((p, i) => (
-              <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} showCode={Boolean(q.trim())} />
+              <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} priority={i < 2} showCode={Boolean(q.trim())} />
             ))}
           </div>
 

@@ -58,6 +58,7 @@ export function applyFilters(items: Product[], f: Filters): Product[] {
   const max = f.max ? parsePrice(f.max) : NaN;
   const list = items.filter((p) => {
     const price = parsePrice(p.price);
+    if ((Number.isFinite(min) || Number.isFinite(max)) && !(price > 0)) return false;
     if (price < min || price > max) return false;
     if (f.pieces && piecesOfTitle(p.description.split("|")[0] ?? "") !== Number(f.pieces)) return false;
     if (f.size) {
@@ -66,8 +67,16 @@ export function applyFilters(items: Product[], f: Filters): Product[] {
     }
     return tokens.every((t) => norm(p.description).includes(t));
   });
-  if (f.sort === "asc") list.sort((a, b) => (parsePrice(a.price) || 0) - (parsePrice(b.price) || 0));
-  if (f.sort === "desc") list.sort((a, b) => (parsePrice(b.price) || 0) - (parsePrice(a.price) || 0));
+  if (f.sort === "asc" || f.sort === "desc") {
+    list.sort((a, b) => {
+      const ap = parsePrice(a.price);
+      const bp = parsePrice(b.price);
+      const an = !(ap > 0);
+      const bn = !(bp > 0);
+      if (an || bn) return an === bn ? 0 : an ? 1 : -1;
+      return f.sort === "asc" ? ap - bp : bp - ap;
+    });
+  }
   return list;
 }
 

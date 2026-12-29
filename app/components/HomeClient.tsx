@@ -114,7 +114,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
           {heroSrc && (
             <img
               src={heroSrc}
-              alt=""
+              alt="تشكيلة مفروشات مصنع الصفا"
               width={1024}
               height={764}
               loading="eager"

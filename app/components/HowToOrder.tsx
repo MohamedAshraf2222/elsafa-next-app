@@ -26,7 +26,7 @@ export function OrderSteps() {
 
 export default function HowToOrder() {
   return (
-    <section id="how" className="mb-10 scroll-mt-24">
+    <section id="how" className="mb-10 scroll-mt-32">
       <Reveal className="flex flex-wrap items-end justify-between gap-3 mb-5">
         <div>
           <h2 className="text-[22px] font-extrabold text-gray-900">كيف تطلب؟</h2>
