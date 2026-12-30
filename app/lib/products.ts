@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicClient, supabaseConfigured } from "./supabase-server";
 import type { Product } from "./types";
+import { norm, titleOf } from "./utils";
 import { reportError } from "./error-report";
 
 // الأعمدة المسموح بقراءتها في أي مكان. التكلفة مش منهم — بتتقرا بس من fetchCosts في الأدمن.
@@ -93,6 +94,23 @@ export const getProducts = cache(async (): Promise<Product[]> => {
     if (lastGood) return lastGood.filter((p) => p.available !== false);
     throw e;
   }
+});
+
+// أسماء المنتجات المطبّعة → عدد المنتجات اللي بنفس الاسم.
+// بتتحسب مرة واحدة جوه الكاش، بدل ما كل صفحة منتج تعيد المرور على ٨٥٠ منتج في الـmetadata
+// عشان تعرف إذا كان اسمها مكرر (ودي كانت نقطة مشتركة بين كل صفحات المنتجات).
+export const getTitleCounts = cache(async (): Promise<Record<string, number>> => {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+  const rows = await getProducts();
+  const out: Record<string, number> = {};
+  for (const p of rows) {
+    const k = norm(titleOf(p.description));
+    if (!k) continue;
+    out[k] = (out[k] ?? 0) + 1;
+  }
+  return out;
 });
 
 // نفس القراءة بس من غير فلتر — بتستخدمها صفحة المنتج عشان تقول "غير متاح" بدل 404

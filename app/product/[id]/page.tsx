@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { fetchImageColors, getAllProductsIncludingHidden, getProducts } from "../../lib/products";
+import { fetchImageColors, getAllProductsIncludingHidden, getProducts, getTitleCounts } from "../../lib/products";
 import { publicClient, supabaseConfigured } from "../../lib/supabase-server";
 import { categoryInfo, categorySlug } from "../../lib/categories";
 import { SITE_URL, absImg, productLd, productTitle } from "../../lib/seo";
@@ -27,7 +27,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!p) return { title: "المنتج غير موجود", robots: { index: false, follow: false } };
   const name = productTitle(p.description);
   // لو فيه منتج تاني بنفس الاسم، بنميّز العنوان بالكود عشان جوجل ميشوفهمش مكررين
-  const duplicated = (await getProducts()).some((x) => x.id !== p.id && norm(productTitle(x.description)) === norm(name));
+  // «فيه منتج تاني بنفس الاسم؟» — بنقرا خريطة الأسماء المحسوبة مرة واحدة في الكاش،
+  // مش بنلف على كل المنتجات جوه كل صفحة منتج.
+  const counts = await getTitleCounts();
+  const duplicated = (counts[norm(name)] ?? 0) > 1;
   const title = duplicated ? `${name} - كود ${p.id}` : name;
   const [head, ...rest] = p.description.split("||");
   const paragraph = rest.join("||").trim();

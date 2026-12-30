@@ -1,6 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
-import { revalidateTag, updateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { ADMIN_COOKIE, checkPassword, getSession, hashPassword, makeSessionValue, normId, requirePerm, sessionConfigured, verifyPassword, type Perm, type Session } from "../lib/admin-auth";
 import { blocked, clearHits, hit } from "../lib/rate-limit";
 import { allowAttempt, clearAttempts, clientIp } from "../lib/login-limit";
@@ -166,9 +166,9 @@ export async function saveProduct(input: Input) {
     if (!newId) return { ok: false as const, error: "فشل الحفظ" + hint };
     await logAudit(session, { action: "product.create", entity: "product", entityId: newId, summary: name, after: savedRow });
   }
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return warning ? { ok: true as const, warning } : { ok: true as const };
 }
 
@@ -186,9 +186,9 @@ export async function deleteProduct(id: number) {
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   await logAudit(session, { action: "product.delete", entity: "product", entityId: id, summary: String(data?.description ?? "").split("|")[0].trim(), before: data ?? null });
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -217,9 +217,9 @@ export async function adjustPrices(pct: number, roundTo: number) {
     summary: `عدّل ${count} سعر بنسبة ${pct > 0 ? "+" : ""}${pct}% (تقريب لـ ${round_to})`,
     after: { count, pct, round_to },
   });
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const, count };
 }
 
@@ -254,9 +254,9 @@ export async function undoPriceChange() {
   if (error) return { ok: false as const, error: error.message };
   const count = Number(data);
   await logAudit(session, { action: "prices.undo", entity: "price_batch", entityId: batchId, summary: `رجّع ${count} سعر لسعرهم القديم`, after: { count, lines } });
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const, count };
 }
 
@@ -304,9 +304,9 @@ export async function saveBundle(input: BundleInput) {
     action: input.id ? "bundle.update" : "bundle.create", entity: "bundle", entityId: input.id ?? null,
     summary: title, before: beforeRow ?? null, after: row,
   });
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("bundles"); } catch { try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -318,9 +318,9 @@ export async function deleteBundle(id: number) {
   const { error } = await sb.from("bundles").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   await logAudit(session, { action: "bundle.delete", entity: "bundle", entityId: id, summary: String(beforeRow?.title ?? ""), before: beforeRow ?? null });
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("bundles"); } catch { try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("bundles", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -345,9 +345,9 @@ export async function setSection(productId: number, key: string, on: boolean) {
     before: { tags: (data?.tags as string[] | null) ?? [], old_price: data?.old_price ?? null },
     after: patch,
   });
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -366,9 +366,9 @@ export async function setOldPrice(productId: number, value: string) {
     summary: String(beforeRow?.description ?? "").split("|")[0].trim() || undefined,
     before: { old_price: beforeRow?.old_price ?? null }, after: { old_price: n },
   });
-  // updateTag = مسح فوري (الزائر اللي بعد الحفظ بيشوف التعديل على طول)،
-  // والـrevalidateTag احتياطي لو الدالة مش متاحة في السياق ده.
-  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const };
 }
 
@@ -408,7 +408,8 @@ export async function saveProductOrder(input: { scope: "category" | "home"; cate
     summary: input.scope === "home" ? `رتّب ${ids.length} منتج في الصفحة الرئيسية` : `رتّب ${ids.length} منتج في قسم ${input.category ?? ""}`,
     after: { scope: input.scope, category: input.category ?? null, first: ids.slice(0, 10) },
   });
-  // updateTag = تحديث فوري (اللي بيحفظ يشوف ترتيبه على طول)، والـrevalidateTag احتياطي
-  try { updateTag("products"); } catch { try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ } }
+  // revalidateTag بس: بيعلّم الكاش قديم وبيقدّم النسخة القديمة لحد ما الجديدة تجهز،
+  // فلو إعادة البناء وقعت الزائر بيشوف صفحة قديمة مش 500 (updateTag كان بيتمسح فوراً).
+  try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش الحفظ */ }
   return { ok: true as const, count: ids.length };
 }

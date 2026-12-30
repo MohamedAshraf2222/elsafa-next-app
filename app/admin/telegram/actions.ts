@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { headers } from "next/headers";
 import { getSession, requirePerm } from "../../lib/admin-auth";
 import { logAudit } from "../../lib/audit";
@@ -49,7 +49,9 @@ export async function approvePost(input: Approve) {
       summary: description + " — من منشورات تليجرام",
       after: { category, description, price, images: urls, posts: all.length },
     });
-    updateTag("products"); // الموقع يتحدث فوراً
+    // revalidateTag مش updateTag: الكاش بيعلّم قديم والنسخة القديمة بتفضل شغالة لحد ما الجديدة تجهز،
+    // فأي فشل في إعادة البناء ميوصّلش الزائر لصفحة 500.
+    try { revalidateTag("products", "hours"); } catch { /* التحديث لو فشل ميفشلش النشر */ }
     return { ok: true as const };
   } catch (e) {
     if (paths.length) await sb.storage.from(BUCKET).remove(paths); // نمسح اللي اترفع لو حصل خطأ
