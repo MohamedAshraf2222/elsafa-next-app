@@ -28,7 +28,7 @@ export default function FaqPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
-      <InfoPage title="الأسئلة الشائعة" intro="أكتر الأسئلة اللي بتيجيلنا." sections={sections} />
+      <InfoPage title="الأسئلة الشائعة" intro="أكتر الأسئلة اللي بتيجيلنا." sections={sections} collapsible />
     </>
   );
 }

@@ -5,6 +5,7 @@ import { adminClient, adminConfigured } from "../../lib/supabase-server";
 import { fetchAllRows } from "../../lib/products";
 import { buildCategoryIndex, guessCategory } from "../../lib/category-guess";
 import { allowedChats, parseCaption, telegramConfigured, tgGetChat, tgGetChatMember, tgGetMe, tgWebhookInfo } from "../../lib/telegram";
+import { parsePrice, withMarkup } from "../../lib/utils";
 import AdminLogin from "../AdminLogin";
 import NoAccess from "../NoAccess";
 import Diagnostics, { type LogItem } from "./Diagnostics";
@@ -75,7 +76,16 @@ async function Gate() {
     // وبعدها اسم القناة، وبعدها فاضي. عمره ما بيقترح قسم مش موجود في الجدول.
     const parsed = parseCaption(caption);
     const g = guessCategory({ name: parsed.description, caption, channel }, catIndex, categories);
-    return { key, ids: rows.map((r) => r.id), channel, date: rows[0].posted_at, caption, ...parsed, category: g.category, categoryWhy: g.why };
+    // السعر اللي بينزل على الموقع = سعر البوست + نسبة الزيادة، مقرّب لأقرب ٥ جنيه.
+    // بيتحسب هنا مرة واحدة عشان الخانة تفتح على الرقم النهائي وأودي يشوفه قبل ما يوافق.
+    const raw = parsePrice(parsed.price);
+    const final = raw > 0 ? withMarkup(raw) : NaN;
+    return {
+      key, ids: rows.map((r) => r.id), channel, date: rows[0].posted_at, caption, ...parsed,
+      price: Number.isFinite(final) ? String(final) : "",
+      rawPrice: Number.isFinite(raw) && raw > 0 ? String(raw) : "",
+      category: g.category, categoryWhy: g.why,
+    };
   });
 
   return (

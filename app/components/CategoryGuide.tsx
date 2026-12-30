@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FaqItem from "./FaqItem";
 
 // بلوك محتوى أسفل شبكة المنتجات لكل قسم. كل رقم هنا محسوب من كتالوج القسم نفسه
 // (عدد الموديلات، مدى السعر، المقاسات، الماركات) — مفيش رقم مكتوب بالإيد ومفيش كلام
@@ -10,14 +11,6 @@ const money = (v: number) => `${n(v)} ج.م`;
 
 const chip = "px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold";
 
-function Card({ q, a }: { q: string; a: string }) {
-  return (
-    <div className="shop-card p-4">
-      <p className="font-bold mb-1">{q}</p>
-      <p className="text-gray-700 leading-relaxed">{a}</p>
-    </div>
-  );
-}
 
 
 // ===== الأقسام التانية: نفس الشكل، ومحتوى كل قسم مبني على أرقام كتالوجه =====
@@ -217,7 +210,7 @@ const GUIDES: Record<string, Guide> = {
 
 function GenericGuide({ g, count, min, max }: { g: Guide; count: number; min: number; max: number }) {
   return (
-    <section className="mt-10 max-w-3xl">
+    <section className="mt-8 sm:mt-10 max-w-3xl">
       <h2 className="text-xl font-extrabold mb-3">{g.h2}</h2>
       <p className="text-gray-700 leading-loose mb-4">
         عندنا {count} موديل في القسم، من {money(min)} إلى {money(max)}. {g.intro}
@@ -232,7 +225,7 @@ function GenericGuide({ g, count, min, max }: { g: Guide; count: number; min: nu
       <p className="text-gray-700 leading-loose mb-4">الماركات اللي في القسم: {g.brands}</p>
       <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
       <div className="space-y-3 mb-5">
-        {g.faqs.map((f) => (<Card key={f.q} q={f.q} a={f.a} />))}
+        {g.faqs.map((f, i) => (<FaqItem key={f.q} q={f.q} a={f.a} open={i === 0} />))}
       </div>
       <div className="flex flex-wrap gap-2 text-sm">
         {g.links.map((l) => (<Link key={l.href} href={l.href} className={chip}>{l.label}</Link>))}
@@ -244,7 +237,7 @@ function GenericGuide({ g, count, min, max }: { g: Guide; count: number; min: nu
 export default function CategoryGuide({ slug, count, min, max }: Props) {
   if (slug === "فوطه") {
     return (
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-8 sm:mt-10 max-w-3xl">
         <h2 className="text-xl font-extrabold mb-3">فوط حمام جملة من المصنع — المقاسات والأطقم</h2>
         <p className="text-gray-700 leading-loose mb-4">
           عندنا {count} موديل فوط حمام، أسعارها من {money(min)} إلى {money(max)}. الفرق بين الموديلات في الغالب
@@ -267,9 +260,9 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
         </p>
         <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
         <div className="space-y-3 mb-5">
-          <Card q="سعر طقم فوط 4 قطع كام؟" a="من 180 إلى 975 ج.م، وفيه 109 موديلات بالمقاس ده في القسم." />
-          <Card q="إيه الفرق بين 3 قطع و4 قطع؟" a="الـ3 قطع أرخص وبيبدأ من 130 ج.م، والـ4 قطع أكتر انتشاراً ومقاساته 60×120 في الأغلب." />
-          <Card q="عندكم فوط أطفال؟" a="أيوه، 34 موديل، والمقاسات الصغيرة زي 50×100 و55×110." />
+          <FaqItem open q="سعر طقم فوط 4 قطع كام؟" a="من 180 إلى 975 ج.م، وفيه 109 موديلات بالمقاس ده في القسم." />
+          <FaqItem q="إيه الفرق بين 3 قطع و4 قطع؟" a="الـ3 قطع أرخص وبيبدأ من 130 ج.م، والـ4 قطع أكتر انتشاراً ومقاساته 60×120 في الأغلب." />
+          <FaqItem q="عندكم فوط أطفال؟" a="أيوه، 34 موديل، والمقاسات الصغيرة زي 50×100 و55×110." />
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/category/بشكير" className={chip}>بشاكير حمام من المصنع</Link>
@@ -284,7 +277,7 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
 
   if (slug === "دفايه") {
     return (
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-8 sm:mt-10 max-w-3xl">
         <h2 className="text-xl font-extrabold mb-3">دفايات سرير جملة من المصنع — المقاسات والأسعار</h2>
         <p className="text-gray-700 leading-loose mb-4">
           عندنا {count} موديل دفاية سرير، من {money(min)} إلى {money(max)}. الدفاية بتتحدد بعدد القطع: طقم 4 قطع
@@ -302,9 +295,9 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
         </p>
         <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
         <div className="space-y-3 mb-5">
-          <Card q="سعر دفاية سرير كبيرة كام؟" a="طقم 6 قطع من 835 إلى 1,505 ج.م، وطقم 4 قطع من 570 إلى 1,175 ج.م." />
-          <Card q="فيه دفايات مضلعة؟" a="أيوه، 5 موديلات مضلعة في القسم، وأسعارها في صفحة كل منتج." />
-          <Card q="عندكم دفايات أطفال؟" a="20 موديل أطفال، من 140 ج.م وطالع." />
+          <FaqItem open q="سعر دفاية سرير كبيرة كام؟" a="طقم 6 قطع من 835 إلى 1,505 ج.م، وطقم 4 قطع من 570 إلى 1,175 ج.م." />
+          <FaqItem q="فيه دفايات مضلعة؟" a="أيوه، 5 موديلات مضلعة في القسم، وأسعارها في صفحة كل منتج." />
+          <FaqItem q="عندكم دفايات أطفال؟" a="20 موديل أطفال، من 140 ج.م وطالع." />
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/category/بطانيه" className={chip}>بطاطين جملة من المصنع</Link>
@@ -319,7 +312,7 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
 
   if (slug === "كوفرته-فايبر") {
     return (
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-8 sm:mt-10 max-w-3xl">
         <h2 className="text-xl font-extrabold mb-3">كوفرتات فايبر جملة من المصنع — المقاسات والأسعار</h2>
         <p className="text-gray-700 leading-loose mb-4">
           عندنا {count} موديل كوفرتة فايبر، من {money(min)} إلى {money(max)}. الفرق بين الموديلات هو عدد القطع
@@ -336,9 +329,9 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
         </p>
         <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
         <div className="space-y-3 mb-5">
-          <Card q="سعر كوفرتة فايبر كام؟" a="من 510 إلى 2,145 ج.م حسب الطقم والمقاس، والـ3 قطع بيبدأ من 580 ج.م." />
-          <Card q="إيه الفرق بين 3 قطع و4 قطع؟" a="الـ4 قطع بيبدأ أرخص (510 ج.م) وفيه 21 موديل، والـ3 قطع فيه 26 موديل وبيمتد لغاية 2,145 ج.م." />
-          <Card q="عندكم كوفرتات أطفال؟" a="26 موديل أطفال، من 510 ج.م وطالع." />
+          <FaqItem open q="سعر كوفرتة فايبر كام؟" a="من 510 إلى 2,145 ج.م حسب الطقم والمقاس، والـ3 قطع بيبدأ من 580 ج.م." />
+          <FaqItem q="إيه الفرق بين 3 قطع و4 قطع؟" a="الـ4 قطع بيبدأ أرخص (510 ج.م) وفيه 21 موديل، والـ3 قطع فيه 26 موديل وبيمتد لغاية 2,145 ج.م." />
+          <FaqItem q="عندكم كوفرتات أطفال؟" a="26 موديل أطفال، من 510 ج.م وطالع." />
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/category/كوفرته-بيكا" className={chip}>كوفرتات بيكا</Link>
@@ -353,7 +346,7 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
 
   if (slug === "برنس-وبشكير") {
     return (
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-8 sm:mt-10 max-w-3xl">
         <h2 className="text-xl font-extrabold mb-3">برانس وبشاكير جملة من المصنع — المقاسات والأسعار</h2>
         <p className="text-gray-700 leading-loose mb-4">
           عندنا {count} موديل في القسم، برانس وبشاكير مع بعض، من {money(min)} إلى {money(max)}.
@@ -369,9 +362,9 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
         </p>
         <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
         <div className="space-y-3 mb-5">
-          <Card q="سعر برنس الزهار كام؟" a="8 موديلات من 945 إلى 2,620 ج.م، والسعر بيختلف بعدد القطع والخامة." />
-          <Card q="إيه الفرق بين برنس 6 قطع و8 قطع؟" a="الـ6 قطع من 320 إلى 820 ج.م، والـ8 قطع من 385 إلى 2,620 ج.م — الـ8 قطع أكبر وموديلاته أكتر." />
-          <Card q="عندكم بشكير لوحده؟" a="القسم فيه برانس وبشاكير مع بعض، وفيه قسم بشاكير لوحده فيه 25 موديل." />
+          <FaqItem open q="سعر برنس الزهار كام؟" a="8 موديلات من 945 إلى 2,620 ج.م، والسعر بيختلف بعدد القطع والخامة." />
+          <FaqItem q="إيه الفرق بين برنس 6 قطع و8 قطع؟" a="الـ6 قطع من 320 إلى 820 ج.م، والـ8 قطع من 385 إلى 2,620 ج.م — الـ8 قطع أكبر وموديلاته أكتر." />
+          <FaqItem q="عندكم بشكير لوحده؟" a="القسم فيه برانس وبشاكير مع بعض، وفيه قسم بشاكير لوحده فيه 25 موديل." />
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/category/بشكير" className={chip}>بشاكير من المصنع</Link>

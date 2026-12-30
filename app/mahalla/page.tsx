@@ -4,6 +4,7 @@ import { MessageCircle, Phone } from "lucide-react";
 import { pageMeta } from "../lib/seo";
 import { SHIPPING_FROM, SHIPPING_TO } from "../lib/shop-config";
 import { SITE, telLink, waLink } from "../lib/utils";
+import FaqItem from "../components/FaqItem";
 import { getProducts } from "../lib/products";
 import { categoriesOf } from "../lib/categories";
 
@@ -183,10 +184,7 @@ export default async function MahallaPage() {
         <h2 className="text-xl md:text-2xl font-extrabold text-gray-800 mb-4">الأسئلة الشائعة</h2>
         <div className="space-y-4">
           {FAQ.map((f, i) => (
-            <div key={f.q} className="border-b border-[color:var(--line)] pb-4 last:border-0 last:pb-0">
-              <h3 className="font-bold text-gray-800 mb-1">{i + 1}. {f.q}</h3>
-              <p className="text-gray-700 leading-loose">{f.a}</p>
-            </div>
+            <FaqItem key={f.q} q={f.q} a={f.a} variant="row" index={i} open={i === 0} />
           ))}
         </div>
       </section>

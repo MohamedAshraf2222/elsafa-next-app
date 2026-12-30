@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Send, X } from "lucide-react";
-import { formatDate } from "../../lib/utils";
+import { formatDate, fmtPrice } from "../../lib/utils";
 import { useToast } from "../../components/Toast";
 import { approvePost, rejectPost } from "./actions";
 import { Empty, PageHeader } from "../ui";
@@ -10,6 +10,7 @@ import { Empty, PageHeader } from "../ui";
 export type PendingPost = {
   key: string; ids: number[]; channel: string; date: string; caption: string;
   description: string; price: string; category: string;
+  rawPrice?: string; // السعر المكتوب في بوست تليجرام قبل الزيادة (للعرض بس)
   categoryWhy?: string; // ليه اقترحنا القسم ده (من الاسم/من الكلمة/من اسم القناة)
 };
 
@@ -81,8 +82,13 @@ function PostCard({ post, categories, onDone }: { post: PendingPost; categories:
           <input id={`d-${post.key}`} className="adm-field mt-1" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="اكتب اسم المنتج" />
         </div>
         <div>
-          <label className={labelCls} htmlFor={`p-${post.key}`}>السعر (ج.م)</label>
+          <label className={labelCls} htmlFor={`p-${post.key}`}>السعر اللي هينزل على الموقع (ج.م)</label>
           <input id={`p-${post.key}`} className="adm-field mt-1 adm-num" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="السعر" />
+          {post.rawPrice && (
+            <p className="mt-1 text-[11.5px] font-semibold text-gray-400">
+              في تليجرام {fmtPrice(post.rawPrice)} ج.م · زايد 10% ومقرّب لأقرب 5 جنيه. اللي في الخانة هو اللي هينزل.
+            </p>
+          )}
         </div>
         <div>
           <label className={labelCls} htmlFor={`c-${post.key}`}>القسم اللي هينزل فيه</label>
@@ -112,7 +118,7 @@ export default function TelegramPanel({ posts, categories }: { posts: PendingPos
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="منشورات تليجرام"
-        sub={`${list.length} منشور مستني موافقتك. راجع الاسم والسعر والقسم (وتقدر تشيل أي صورة) وبعدها وافق.`}
+        sub={`${list.length} منشور مستني موافقتك. السعر بيفتح على سعر البوست + 10% ومقرّب لأقرب 5 جنيه — راجعه وعدّله لو حبّ (وتقدر تشيل أي صورة) وبعدها وافق.`}
       />
 
       {list.length === 0 ? (

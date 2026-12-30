@@ -9,6 +9,7 @@ import { SITE_URL, abs, productTitle } from "../../lib/seo";
 import { SITE, imgSrc, waLink } from "../../lib/utils";
 import CategoryGrid from "../../components/CategoryGrid";
 import CategoryGuide from "../../components/CategoryGuide";
+import FaqItem from "../../components/FaqItem";
 import { NO_FILTERS, PER_PAGE, applyFilters, facetsFor, filtersFrom, hasFilters, pageFrom, pageHref } from "../../lib/category-filter";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -214,18 +215,9 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
 
           <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
           <div className="space-y-3 mb-5">
-            <div className="shop-card p-4">
-              <p className="font-bold mb-1">سعر بطانية 6 كيلو كام؟</p>
-              <p className="text-gray-700 leading-relaxed">من 1,210 إلى 1,425 ج.م، وفيه 5 موديلات بالوزن ده في القسم. السعر بيختلف بالموديل والخامة مش بالوزن لوحده.</p>
-            </div>
-            <div className="shop-card p-4">
-              <p className="font-bold mb-1">بتبيعوا جملة وقطاعي؟</p>
-              <p className="text-gray-700 leading-relaxed">الاتنين. البيع القطاعي بنفس سعر المصنع المعروض فوق، والجملة للتجار بخصم أكبر، والحد الأدنى لطلب الجملة 30,000 ج.م، وتفاصيل الكميات بنبعتها على واتساب.</p>
-            </div>
-            <div className="shop-card p-4">
-              <p className="font-bold mb-1">بطانية جهاز العروسة تكون كام كيلو؟</p>
-              <p className="text-gray-700 leading-relaxed">الغالب في جهاز العروسة هو الوزن المتوسط (6–7 ك)، وأسعاره من 1,210 إلى 1,575 ج.م. ولو العروسة بتحب التقيل، الوزن 8 ك موجود بـ1,465 إلى 1,725 ج.م.</p>
-            </div>
+            <FaqItem open q="سعر بطانية 6 كيلو كام؟" a="من 1,210 إلى 1,425 ج.م، وفيه 5 موديلات بالوزن ده في القسم. السعر بيختلف بالموديل والخامة مش بالوزن لوحده." />
+            <FaqItem q="بتبيعوا جملة وقطاعي؟" a="الاتنين. البيع القطاعي بنفس سعر المصنع المعروض فوق، والجملة للتجار بخصم أكبر، والحد الأدنى لطلب الجملة 30,000 ج.م، وتفاصيل الكميات بنبعتها على واتساب." />
+            <FaqItem q="بطانية جهاز العروسة تكون كام كيلو؟" a="الغالب في جهاز العروسة هو الوزن المتوسط (6–7 ك)، وأسعاره من 1,210 إلى 1,575 ج.م. ولو العروسة بتحب التقيل، الوزن 8 ك موجود بـ1,465 إلى 1,725 ج.م." />
           </div>
 
           <div className="flex flex-wrap gap-2 text-sm">

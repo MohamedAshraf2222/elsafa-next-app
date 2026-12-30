@@ -98,6 +98,16 @@ export function parsePrice(v: string | number): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
+// سعر المنشور اللي بينزل على الموقع من تليجرام: نفس قاعدة «تعديل كل الأسعار» في لوحة التحكم —
+// نسبة زيادة وبعدها تقريب لأقرب ٥ جنيه. السعر اللي بيوصل للموقع هو اللي في الخانة بعد الزيادة،
+// مش سعر البوست الأصلي، وبيبان في اللوحة قبل النشر عشان أودي يشوفه ويعدّله لو حب.
+export const TG_MARKUP_PCT = 10;
+export const TG_ROUND_TO = 5;
+export function withMarkup(price: number, pct: number = TG_MARKUP_PCT, roundTo: number = TG_ROUND_TO): number {
+  if (!Number.isFinite(price) || price <= 0) return price;
+  return Math.round((price * (1 + pct / 100)) / roundTo) * roundTo;
+}
+
 // صور المنتجات كلها بتتقرأ من Supabase Storage (البكت product-images). المسارات القديمة (photos/x.jpg)
 // بتتحوّل هنا لرابط Supabase، والجديدة روابطها كاملة أصلاً. لو متغير Supabase مش متضبط بنرجع للمسار المحلي.
 const SB_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
