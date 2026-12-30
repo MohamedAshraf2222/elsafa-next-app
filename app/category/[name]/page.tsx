@@ -8,9 +8,18 @@ import { categoriesOf, safeDecode } from "../../lib/categories";
 import { SITE_URL, abs, productTitle } from "../../lib/seo";
 import { SITE, imgSrc, waLink } from "../../lib/utils";
 import CategoryGrid from "../../components/CategoryGrid";
+import CategoryGuide from "../../components/CategoryGuide";
 import { NO_FILTERS, PER_PAGE, applyFilters, facetsFor, filtersFrom, hasFilters, pageFrom, pageHref } from "../../lib/category-filter";
 
 type SP = Record<string, string | string[] | undefined>;
+
+// أقسام عنوانها بيلف ٣ سطور على الموبايل (فيدفع أول منتج تحت الشاشة): بنقص «بالمحلة الكبرى»
+// من الـH1 فيها. الكلمة لسه موجودة في بلوك المحتوى وفي لينكات «مفروشات المحلة الكبرى».
+// تلات أقسام أسماؤها طويلة لدرجة إن حتى بعد شيل «بالمحلة الكبرى» العنوان بيلف ٣ سطور،
+// فبنشيل «من مصنع الصفا» كمان. البراند موجود في الـtitle والـschema بعد v22.
+const SHORTEST_H1 = new Set(["فوطه-تواليت-ومطبخ", "مفرش-قطيفه", "مفرش-سوفت"]);
+
+const SHORT_H1 = new Set(["بطانيه", "دفايه", "كوفرته-فايبر", "برنس-وبشكير", "فوطه-تواليت-ومطبخ", "كوفرته-بيكا", "مفرش-قطيفه", "مفرش-سوفت", "طقم-مطبوع"]);
 
 // cache() بتخلي generateMetadata وContent يستخدموا نفس نتيجة التحميل في نفس الريكوست
 // (قبل كده كان كل واحد فيهم بيجيب كل المنتجات ويعمل categoriesOf من الأول)
@@ -151,7 +160,7 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
           </div>
         );
       })()}
-      <h1 className="order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي{cat.slug === "بطانيه" ? " بسعر المصنع" : ""} من مصنع الصفا{cat.slug === "بطانيه" ? "" : " بالمحلة الكبرى"}</h1>
+      <h1 className="order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي{SHORT_H1.has(cat.slug) ? " بسعر المصنع" : ""}{SHORTEST_H1.has(cat.slug) ? "" : " من مصنع الصفا"}{SHORT_H1.has(cat.slug) ? "" : " بالمحلة الكبرى"}</h1>
       <p className="order-4 md:order-none text-gray-700 leading-loose max-w-3xl mb-2">
         {cat.intro} عندنا {cat.count} منتج في القسم{Number.isFinite(cat.min) ? `، وأسعارهم من ${cat.min.toLocaleString("en-US")} إلى ${cat.max.toLocaleString("en-US")} ج.م` : ""}. المصنع في {SITE.address.split("،")[0]} وبنشحن لكل محافظات مصر.
       </p>
@@ -229,6 +238,8 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
           </div>
         </section>
       )}
+
+      <CategoryGuide slug={cat.slug} label={cat.label} count={cat.count} min={cat.min} max={cat.max} />
 
       <section className="mt-12">
         <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>
