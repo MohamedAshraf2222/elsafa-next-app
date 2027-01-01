@@ -13,24 +13,42 @@ import { PAGE_SIZE as PER_PAGE } from "./app/lib/pagination";
 // عدد منتجات كل قسم. بنجيب قايمة الأقسام مرة واحدة كل شوية ونحسبها هنا،
 // لأن اسم القسم في الداتابيز ممكن يكون فيه مسافة والرابط فيه شرطة (طقم سرير ↔ طقم-سرير).
 const slugify = (name: string) => name.trim().replace(/\s+/g, "-");
+// المسار ممكن ييجي مشفّر (%D8%B7...)؛ ولو التشفير نفسه غلط بنستخدمه زي ما هو
+// (نفس فكرة safeDecode في app/lib/categories.ts)
+const safeSlug = (s?: string) => {
+  const raw = s ?? "";
+  try { return decodeURIComponent(raw); } catch { return raw; }
+};
 let catCache: { map: Map<string, number>; at: number } | null = null;
 const COUNT_TTL = 5 * 60_000;
+// نفس سقف قراءة المنتجات في البروكسي (تحت). لو الرد وصل للسقف بنعتبره مقطوع.
+const SCAN_LIMIT = 2000;
 
 async function categoryCounts(): Promise<Map<string, number> | null> {
   if (catCache && Date.now() - catCache.at < COUNT_TTL) return catCache.map;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
   try {
-    const res = await fetch(`${url}/rest/v1/products?select=category&limit=2000`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
-    if (!res.ok) return null;
-    const rows = (await res.json()) as { category: string | null }[];
+    // بنقرا category وavailable مع بعض: الأقسام في الموقع بتتحسب من المنتجات المتاحة بس
+    // (lib/products بيشيل غير المتاح)، فالفحص لازم يشوف نفس المجموعة اللي الصفحة بتشوفها.
+    let rows: { category: string | null; available?: boolean | null }[] | null = null;
+    const res = await fetch(`${url}/rest/v1/products?select=category,available&limit=${SCAN_LIMIT}`, { headers });
+    if (res.ok) rows = (await res.json()) as typeof rows;
+    else {
+      // عمود available مش موجود (قاعدة بيانات قديمة): بنكمل من غيره بدل ما نلغي الفحص
+      const fb = await fetch(`${url}/rest/v1/products?select=category&limit=${SCAN_LIMIT}`, { headers });
+      if (!fb.ok) return null;
+      rows = (await fb.json()) as typeof rows;
+    }
+    // الرد وصل للسقف: ممكن يكون ناقص، ومينفعش نبني 404 على قايمة ناقصة (قسم حقيقي يغيب)
+    if (!rows || rows.length >= SCAN_LIMIT) return null;
     const map = new Map<string, number>();
     for (const r of rows) {
-      const name = (r.category ?? "").trim();
-      if (!name) continue;
+      if (r.available === false) continue;
+      // نفس قاعدة mapRow: القسم الفاضي بيتعرض «غير مصنف»
+      const name = (r.category ?? "").trim() || "غير مصنف";
       const slug = slugify(name);
       map.set(slug, (map.get(slug) ?? 0) + 1);
     }
@@ -112,6 +130,16 @@ export async function proxy(req: NextRequest) {
       clean.searchParams.delete("pieces");
       return NextResponse.redirect(clean, 301);
     }
+
+    // قسم مش موجود = 404 حقيقي من أول طلب.
+    // الصفحة بتعمل notFound() جوه Suspense، ومع cacheComponents الهيكل بيتبعت الأول بـ200
+    // (x-nextjs-postponed) والستاتس مبيتغيرش بعد كده، والطلب التاني بيطلع 404 من الكاش —
+    // يعني أول زيارة من جوجل بتشوف 200 بصفحة من غير H1 ولا canonical، وده الـsoft 404.
+    // الفحص هنا بيحصل قبل ما الصفحة تتبني، فالحالة بتتحدد من أول طلب.
+    const catSlug = safeSlug(req.nextUrl.pathname.split("/")[2]);
+    if (!catSlug) return notFoundPage("/categories");
+    const known = await categoryCounts();
+    if (known && !known.has(catSlug)) return notFoundPage("/categories");
 
     // ترقيم غلط: مش رقم صحيح، أو أقل من ١، أو أكبر من عدد الصفحات الحقيقي → 404 حقيقي
     const rawPage = req.nextUrl.searchParams.get("page");

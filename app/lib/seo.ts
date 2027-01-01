@@ -1,6 +1,6 @@
 import { SITE, imgSrc, parsePrice, titleOf } from "./utils";
 import { RETURNS_DAYS } from "./shop-config";
-import { BASE_FEE_BY_GOV } from "./shipping-rates";
+import { SHIPPING_RATES } from "./shipping-rates";
 import { SOCIAL_LINKS, STORE_HOURS } from "./shop-config";
 
 // رابط الموقع الأساسي. الدومين الرسمي هو الافتراضي، ومتغير NEXT_PUBLIC_SITE_URL يقدر يغيّره لو احتاجنا.
@@ -62,22 +62,29 @@ export const businessLd = {
     : {}),
 };
 
-// تفاصيل الشحن لجوجل: جوجل بياخد سعر واحد للمحافظة، فبنستخدم سعر المدينة الأساسية
-// (الجدول الكامل بالمنطقة في صفحة الشحن، والحساب الحقيقي في feeFor)
+// تفاصيل الشحن لجوجل. جوجل بياخد سعر واحد لكل منطقة، والجدول في app/lib/shipping-rates.ts
+// فيه محافظات فيها أكتر من سعر حسب المنطقة (جنوب سيناء 260 و350، البحر الأحمر 260 و300،
+// مطروح 250 و300...). فبنطلع سطر لكل سعر، وكل سطر بيسمّي المحافظات اللي السعر ده متاح فيها.
+// كده أقل وأعلى سعر في البيانات المنظمة (120 و350) هو نفسه اللي مكتوب في صفحة الشحن
+// واللي بيتحسب في feeFor — قبل كده كان بياخد سعر المدينة الأساسية بس، فأعلى رقم كان 320.
 const shippingDetailsLd = () => {
   const groups = new Map<number, string[]>();
-  for (const [gov, fee] of Object.entries(BASE_FEE_BY_GOV)) {
-    const arr = groups.get(fee) ?? [];
-    arr.push(gov);
-    groups.set(fee, arr);
+  for (const row of SHIPPING_RATES) {
+    for (const fee of new Set(row.areas.map((a) => a.fee))) {
+      const arr = groups.get(fee) ?? [];
+      if (!arr.includes(row.gov)) arr.push(row.gov);
+      groups.set(fee, arr);
+    }
   }
-  return [...groups.entries()].map(([fee, govs]) => ({
+  return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([fee, govs]) => ({
     "@type": "OfferShippingDetails",
     shippingRate: { "@type": "MonetaryAmount", value: fee, currency: "EGP" },
     shippingDestination: { "@type": "DefinedRegion", addressCountry: "EG", addressRegion: govs },
     deliveryTime: {
       "@type": "ShippingDeliveryTime",
-      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+      // المصدر بيقول «التوصيل خلال يومين» (SHIPPING_DAYS_NOTE)، والرقم ده إجمالي من تأكيد الطلب.
+      // handlingTime كان بيضيف يوم كمان فالبيانات كانت بتقول ٣ أيام؛ المصدر مبيقسّمش المدة
+      // بين تحضير وطريق، فمفيش handlingTime هنا والإجمالي بقى ١–٢ يوم زي المكتوب للعميل.
       transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 2, unitCode: "DAY" },
     },
   }));
