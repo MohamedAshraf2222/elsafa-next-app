@@ -415,8 +415,3 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
   /* أزرار الترقيم */
   .pbtn { min-height: 34px !important; height: 34px; min-width: 34px; padding: 0 .55rem !important; font-size: 12px !important; }
 }
-
-/* card title: integer line-height so line-clamp cuts at a whole line (mobile only) */
-@media (max-width: 639px) {
-  .card-title-sm { line-height: 15px !important; }
-}

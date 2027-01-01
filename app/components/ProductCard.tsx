@@ -66,8 +66,11 @@ export const ProductCard = memo(function ProductCard({
           </div>
           {product._price > 0 && (
           <button data-cta onClick={(e) => onAdd(e, product)} aria-label={added ? "تمت الإضافة" : "أضف للسلة"}
-            className={`${added ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card shrink-0 flex items-center justify-center gap-1.5 ${home ? "btn-icon-card" : ""}`}>
-            {added ? <Check size={17} /> : <ShoppingBag size={17} />}
+            className={`${added ? "btn-accent" : "btn-primary"} btn-sm btn-sm-card shrink-0 flex items-center justify-center gap-1.5 ${home ? "btn-icon-card" : ""}`}
+            style={home ? { padding: 0, width: 26, minWidth: 26, height: 26, overflow: "visible" } : undefined}>
+            <span className="card-add-icon grid shrink-0 place-items-center" style={{ width: 17, height: 17, flexShrink: 0 }}>
+              {added ? <Check size={17} color="#fff" strokeWidth={2.4} /> : <ShoppingBag size={17} color="#fff" strokeWidth={2} />}
+            </span>
             <span className={home ? "hidden sm:inline" : ""}>{added ? "تمت الإضافة" : "أضف"}</span>
           </button>
           )}
