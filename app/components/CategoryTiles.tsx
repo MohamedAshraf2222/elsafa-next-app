@@ -19,7 +19,7 @@ export default function CategoryTiles({
     <div className="grid grid-cols-5 gap-1.5 sm:hidden">
       {shown.map((c) => (
         <Link key={c.name} href={`/category/${categorySlug(c.name)}`} className="group block text-center">
-          <span className="block rounded-full overflow-hidden border border-[color:var(--line)] bg-white p-0.5 aspect-square">
+          <span className="relative block rounded-full overflow-hidden border border-[color:var(--line)] bg-white p-0.5 aspect-square">
             {c.cover && (
               <SmartImg src={imgSrc(c.cover)} alt="" sizes="(max-width: 640px) 18vw, 220px" quality={90}
                 className="w-full h-full object-cover rounded-full transition-transform duration-300 group-hover:scale-105" />
