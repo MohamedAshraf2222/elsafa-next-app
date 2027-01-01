@@ -39,7 +39,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
     return () => ro.disconnect();
   }, []);
   // صف البحث على الموبايل بيختفي مع النزول ويرجع مع الطلوع.
-  // العتبة ٢٤px نزول قبل ما يختفي، و١٦px طلوع قبل ما يرجع، وأي حركة أقل من ٤px بتتجاهل
+  // العتبة ٨٨px نزول قبل ما يختفي (أكبر من حشو main العلوي فمفيش فراغ)، و١٦px طلوع قبل ما يرجع، وأقل من ٤px بيتجاهل
   // (اهتزاز الصباع والـmomentum). عند أول الصفحة ظاهر دايماً.
   const [searchHidden, setSearchHidden] = useState(false);
   const srowRef = useRef<HTMLDivElement>(null);
@@ -53,9 +53,15 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   useEffect(() => {
     const el = srowRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setSrowH(el.offsetHeight));
+    // بننشر ارتفاع الصف كمتغير على html، عشان main ياخد حشو علوي بنفس المقاس
+    // فأول محتوى في أي صفحة يبدأ تحت الصف وميتقصّش. القيمة مقاسة مش مكتوبة.
+    const publish = () => {
+      setSrowH(el.offsetHeight);
+      document.documentElement.style.setProperty("--srow-h", `${el.offsetHeight}px`);
+    };
+    const ro = new ResizeObserver(publish);
     ro.observe(el);
-    setSrowH(el.offsetHeight);
+    publish();
     return () => ro.disconnect();
   }, []);
 
@@ -76,7 +82,9 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
         }
         if (Math.abs(dy) < 4) return;        // اهتزاز: مش بنحسبه
         accRef.current = dy > 0 ? Math.max(0, accRef.current + dy) : Math.min(0, accRef.current + dy);
-        if (!hiddenRef.current && accRef.current > 24) { hiddenRef.current = true; setSearchHidden(true); }
+        // ٨٨px مش ٢٤: لازم المستخدم يكون نزل أكتر من الحشو العلوي بتاع main
+        // (ارتفاع الصف + ١٦) قبل ما الصف يختفي، عشان ميفضلش شريط فاضي مكانه
+        if (!hiddenRef.current && accRef.current > 88) { hiddenRef.current = true; setSearchHidden(true); }
         else if (hiddenRef.current && accRef.current < -16) { hiddenRef.current = false; setSearchHidden(false); }
       });
     };

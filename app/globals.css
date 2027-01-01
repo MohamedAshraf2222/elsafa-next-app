@@ -405,6 +405,15 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
   .bar-m { padding: .55rem .75rem; }
 }
 
+/* ===== حشو علوي عام تحت صف البحث الثابت =====
+   الصف بيلزق تحت الهيدر (٥٨px) وبيغطي أول الصفحة، فكان بيدخل على أول سطر في كل صفحة.
+   هنا main بياخد حشو علوي = ارتفاع الصف + ١٦px، فأول محتوى في أي صفحة يبدأ تحته بالظبط.
+   الارتفاع بييجي من --srow-h اللي Navbar بيقيسه وينشره، مش رقم مكتوب.
+   المدى ٧٦٧px عشان يطابق md:hidden بتاع الصف. */
+@media (max-width: 767px) {
+  main.container { padding-top: calc(var(--srow-h, 58px) + 16px); }
+}
+
 /* ===== المرحلة ٣: صفحات الكتالوج (موبايل بس) ===== */
 @media (max-width: 639px) {
   /* !important لأن فيه قاعدة أقدم فوق: @media (max-width:640px){ h1{font-size:26px!important} }
