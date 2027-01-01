@@ -110,7 +110,9 @@ export default function HomeClient({ products, bundles }: { products: Product[];
     <div>
       {/* ===== الموبايل: بانر واحد هادي، والأزرار جوه الصورة ===== */}
       <div className="sm:hidden mb-3">
-        <div className="-mx-4 relative overflow-hidden text-white">
+        {/* -mt-8 بيلغي حشو main العلوي: صف البحث بيغطي أول الصفحة، ولما يختفي مع النزول
+            الصورة تلزق في الهيدر من غير شريط فاضي */}
+        <div className="-mx-4 -mt-8 relative overflow-hidden text-white">
           {heroSrc && (
             <img
               src={heroSrc}

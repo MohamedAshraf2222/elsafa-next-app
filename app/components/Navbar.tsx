@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Phone, ChevronDown, MessageCircle, Search } from "lucide-react";
+import { Menu, X, Phone, ChevronDown, MessageCircle } from "lucide-react";
 import CartIcon from "./cartIcon";
 import SearchBox from "./SearchBox";
 import Logo from "./Logo";
@@ -29,7 +29,7 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   }, [open]);
   // ارتفاع الناف بار بيتقاس فعليًا: شيت المنيو على الموبايل بيبدأ تحته بالظبط (خانة البحث بقت جوه الهيدر)
   const navRef = useRef<HTMLElement>(null);
-  const [navH, setNavH] = useState(112);
+  const [navH, setNavH] = useState(56); // الارتفاع الفعلي بيتقاس بعد أول رسم؛ ٥٦ = الشريط العلوي بس
   useEffect(() => {
     const el = navRef.current;
     if (!el) return;
@@ -123,24 +123,13 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   return (
     <>
     <nav ref={navRef} className="nav-glass sticky top-0 z-50">
-      {/* ===== الموبايل: صف واحد ثابت (لوجو + بحث + واتساب + تليفون + سلة + قائمة) ===== */}
-      <div className="md:hidden container mx-auto px-4 h-14 flex items-center gap-1.5">
+      {/* ===== الموبايل: الشريط العلوي الثابت — لوجو + سلة + قائمة وبس.
+          البحث والواتساب والاتصال نزلوا للصف التاني اللي بيختفي مع النزول. ===== */}
+      <div className="md:hidden container mx-auto px-4 h-14 flex items-center gap-2">
         <Link href="/" className="flex items-center shrink-0" onClick={goHome} aria-label={SITE.name}>
           <Logo size={36} />
         </Link>
         <div className="flex-1" />
-        <button type="button" onClick={() => { hiddenRef.current = false; setSearchHidden(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-          aria-label="ابحث" className="tap-44 w-9 h-9 shrink-0 rounded-lg grid place-items-center text-gray-700">
-          <Search size={19} />
-        </button>
-        <a href={waLink("مرحباً، عايز أستفسر عن سعر")} target="_blank" rel="noopener noreferrer" aria-label="كلمنا على واتساب"
-          className="w-9 h-9 shrink-0 rounded-lg grid place-items-center text-white" style={{ background: "#25D366" }}>
-          <MessageCircle size={17} />
-        </a>
-        <a href={telLink} aria-label={`اتصل بنا على ${SITE.phoneLocal}`}
-          className="w-9 h-9 shrink-0 rounded-lg grid place-items-center text-white" style={{ background: "var(--forest)" }}>
-          <Phone size={17} />
-        </a>
         <CartIcon />
         <button className="tap-44 w-9 h-9 rounded-lg text-gray-700 grid place-items-center" onClick={() => setOpen((o) => !o)} aria-label="القائمة">
           {open ? <X size={22} /> : <Menu size={22} />}
@@ -205,14 +194,30 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
         ومفيش شريط فاضي: الصف بيغطي أول الصفحة وبيبقى شفاف لما يختفي. ===== */}
     <div
       ref={srowRef}
-      className={`md:hidden sticky z-40 px-4 overflow-hidden ${searchHidden ? "bg-transparent pointer-events-none" : "nav-glass border-b border-[color:var(--line)]"}`}
-      style={{ top: navH, marginBottom: -srowH }}
+      className="md:hidden sticky z-40 px-4 nav-glass border-b border-[color:var(--line)]"
+      style={{
+        top: navH,
+        marginBottom: -srowH,
+        transform: searchHidden ? "translateY(-100%)" : "translateY(0)",
+        opacity: searchHidden ? 0 : 1,
+        pointerEvents: searchHidden ? "none" : undefined,
+        willChange: "transform, opacity",
+        transition: "transform 300ms cubic-bezier(.22,.61,.36,1), opacity 240ms cubic-bezier(.22,.61,.36,1)",
+      }}
       aria-hidden={searchHidden}
     >
-      <div className={`h-full transition-[transform,opacity] duration-200 ease-out ${searchHidden ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}`}>
-        <div className="py-1.5">
+      <div className="flex items-center gap-2 py-1.5">
+        <div className="flex-1 min-w-0">
           <SearchBox />
         </div>
+        <a href={waLink("مرحباً، عايز أستفسر عن سعر")} target="_blank" rel="noopener noreferrer" aria-label="كلمنا على واتساب"
+          className="w-10 h-10 shrink-0 rounded-xl grid place-items-center text-white" style={{ background: "#25D366" }}>
+          <MessageCircle size={17} />
+        </a>
+        <a href={telLink} aria-label={`اتصل بنا على ${SITE.phoneLocal}`}
+          className="w-10 h-10 shrink-0 rounded-xl grid place-items-center text-white" style={{ background: "var(--forest)" }}>
+          <Phone size={17} />
+        </a>
       </div>
     </div>
 
