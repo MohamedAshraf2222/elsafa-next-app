@@ -70,31 +70,30 @@ export default function CategoryGrid({ items, total, page, pages, filters, facet
           <option value="desc">الأعلى سعراً</option>
         </select>
       </div>
-      {/* شيبس المقاس وعدد القطع: لينكات جاهزة محسوبة من فلتر السيرفر (props) — مفيش حالة كلاينت هنا.
-          المقاس وعدد القطع اختيار واحد بس في المرة: لينك أي شيب بيفضّي المجموعة التانية،
-          ولينك الشيب الشغال بيفضّيه هو نفسه (toggle off). */}
+      {/* شيبس المقاس وعدد القطع: أزرار مش لينكات. الشيب كان بيعمل لينك حقيقي لنسخة فلترة
+          من الصفحة، ودي صفحات noindex كانت بتاكل زحف جوجل قبل صفحات المنتجات نفسها.
+          الزرار بينادي نفس التنقل اللي اللينك كان بيعمله (router.push + scroll:false)، فالفلاتر
+          شغالة زي ما هي بالظبط، بس مفيش href بيتزحف. */}
       {(facets.pieces.length > 0 || facets.sizes.length > 0) && (
         <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 md:mb-4 md:flex-wrap md:overflow-visible md:pb-0">
           {facets.sizes.map((s) => {
             const on = filters.size === s.key;
-            const href = pageHref(basePath, on ? { ...filters, size: "" } : { ...filters, size: s.key, pieces: "" }, 1);
             return (
-              <Link key={s.key} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
+              <button key={s.key} type="button" onClick={() => push(on ? { ...filters, size: "" } : { ...filters, size: s.key, pieces: "" })} aria-pressed={on}
                 className={`inline-flex min-h-11 shrink-0 items-center px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
                 style={on ? { background: "var(--forest)" } : undefined}>
                 {s.label} ({s.count})
-              </Link>
+              </button>
             );
           })}
           {facets.pieces.map(([n, c]) => {
             const on = filters.pieces === String(n);
-            const href = pageHref(basePath, on ? { ...filters, pieces: "" } : { ...filters, pieces: String(n), size: "" }, 1);
             return (
-              <Link key={n} href={href} prefetch={false} scroll={false} aria-current={on ? "true" : undefined}
+              <button key={n} type="button" onClick={() => push(on ? { ...filters, pieces: "" } : { ...filters, pieces: String(n), size: "" })} aria-pressed={on}
                 className={`inline-flex min-h-11 shrink-0 items-center px-3 py-1.5 rounded-full border text-sm font-semibold ${on ? "text-white border-transparent" : "bg-white border-[color:var(--line)] text-gray-700"}`}
                 style={on ? { background: "var(--forest)" } : undefined}>
                 {n} قطع ({c})
-              </Link>
+              </button>
             );
           })}
         </div>

@@ -1,15 +1,116 @@
 import Link from "next/link";
+import { cache } from "react";
 import FaqItem from "./FaqItem";
+import { getProducts } from "../lib/products";
+import { categoriesOf } from "../lib/categories";
+import { piecesOfTitle } from "../lib/category-filter";
+import { norm, parsePrice, titleOf } from "../lib/utils";
+import type { Product } from "../lib/types";
 
 // بلوك محتوى أسفل شبكة المنتجات لكل قسم. كل رقم هنا محسوب من كتالوج القسم نفسه
-// (عدد الموديلات، مدى السعر، المقاسات، الماركات) — مفيش رقم مكتوب بالإيد ومفيش كلام
-// عن حاجة مش موجودة في المنتجات. البانر والعنوان والشبكة مالهمش دعوة بالملف ده.
+// (عدد الموديلات، مدى السعر، عدد الموديلات في كل طقم/ماركة، المقاسات) — مفيش رقم مكتوب
+// بالإيد ومفيش كلام عن حاجة مش موجودة في المنتجات. البانر والعنوان والشبكة مالهمش دعوة بالملف ده.
 type Props = { slug: string; label: string; count: number; min: number; max: number };
 
 const n = (v: number) => v.toLocaleString("en-US");
 const money = (v: number) => `${n(v)} ج.م`;
 
 const chip = "px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm font-semibold";
+
+// ===== أرقام الكتالوج: كل اللي تحت بيتحسب من منتجات القسم وقت الرندر =====
+type Bucket = { count: number; min: number; max: number };
+
+// عدد الموديلات بصيغة عربية سليمة: 1 → موديل واحد، 2 → موديلين، 3–10 → موديلات، 11+ → موديل
+const models = (c: number) => (c === 1 ? "موديل واحد" : c === 2 ? "موديلين" : c <= 10 ? `${c} موديلات` : `${c} موديل`);
+
+function bucketOf(items: Product[]): Bucket {
+  const b: Bucket = { count: 0, min: Infinity, max: 0 };
+  for (const p of items) {
+    b.count++;
+    const v = parsePrice(p.price);
+    if (Number.isFinite(v) && v > 0) {
+      if (v < b.min) b.min = v;
+      if (v > b.max) b.max = v;
+    }
+  }
+  return b;
+}
+
+const hasPrice = (b: Bucket) => Number.isFinite(b.min) && b.max > 0;
+// «بـ985 ج.م» للموديل الواحد بنفس السعر، و«من 320 إلى 820 ج.م» لمدى سعر
+const span = (b: Bucket) => (!hasPrice(b) ? "" : b.min === b.max ? `بـ${money(b.min)}` : `من ${money(b.min)} إلى ${money(b.max)}`);
+// «12 موديل، من 385 إلى 2,620 ج.م»
+const modelsWithSpan = (b: Bucket) => (hasPrice(b) ? `${models(b.count)}، ${span(b)}` : models(b.count));
+
+// عدد القطع بيتقرا من اسم المنتج بنفس دالة الفلاتر، فالشيبس والبلوك بيحسبوا نفس الحاجة
+type SetBucket = Bucket & { pieces: number; items: Product[] };
+function setsOf(items: Product[]): SetBucket[] {
+  const m = new Map<number, Product[]>();
+  for (const p of items) {
+    const k = piecesOfTitle(titleOf(p.description));
+    if (!k) continue;
+    const list = m.get(k);
+    if (list) list.push(p);
+    else m.set(k, [p]);
+  }
+  return [...m.entries()]
+    .map(([pieces, list]) => ({ pieces, items: list, ...bucketOf(list) }))
+    .sort((a, b) => b.count - a.count);
+}
+
+const isKids = (p: Product) => /اطفال/.test(norm(p.description));
+
+// «برنس اطفال ... من سن 2 حتي 12» → «2 لـ12 سنة». لو الاسم مش فيه السن، مبنكتبش سن.
+function agesOf(items: Product[]) {
+  for (const p of items) {
+    const t = norm(titleOf(p.description));
+    const m = t.match(/من سن\s*(\d+)\s*(?:حتي|حتى|الي|إلي|لـ|ل)\s*(\d+)/);
+    if (m) return `${m[1]} لـ${m[2]} سنة`;
+  }
+  return "";
+}
+
+// المقاس المكتوب في اسم المنتج (60×120 وأمثاله) — نفس اللي العميل بيقراه في الكارت
+const sizeOf = (p: Product) => {
+  const m = norm(titleOf(p.description)).match(/(\d{2,3})\s*[×x]\s*(\d{2,3})/);
+  return m ? `${m[1]}×${m[2]}` : "";
+};
+function sizeStats(items: Product[]) {
+  const m = new Map<string, number>();
+  let sized = 0;
+  for (const p of items) {
+    const s = sizeOf(p);
+    if (!s) continue;
+    sized++;
+    m.set(s, (m.get(s) ?? 0) + 1);
+  }
+  const list = [...m.entries()].sort((a, b) => b[1] - a[1]) as [string, number][];
+  return { sized, list };
+}
+
+// الماركات: اسم الماركة بيتطابق مع نص المنتج، والأرقام كلها محسوبة.
+// كل ماركة بتتحسب لوحدها (منتج واحد ممكن يكون مكتوب فيه ماركتين، وده بيظهر في الأطقم المخلوطة)،
+// فمجموع الماركات مش لازم يساوي عدد منتجات القسم — عشان كده مفيش إجمالي بيتكتب جنبهم.
+const BRANDS: Record<string, string[]> = {
+  "برنس-وبشكير": ["الزهار", "جوبير", "ذا بوس", "السروجي"],
+  "فوطه": ["جكار", "السروجي", "بوس", "جوبير", "ديوريل", "ميلانو", "أنستا", "الزهار"],
+};
+
+type BrandBucket = Bucket & { name: string; firstId: number | null };
+function brandStats(items: Product[], names: string[]): BrandBucket[] {
+  return names
+    .map((name) => {
+      const key = norm(name);
+      const list = items.filter((p) => norm(p.description).includes(key));
+      return { name, firstId: list[0]?.id ?? null, ...bucketOf(list) };
+    })
+    .filter((b) => b.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
+// كتالوج الأقسام مرة واحدة في الريكوست — نفس قراءة الصفحة، مش قراءة زيادة
+const catalogue = cache(async () => categoriesOf(await getProducts()));
+const catOf = async (slug: string) => (await catalogue()).find((c) => c.slug === slug) ?? null;
 
 
 
@@ -234,40 +335,74 @@ function GenericGuide({ g, count, min, max }: { g: Guide; count: number; min: nu
   );
 }
 
-export default function CategoryGuide({ slug, count, min, max }: Props) {
+export default async function CategoryGuide({ slug, count, min, max }: Props) {
   if (slug === "فوطه") {
+    const cat = await catOf(slug);
+    const items = cat?.items ?? [];
+    const sets = setsOf(items);
+    const kids = bucketOf(items.filter(isKids));
+    const brands = brandStats(items, BRANDS["فوطه"]);
+    const sizes = sizeStats(items);
+    const four = sets.find((s) => s.pieces === 4);
+    const fourSizes = four ? sizeStats(four.items) : null;
+    const most = sets[0];
+
+    const faqs: { q: string; a: string }[] = [];
+    if (four) faqs.push({ q: "سعر طقم فوط 4 قطع كام؟", a: `${modelsWithSpan(four)}، وهو أكتر طقم متوفر في القسم.` });
+    faqs.push({ q: "فوط المحلة الكبرى بتتباع جملة وقطاعي؟", a: "الاتنين. الأسعار المعروضة للقطاعي بسعر المصنع، والجملة للتجار بخصم أكبر حسب الكمية، وتفاصيل الكميات بنبعتها على واتساب." });
+    if (sets.length > 1) {
+      // المقارنة بين أكتر طقمين متوفرين في القسم (مش أصغر وأكبر عدد قطع)
+      const pair = sets.slice(0, 2).sort((a, b) => a.pieces - b.pieces);
+      const lo = pair[0];
+      const hi = pair[1];
+      faqs.push({ q: `إيه الفرق بين ${lo.pieces} قطع و${hi.pieces} قطع؟`, a: `الـ${lo.pieces} قطع ${modelsWithSpan(lo)}، والـ${hi.pieces} قطع ${modelsWithSpan(hi)}.` });
+    }
+    if (most) faqs.push({ q: "أختار فوط جهاز العروسة إزاي؟", a: `ابدأ بأكتر طقم متوفر في القسم (${most.pieces} قطع، ${modelsWithSpan(most)})، وبعدين اختار المقاس والخامة والماركة حسب ميزانيتك.` });
+    if (kids.count > 0) faqs.push({ q: "عندكم فوط أطفال؟", a: `أيوه، ${modelsWithSpan(kids)}، والمقاسات الصغيرة مكتوبة في اسم الموديل.` });
+
     return (
       <section className="mt-8 sm:mt-10 max-w-3xl">
-        <h2 className="text-xl font-extrabold mb-3">فوط حمام جملة من المصنع — المقاسات والأطقم</h2>
+        <h2 className="text-xl font-extrabold mb-3">فوط حمام جملة وقطاعي بسعر المصنع — فوط المحلة الكبرى والأطقم</h2>
         <p className="text-gray-700 leading-loose mb-4">
           عندنا {count} موديل فوط حمام، أسعارها من {money(min)} إلى {money(max)}. الفرق بين الموديلات في الغالب
-          هو عدد القطع والمقاس، مش الخامة، وإحنا من مصانع الفوط في المحلة الكبرى فالسعر اللي فوق سعر مصنع.
+          هو عدد القطع والمقاس والخامة، وفيه أطقم قطن وموديلات من ماركات مختلفة. إحنا من مصانع الفوط في المحلة الكبرى،
+          فالأسعار المعروضة للقطاعي بسعر المصنع، والبيع بالجملة للتجار بخصم أكبر حسب الكمية.
         </p>
         <h3 className="text-lg font-extrabold mb-2">الأطقم اللي بنبيعها</h3>
         <ul className="text-gray-700 leading-loose mb-4 space-y-1">
-          <li><strong>طقم 4 قطع:</strong> 109 موديلات، من 180 إلى 975 ج.م — أكتر طقم متوفر، وأغلب مقاساته 60×120.</li>
-          <li><strong>طقم 3 قطع:</strong> 59 موديل، من 130 إلى 935 ج.م — الأرخص للبداية.</li>
-          <li><strong>طقم 6 قطع:</strong> 15 موديل، من 325 إلى 930 ج.م.</li>
-          <li><strong>طقم 5 قطع:</strong> 3 موديلات، من 495 إلى 755 ج.م.</li>
+          {sets.map((s) => (
+            <li key={s.pieces}><strong>طقم {s.pieces} قطع:</strong> {modelsWithSpan(s)}{s === most ? " — أكتر طقم متوفر" : ""}.</li>
+          ))}
         </ul>
-        <p className="text-gray-700 leading-loose mb-4">
-          المقاسات اللي بتتكرر في الأسماء: 60×120 و50×100 و70×140 و55×110، وفيه فوط أطفال في 34 موديل.
-        </p>
-        <h3 className="text-lg font-extrabold mb-2">الماركات الموجودة في القسم</h3>
-        <p className="text-gray-700 leading-loose mb-4">
-          جكار (35 موديل، 240–935 ج.م)، السروجي (32، 550–975)، بوس وجوبير (21 لكل واحد)، ديوريل (18)،
-          ميلانو وأنستا (10 لكل واحد)، الزهار (7). كل ماركة بأسعارها في صفحة المنتج.
-        </p>
+        {sizes.list.length > 0 && (
+          <>
+            <h3 className="text-lg font-extrabold mb-2">المقاسات اللي في القسم</h3>
+            <p className="text-gray-700 leading-loose mb-4">
+              المقاس مكتوب في اسم {sizes.sized} موديل من أصل {count} في القسم، وأكتر مقاس متكرر {sizes.list[0][0]} ({sizes.list[0][1]} موديل)
+              {sizes.list.length > 1 ? `، وبعده ${sizes.list.slice(1, 4).map(([sz, c]) => `${sz} (${c})`).join(" و")}` : ""}.
+              {fourSizes && fourSizes.list.length > 0 ? ` وفي طقم 4 قطع تحديدًا: ${fourSizes.sized} من ${models(four!.count)} مكتوب في اسمهم مقاس، وأكترهم ${fourSizes.list[0][0]} (${fourSizes.list[0][1]} موديل).` : ""}
+              {kids.count > 0 ? ` وفيه فوط أطفال في ${models(kids.count)}.` : ""}
+            </p>
+          </>
+        )}
+        {brands.length > 0 && (
+          <>
+            <h3 className="text-lg font-extrabold mb-2">الماركات الموجودة في القسم</h3>
+            <p className="text-gray-700 leading-loose mb-4">
+              {brands.map((b) => `${b.name} (${modelsWithSpan(b)})`).join("، ")}. كل ماركة بأسعارها في صفحة المنتج.
+            </p>
+          </>
+        )}
         <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
         <div className="space-y-3 mb-5">
-          <FaqItem open q="سعر طقم فوط 4 قطع كام؟" a="من 180 إلى 975 ج.م، وفيه 109 موديلات بالمقاس ده في القسم." />
-          <FaqItem q="إيه الفرق بين 3 قطع و4 قطع؟" a="الـ3 قطع أرخص وبيبدأ من 130 ج.م، والـ4 قطع أكتر انتشاراً ومقاساته 60×120 في الأغلب." />
-          <FaqItem q="عندكم فوط أطفال؟" a="أيوه، 34 موديل، والمقاسات الصغيرة زي 50×100 و55×110." />
+          {faqs.map((f, i) => (<FaqItem key={f.q} q={f.q} a={f.a} open={i === 0} />))}
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
+          <Link href="/category/برنس-وبشكير" className={chip}>برانس وبشاكير جملة وقطاعي</Link>
           <Link href="/category/بشكير" className={chip}>بشاكير حمام من المصنع</Link>
           <Link href="/category/فوطه-تواليت-ومطبخ" className={chip}>فوط تواليت ومطبخ</Link>
-          <Link href="/category/برنس-وبشكير" className={chip}>برانس وبشاكير</Link>
+          <Link href="/category/بطانيه" className={chip}>بطاطين جملة من المصنع</Link>
+          <Link href="/category/دفايه" className={chip}>دفايات سرير بسعر المصنع</Link>
           <Link href="/bride" className={chip}>فوط جهاز العروسة</Link>
           <Link href="/mahalla" className={chip}>مفروشات المحلة الكبرى</Link>
         </div>
@@ -345,30 +480,63 @@ export default function CategoryGuide({ slug, count, min, max }: Props) {
   }
 
   if (slug === "برنس-وبشكير") {
+    const cat = await catOf(slug);
+    const items = cat?.items ?? [];
+    const sets = setsOf(items);
+    const individual = bucketOf(items.filter((p) => norm(titleOf(p.description)).includes("فرداني")));
+    const kidsBucket = items.filter(isKids);
+    const kids = bucketOf(kidsBucket);
+    const ages = agesOf(kidsBucket);
+    const brands = brandStats(items, BRANDS["برنس-وبشكير"]);
+    const towels = (await catOf("بشكير"))?.count ?? null;
+    const brand = (name: string) => brands.find((b) => b.name === name);
+    const zahhar = brand("الزهار");
+    const sorogy = brand("السروجي");
+
+    const faqs: { q: string; a: string }[] = [];
+    if (sorogy) faqs.push({ q: "سعر برنس السروجي كام؟", a: `برنس السروجي ${span(sorogy)} (${models(sorogy.count)} في القسم).` });
+    if (zahhar) faqs.push({ q: "سعر برنس الزهار كام؟", a: `موديلات الزهار في القسم ${models(zahhar.count)}، ${span(zahhar)}، والسعر بيختلف بعدد القطع والخامة.` });
+    if (sets.length > 1) {
+      const pair = sets.slice(0, 2).sort((a, b) => a.pieces - b.pieces);
+      const lo = pair[0];
+      const hi = pair[1];
+      faqs.push({ q: `إيه الفرق بين برنس ${lo.pieces} قطع و${hi.pieces} قطع؟`, a: `الـ${lo.pieces} قطع ${modelsWithSpan(lo)}، والـ${hi.pieces} قطع ${modelsWithSpan(hi)}.` });
+    }
+    if (kids.count > 0) faqs.push({ q: "فيه برنس أطفال؟", a: `أيوه، ${modelsWithSpan(kids)}${ages ? `، ومقاساته ${ages}` : ""}.` });
+    faqs.push({ q: "بتبيعوا جملة وقطاعي؟", a: "الاتنين. الأسعار المعروضة للقطاعي بسعر المصنع، والجملة للتجار بخصم أكبر حسب الكمية، وتفاصيل الكميات بنبعتها على واتساب." });
+    faqs.push({ q: "البرنس ينفع لجهاز العروسة؟", a: "أطقم البرنس هي اللي بتتجهز بيها العرايس غالبًا، ولو بتجهز جهاز كامل شوف عروض العروسة الجاهزة من الرابط اللي تحت." });
+    faqs.push({ q: "عندكم بشكير لوحده؟", a: `القسم فيه برانس وبشاكير مع بعض، وفيه قسم بشاكير لوحده${towels !== null ? ` فيه ${models(towels)}` : ""}.` });
+
     return (
       <section className="mt-8 sm:mt-10 max-w-3xl">
-        <h2 className="text-xl font-extrabold mb-3">برانس وبشاكير جملة من المصنع — المقاسات والأسعار</h2>
+        <h2 className="text-xl font-extrabold mb-3">برانس وبشاكير جملة وقطاعي بسعر المصنع — دليل القطع والسعر</h2>
         <p className="text-gray-700 leading-loose mb-4">
           عندنا {count} موديل في القسم، برانس وبشاكير مع بعض، من {money(min)} إلى {money(max)}.
-          البرنس بيتحدد بعدد القطع، والبشكير بيتحدد بالمقاس.
+          البرنس بيختلف بعدد القطع والخامة: فيه فرداني قطعة واحدة{sets.length > 0 ? `، وأطقم ${[...sets].sort((a, b) => a.pieces - b.pieces).map((s) => s.pieces).join(" و")} قطع` : ""}، وقطن وقطيفة، وكبير وأطفال.
+          الأسعار المعروضة للقطاعي بسعر المصنع، والبيع بالجملة للتجار بخصم أكبر حسب الكمية.
         </p>
         <h3 className="text-lg font-extrabold mb-2">البرانس</h3>
         <ul className="text-gray-700 leading-loose mb-4 space-y-1">
-          <li><strong>برنس 8 قطع:</strong> 12 موديل، من 385 إلى 2,620 ج.م.</li>
-          <li><strong>برنس 6 قطع:</strong> 4 موديلات، من 320 إلى 820 ج.م.</li>
+          {sets.map((s) => (
+            <li key={s.pieces}><strong>برنس {s.pieces} قطع:</strong> {modelsWithSpan(s)}{s === sets[0] ? " — أكتر عدد موديلات في القسم" : ""}.</li>
+          ))}
+          {individual.count > 0 && <li><strong>برنس فرداني:</strong> {modelsWithSpan(individual)} للاستخدام الشخصي اليومي.</li>}
+          {kids.count > 0 && <li><strong>برنس أطفال:</strong> {modelsWithSpan(kids)}{ages ? `، من سن ${ages}` : ""}.</li>}
         </ul>
-        <p className="text-gray-700 leading-loose mb-4">
-          الماركات الموجودة: الزهار (8 موديلات، 945–2,620 ج.م)، جوبير (4)، ذا بوس (3 موديلات، 2,010–2,125 ج.م)، السروجي.
-        </p>
+        {brands.length > 0 && (
+          <p className="text-gray-700 leading-loose mb-4">
+            الماركات الموجودة: {brands.map((b) => `${b.name} (${modelsWithSpan(b)})`).join("، ")}.
+          </p>
+        )}
         <h3 className="text-lg font-extrabold mb-2">أسئلة بتتكرر</h3>
         <div className="space-y-3 mb-5">
-          <FaqItem open q="سعر برنس الزهار كام؟" a="8 موديلات من 945 إلى 2,620 ج.م، والسعر بيختلف بعدد القطع والخامة." />
-          <FaqItem q="إيه الفرق بين برنس 6 قطع و8 قطع؟" a="الـ6 قطع من 320 إلى 820 ج.م، والـ8 قطع من 385 إلى 2,620 ج.م — الـ8 قطع أكبر وموديلاته أكتر." />
-          <FaqItem q="عندكم بشكير لوحده؟" a="القسم فيه برانس وبشاكير مع بعض، وفيه قسم بشاكير لوحده فيه 25 موديل." />
+          {faqs.map((f, i) => (<FaqItem key={f.q} q={f.q} a={f.a} open={i === 0} />))}
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
+          {sorogy?.firstId && <Link href={`/product/${sorogy.firstId}`} className={chip}>سعر برنس السروجي</Link>}
+          <Link href="/category/فوطه" className={chip}>فوط حمام جملة وقطاعي</Link>
           <Link href="/category/بشكير" className={chip}>بشاكير من المصنع</Link>
-          <Link href="/category/فوطه" className={chip}>فوط حمام جملة</Link>
+          <Link href="/category/بطانيه" className={chip}>بطاطين جملة من المصنع</Link>
           <Link href="/bride" className={chip}>برانس جهاز العروسة</Link>
           <Link href="/mahalla" className={chip}>مفروشات المحلة الكبرى</Link>
         </div>
