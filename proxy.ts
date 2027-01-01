@@ -24,6 +24,10 @@ const COUNT_TTL = 5 * 60_000;
 // نفس سقف قراءة المنتجات في البروكسي (تحت). لو الرد وصل للسقف بنعتبره مقطوع.
 const SCAN_LIMIT = 2000;
 
+// صف واحد من قراءة المنتجات في البروكسي: القسم وحالته بس
+// (نوع مسمّى، مش typeof على متغير لسه متضيّق لـnull)
+type CategoryRow = { category: string | null; available?: boolean | null };
+
 async function categoryCounts(): Promise<Map<string, number> | null> {
   if (catCache && Date.now() - catCache.at < COUNT_TTL) return catCache.map;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,14 +37,14 @@ async function categoryCounts(): Promise<Map<string, number> | null> {
   try {
     // بنقرا category وavailable مع بعض: الأقسام في الموقع بتتحسب من المنتجات المتاحة بس
     // (lib/products بيشيل غير المتاح)، فالفحص لازم يشوف نفس المجموعة اللي الصفحة بتشوفها.
-    let rows: { category: string | null; available?: boolean | null }[] | null = null;
+    let rows: CategoryRow[] | null = null;
     const res = await fetch(`${url}/rest/v1/products?select=category,available&limit=${SCAN_LIMIT}`, { headers });
-    if (res.ok) rows = (await res.json()) as typeof rows;
+    if (res.ok) rows = (await res.json()) as CategoryRow[];
     else {
       // عمود available مش موجود (قاعدة بيانات قديمة): بنكمل من غيره بدل ما نلغي الفحص
       const fb = await fetch(`${url}/rest/v1/products?select=category&limit=${SCAN_LIMIT}`, { headers });
       if (!fb.ok) return null;
-      rows = (await fb.json()) as typeof rows;
+      rows = (await fb.json()) as CategoryRow[];
     }
     // الرد وصل للسقف: ممكن يكون ناقص، ومينفعش نبني 404 على قايمة ناقصة (قسم حقيقي يغيب)
     if (!rows || rows.length >= SCAN_LIMIT) return null;
