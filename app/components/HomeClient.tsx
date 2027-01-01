@@ -234,7 +234,7 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             <h2 className="t-h2m mt-0.5 sm:text-[22px]">تصفح حسب القسم</h2>
             <p className="hidden sm:block text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
           </div>
-          <Link href="/products" className="shrink-0 text-[11.5px] font-bold sm:hidden" style={{ color: "var(--brass-ink)" }}>كل الأقسام ←</Link>
+          <Link href="/categories" className="shrink-0 text-[11.5px] font-bold sm:hidden" style={{ color: "var(--brass-ink)" }}>كل الأقسام ←</Link>
         </Reveal>
         {/* الموبايل: شبكة ٤ في الصف ثابتة. من 640px وطالع: الصف الأفقي زي ما هو بالظبط */}
         <div className="sm:hidden">

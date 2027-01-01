@@ -242,7 +242,12 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
           })}
           {categories.length > 0 && (
             <div className="py-3 border-b border-[color:var(--line)]">
-              <p className="text-xs font-bold text-gray-600 mb-2">الأقسام</p>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <p className="text-xs font-bold text-gray-600">الأقسام</p>
+                <Link href="/categories" onClick={() => setOpen(false)} className="shrink-0 text-[11.5px] font-bold" style={{ color: "var(--brass-ink)" }}>
+                  كل الأقسام ←
+                </Link>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {categories.map((c) => <Link key={c.slug} href={`/category/${c.slug}`} onClick={() => setOpen(false)} className="px-3 py-1.5 rounded-full border border-[color:var(--line)] text-sm font-semibold text-gray-700">{c.label}</Link>)}
               </div>
