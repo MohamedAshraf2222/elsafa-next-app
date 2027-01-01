@@ -512,7 +512,7 @@ export default async function CategoryGuide({ slug, count, min, max }: Props) {
         <h2 className="text-xl font-extrabold mb-3">برانس وبشاكير جملة وقطاعي بسعر المصنع — دليل القطع والسعر</h2>
         <p className="text-gray-700 leading-loose mb-4">
           عندنا {count} موديل في القسم، برانس وبشاكير مع بعض، من {money(min)} إلى {money(max)}.
-          البرنس بيختلف بعدد القطع والخامة: فيه فرداني قطعة واحدة{sets.length > 0 ? `، وأطقم ${[...sets].sort((a, b) => a.pieces - b.pieces).map((s) => s.pieces).join(" و")} قطع` : ""}، وقطن وقطيفة، وكبير وأطفال.
+          البرنس بيختلف بعدد القطع والخامة: فيه فرداني قطعة واحدة{sets.length > 0 ? `، وأطقم ${[...sets].sort((a, b) => a.pieces - b.pieces).map((s) => `${s.pieces} قطع`).join(" و")}` : ""}، وقطن وقطيفة، وكبير وأطفال.
           الأسعار المعروضة للقطاعي بسعر المصنع، والبيع بالجملة للتجار بخصم أكبر حسب الكمية.
         </p>
         <h3 className="text-lg font-extrabold mb-2">البرانس</h3>

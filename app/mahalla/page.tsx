@@ -10,11 +10,15 @@ import { categoriesOf } from "../lib/categories";
 
 // صفحة هبوط لبحث «مفروشات المحلة». النصوص كلها من الكوبي المعتمد بالحرف.
 const TITLE = "مفروشات المحلة الكبرى بسعر المصنع — من 95 ج.م وشحن لكل مصر";
-const DESCRIPTION =
-  "مفروشات المحلة الكبرى من مصنع الصفا: 853 منتج في 13 قسم بأسعار من 95 إلى 3,290 ج.م، جملة للتجار من 30 ألف وخصم أكبر، وشحن لكل المحافظات.";
 
+// العدد في الوصف وفي نص الصفحة بيتقري من الكتالوج وقت الرندر (زي أدلة الأقسام)، مش رقم مكتوب
+// بالإيد — كان مكتوب 853 والكتالوج 860. والوصف ده هو اللي بيظهر في نتيجة جوجل، فالرقم لازم يبقى صح.
 // العنوان جاهز وفيه اسم البراند، فبنستخدم absolute عشان قالب الموقع مايضيفهوش تاني
-export const metadata: Metadata = { ...pageMeta(TITLE, DESCRIPTION, "/mahalla"), title: { absolute: TITLE } };
+export async function generateMetadata(): Promise<Metadata> {
+  const total = (await getProducts()).length;
+  const description = `مفروشات المحلة الكبرى من مصنع الصفا: ${total} منتج في 13 قسم بأسعار من 95 إلى 3,290 ج.م، جملة للتجار وخصم أكبر، وشحن لكل المحافظات.`;
+  return { ...pageMeta(TITLE, description, "/mahalla"), title: { absolute: TITLE } };
+}
 
 // الأقسام الـ13: الاسم وعدد المنتجات ومدى السعر والرابط — كله بيتحسب من الكتالوج وقت الرندر.
 // مفيش رقم مكتوب بالإيد، فمستحيل الصفحة دي تختلف مع صفحة القسم (كانت بتقول فوط حمام من 125
@@ -31,8 +35,8 @@ const FAQ = [
     a: "ضيف المنتجات اللي عايزها للسلة، اكتب بياناتك، واعمل الفاتورة وابعتها على واتساب. أو كلمنا على 01132877010. الفاتورة لوحدها مش تأكيد للطلب، والطلب بيتأكد لما نرد عليك ونتأكد من التوافر وتكلفة الشحن، وبعدها بنشحنه.",
   },
   {
-    q: "بتبيعوا جملة ولا قطاعي؟ والحد الأدنى للجملة كام؟",
-    a: "الاتنين، بنبيع جملة وقطاعي. الحد الأدنى لطلب الجملة 30,000 ج.م. الأسعار المعروضة قطاعي بس محسوبة بسعر الجملة، والتجار ليهم خصم أكبر.",
+    q: "بتبيعوا جملة ولا قطاعي؟",
+    a: "الاتنين، بنبيع جملة وقطاعي. الأسعار المعروضة قطاعي بس محسوبة بسعر الجملة، والتجار ليهم خصم أكبر.",
   },
   {
     q: "السعر للطقم ولا للقطعة؟",
@@ -99,6 +103,8 @@ const MAHALLA_LD = JSON.stringify({
 });
 
 export default async function MahallaPage() {
+  const products = await getProducts();
+  const total = products.length;
   return (
     <div className="max-w-5xl mx-auto">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: MAHALLA_LD }} />
@@ -106,15 +112,15 @@ export default async function MahallaPage() {
       <section className="hero-weave rise rounded-3xl px-6 py-10 md:px-12 md:py-14 text-white mb-8">
         <h1 className="text-3xl md:text-4xl font-extrabold mb-3 leading-tight">مفروشات المحلة الكبرى بسعر المصنع، جملة للتجار وأصحاب المحلات</h1>
         <p className="text-white/80 text-lg leading-relaxed">
-          مصنع الصفا للمفروشات، مصنع وتجارة جملة في المحلة الكبرى، محافظة الغربية. عندنا 853 منتج في 13 قسم: فوط وبشاكير وبرانس، وأطقم سرير ومفارش، وكوفرتات ولحاف وبطاطين ودفايات. أسعار الأقسام من 95 إلى 3,290 ج.م. بنبيع جملة وقطاعي، وبنشحن لكل محافظات مصر. العنوان: شارع قسم ثالث، المحلة. التليفون: 01132877010.
+          مصنع الصفا للمفروشات، مصنع وتجارة جملة في المحلة الكبرى، محافظة الغربية. عندنا {total} منتج في 13 قسم: فوط وبشاكير وبرانس، وأطقم سرير ومفارش، وكوفرتات ولحاف وبطاطين ودفايات. أسعار الأقسام من 95 إلى 3,290 ج.م. بنبيع جملة وقطاعي، وبنشحن لكل محافظات مصر. العنوان: شارع قسم ثالث، المحلة. التليفون: 01132877010.
         </p>
       </section>
 
       <section className="shop-card p-6 mb-6">
         <h2 className="text-xl md:text-2xl font-extrabold text-gray-800 mb-3">الأقسام والأسعار</h2>
-        <p className="text-gray-700 leading-loose mb-4">عندنا 853 منتج في 13 قسم، وده عدد المنتجات ومدى السعر في كل قسم:</p>
+        <p className="text-gray-700 leading-loose mb-4">عندنا {total} منتج في 13 قسم، وده عدد المنتجات ومدى السعر في كل قسم:</p>
         <ul className="divide-y divide-[color:var(--line)]">
-          {catRows(categoriesOf(await getProducts())).map((c) => (
+          {catRows(categoriesOf(products)).map((c) => (
             <li key={c.href}>
               <Link href={c.href} className="flex items-center justify-between gap-3 py-2.5 text-gray-700 hover:text-[color:var(--forest)]">
                 <span className="font-semibold">{c.text}</span>
@@ -124,7 +130,7 @@ export default async function MahallaPage() {
           ))}
         </ul>
         <p className="text-gray-700 leading-loose mt-4">الأسعار بالجنيه المصري. السعر المعروض للطقم كامل، مش للقطعة. الأسعار ممكن تتغير، والسعر النهائي هو اللي بنأكده معاك قبل الشحن.</p>
-        <p className="text-gray-700 leading-loose mt-2">الأسعار المعروضة قطاعي، بس محسوبة بسعر الجملة، والتجار ليهم خصم أكبر. الحد الأدنى لطلب الجملة 30,000 ج.م.</p>
+        <p className="text-gray-700 leading-loose mt-2">الأسعار المعروضة قطاعي، بس محسوبة بسعر الجملة، والتجار ليهم خصم أكبر.</p>
       </section>
 
       <section className="shop-card p-6 mb-6">
@@ -168,7 +174,6 @@ export default async function MahallaPage() {
         <p className="text-gray-700 leading-loose mb-3">إنشاء الفاتورة على الموقع مش تأكيد للطلب. الطلب بيتأكد لما نرد عليك ونتأكد من التوافر وتكلفة الشحن.</p>
         <p className="text-gray-700 leading-loose mb-3">الدفع: كاش عند الاستلام، أو إنستاباي، أو فودافون كاش. متحوّلش أي مبلغ قبل ما نأكد الطلب ونبعتلك بيانات التحويل.</p>
         <p className="text-gray-700 leading-loose mb-3">العربون: أي أوردر عليه عربون، وقيمته بتتحدد حسب الطلب وبالاتفاق مع العميل. العربون بيتدفع إنستاباي أو فودافون كاش، والباقي كاش عند الاستلام.</p>
-        <p className="text-gray-700 leading-loose mb-3">الحد الأدنى لطلب الجملة: 30,000 ج.م.</p>
         <p className="text-gray-700 leading-loose mb-3">العينات: مفيش عينات للتجار.</p>
         <p className="text-gray-700 leading-loose mb-4">
           مواعيد العمل: السبت – الخميس، من 9:00 ص لـ 9:00 م، والجمعة مغلق. التليفون: 01132877010. العنوان: شارع قسم ثالث، المحلة.

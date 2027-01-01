@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Phone, ChevronDown } from "lucide-react";
+import { Menu, X, Phone, ChevronDown, MessageCircle } from "lucide-react";
 import CartIcon from "./cartIcon";
 import SearchBox from "./SearchBox";
 import Logo from "./Logo";
-import { SITE, telLink } from "../lib/utils";
+import { SITE, telLink, waLink } from "../lib/utils";
 
 const baseLinks = [
   { href: "/", label: "الرئيسية" },
@@ -117,6 +117,20 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
         </div>
 
         <SearchBox />
+
+        {/* الموبايل: الاتصال والواتساب في نفس سطر البحث — اللي عايز سعر بيدوس ويكلم على طول.
+            السطر الأول مفيهوش مساحة للزرارين مع اللوجو والسلة على شاشة ٣٩٠، فمكانهم هنا؛
+            ومن md وطالع بيختفوا عشان الهيدر المكتبي يفضل زي ما هو. */}
+        <a href={telLink} aria-label={`اتصل بنا على ${SITE.phoneLocal}`} title={`اتصل بنا على ${SITE.phoneLocal}`}
+          className="order-last md:hidden inline-flex items-center justify-center h-11 w-11 shrink-0 rounded-xl text-white transition-opacity hover:opacity-90"
+          style={{ background: "var(--forest)" }}>
+          <Phone size={18} />
+        </a>
+        <a href={waLink("مرحباً، عايز أستفسر عن سعر")} target="_blank" rel="noopener noreferrer" aria-label="كلمنا على واتساب" title="كلمنا على واتساب"
+          className="order-last md:hidden inline-flex items-center justify-center h-11 w-11 shrink-0 rounded-xl text-white transition-opacity hover:opacity-90"
+          style={{ background: "#25D366" }}>
+          <MessageCircle size={18} />
+        </a>
 
         <div className="flex items-center gap-3 shrink-0">
           <a href={telLink} className="hidden 2xl:flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-800 bg-[color:var(--stone)] border border-[color:var(--line)] hover:bg-gray-100 rounded-xl px-3.5 py-2 transition-colors" dir="ltr">

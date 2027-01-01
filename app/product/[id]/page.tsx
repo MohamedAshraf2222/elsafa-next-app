@@ -21,6 +21,30 @@ export async function generateStaticParams() {
   return ids.length ? ids : [{ id: "0" }];
 }
 
+// وصف جوجل والـOG: الحد ١٥٥ حرف، بس القطع على آخر جملة كاملة أو آخر كلمة كاملة،
+// مش في نص كلمة. قبل كده كان القطع ثابت عند ١٥٥ فكل صفحة كانت بتخلص بـ«...من مصنع الصف».
+const META_MAX = 155;
+// أدوات الربط اللي لو وقفنا عندها يبقى الوصف ناقص: «... من» أو «... و»
+const DANGLING_TAIL = /(^|\s)(و|أو|من|في|على|إلى|عن|مع|ثم|كما|حتى|بين|خلال|عند|لـ|بـ|كـ)$/u;
+
+function clipMeta(raw: string, max = META_MAX): string {
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  // ١) لو فيه جملة كاملة بتخلص جوه الحد، نقف عندها: أنضف من نص مقطوع في النص
+  const stop = head.match(/^[\s\S]*[.؟!](?=\s|$)/);
+  if (stop && stop[0].length - 1 >= Math.floor(max * 0.55)) return stop[0].trim();
+  // ٢) مفيش جملة كاملة: نرجع لآخر كلمة كاملة، ونشيل أي أداة أو ترقيم معلق في الآخر
+  let cut = head;
+  if (text[max] && !/\s/.test(text[max]) && cut.lastIndexOf(" ") > 0) cut = cut.slice(0, cut.lastIndexOf(" "));
+  for (let i = 0; i < 4; i++) {
+    const before = cut;
+    cut = cut.replace(/[\s،,؛;:\-–—/|]+$/u, "").replace(DANGLING_TAIL, "").trim();
+    if (cut === before) break;
+  }
+  return cut ? `${cut}…` : `${head.trim()}…`;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const p = (await getProducts()).find((x) => x.id === Number(id));
@@ -37,8 +61,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const details = head.split("|").slice(1).map((s) => s.trim()).filter(Boolean).join("، ");
   const price = parsePrice(p.price);
   const base = `${title} من مصنع الصفا للمفروشات${Number.isFinite(price) && price > 0 ? ` بسعر ${price.toLocaleString("en-US")} ج.م` : ""}. ${p.category}، شحن لكل المحافظات.`;
-  // الفقرة بقت وصف الصفحة في جوجل، ومن غيرها السلوك القديم زي ما هو
-  const desc = (paragraph ? `${base} ${paragraph}` : `${base}${details ? ` ${details.slice(0, 80)}` : ""}`).slice(0, 155);
+  // الفقرة بقت وصف الصفحة في جوجل، ومن غيرها السلوك القديم زي ما هو.
+  // القطع بقى على كلمة/جملة كاملة (clipMeta) بدل slice(0, 155) اللي كان بيكسر الكلمة.
+  const desc = clipMeta(paragraph ? `${base} ${paragraph}` : `${base}${details ? ` ${clipMeta(details, 80)}` : ""}`);
   const img = p.images[0] ? absImg(p.images[0]) : undefined;
   // العنوان: الاسم + السعر + «| مصنع الصفا». اللاحقة القصيرة بتفضي حروف للسعر
   // على الأسماء الطويلة، والاسم الكامل للبراند لسه في العنوان الرئيسي وفي الـschema.

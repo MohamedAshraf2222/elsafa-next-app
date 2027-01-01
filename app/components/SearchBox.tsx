@@ -196,9 +196,9 @@ export default function SearchBox() {
 
   return (
     <>
-      {/* ===== الموبايل: خانة البحث في الهيدر بعرض الشاشة، بتفتح شاشة البحث الكاملة ===== */}
+      {/* ===== الموبايل: خانة البحث في الهيدر، وجنبها زرار الاتصال والواتساب في نفس السطر ===== */}
       <button type="button" onClick={openMobile} aria-label="بحث"
-        className="search-wrap md:hidden order-last w-full flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2.5">
+        className="search-wrap md:hidden order-last flex-1 min-w-[180px] flex items-center gap-2 bg-white border border-[color:var(--line)] rounded-xl px-3 py-2.5">
         <Search size={17} className="text-gray-600 shrink-0" />
         <span className={`text-[15px] font-semibold truncate ${q ? "text-gray-800" : "text-gray-600"}`}>
           {q || "ابحث بالاسم أو الكود"}
