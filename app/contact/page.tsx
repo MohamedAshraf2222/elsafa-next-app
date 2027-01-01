@@ -22,7 +22,7 @@ export default function ContactPage() {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <h1 className="rise text-3xl md:text-4xl font-extrabold text-gray-800 mb-2">تواصل معنا</h1>
+      <h1 className="page-h1 rise text-3xl md:text-4xl font-extrabold text-gray-800 mb-2">تواصل معنا</h1>
       <p className="rise text-gray-600 mb-8">للاستفسار عن الأسعار أو الكميات أو الشحن، اختار الطريقة اللي تريحك.</p>
 
       <div className="grid md:grid-cols-3 gap-5 mb-10">

@@ -83,7 +83,7 @@ export default function CartPage() {
   if (cart.length === 0) {
     return (
       <div className="rise text-center py-20">
-        <h2 className="text-2xl font-bold text-gray-700 mb-4">سلة المشتريات فارغة</h2>
+        <h2 className="sec-title text-2xl font-bold text-gray-700 mb-4">سلة المشتريات فارغة</h2>
         <p className="text-gray-500 mb-8">لم تقم بإضافة أي منتجات حتى الآن.</p>
         <Link href="/" className="btn-primary btn-md inline-flex items-center gap-2">
           <ArrowRight size={20} />
@@ -98,8 +98,8 @@ export default function CartPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold text-gray-800">سلة المشتريات</h1>
-        <Link href="/products" className="shrink-0 text-sm font-bold hover:underline" style={{ color: "var(--forest)" }}>متابعة التسوق ←</Link>
+        <h1 className="page-h1 text-2xl font-extrabold text-gray-800">سلة المشتريات</h1>
+        <Link href="/products" className="page-sub shrink-0 text-sm font-bold hover:underline" style={{ color: "var(--forest)" }}>متابعة التسوق ←</Link>
       </div>
 
       {/* شريط التراجع: بيظهر بعد الحذف ويفضل ١٠ ثواني */}

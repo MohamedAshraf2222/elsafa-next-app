@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Phone, ChevronDown, MessageCircle } from "lucide-react";
+import { Menu, X, Phone, ChevronDown, MessageCircle, Search } from "lucide-react";
 import CartIcon from "./cartIcon";
 import SearchBox from "./SearchBox";
 import Logo from "./Logo";
@@ -38,8 +38,52 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
     setNavH(el.offsetHeight);
     return () => ro.disconnect();
   }, []);
+  // صف البحث على الموبايل بيختفي مع النزول ويرجع مع الطلوع.
+  // العتبة ٢٤px نزول قبل ما يختفي، و١٦px طلوع قبل ما يرجع، وأي حركة أقل من ٤px بتتجاهل
+  // (اهتزاز الصباع والـmomentum). عند أول الصفحة ظاهر دايماً.
+  const [searchHidden, setSearchHidden] = useState(false);
+  const srowRef = useRef<HTMLDivElement>(null);
+  const [srowH, setSrowH] = useState(57);
+  const hiddenRef = useRef(false);
+  const accRef = useRef(0);
+  const lastYRef = useRef(0);
   const [catOpen, setCatOpen] = useState(false);
   const catRef = useRef<HTMLDivElement>(null);
+  // ارتفاع صف البحث بيتقاس فعليًا: الهامش السالب لازم يساوي نفس الرقم بالظبط
+  useEffect(() => {
+    const el = srowRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSrowH(el.offsetHeight));
+    ro.observe(el);
+    setSrowH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    lastYRef.current = window.scrollY;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        const dy = y - lastYRef.current;
+        lastYRef.current = y;
+        if (y <= 8) {                       // أول الصفحة: ظاهر مهما كان
+          accRef.current = 0;
+          if (hiddenRef.current) { hiddenRef.current = false; setSearchHidden(false); }
+          return;
+        }
+        if (Math.abs(dy) < 4) return;        // اهتزاز: مش بنحسبه
+        accRef.current = dy > 0 ? Math.max(0, accRef.current + dy) : Math.min(0, accRef.current + dy);
+        if (!hiddenRef.current && accRef.current > 24) { hiddenRef.current = true; setSearchHidden(true); }
+        else if (hiddenRef.current && accRef.current < -16) { hiddenRef.current = false; setSearchHidden(false); }
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (raf) window.cancelAnimationFrame(raf); };
+  }, []);
+
   const pathname = usePathname();
   useEffect(() => { setCatOpen(false); setOpen(false); }, [pathname]);
   useEffect(() => {
@@ -79,12 +123,37 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
   return (
     <>
     <nav ref={navRef} className="nav-glass sticky top-0 z-50">
-      <div className="container mx-auto px-4 min-h-[56px] flex flex-wrap items-center justify-between gap-3 md:gap-4 py-1 md:min-h-16 md:py-0">
+      {/* ===== الموبايل: صف واحد ثابت (لوجو + بحث + واتساب + تليفون + سلة + قائمة) ===== */}
+      <div className="md:hidden container mx-auto px-4 h-14 flex items-center gap-1.5">
+        <Link href="/" className="flex items-center shrink-0" onClick={goHome} aria-label={SITE.name}>
+          <Logo size={36} />
+        </Link>
+        <div className="flex-1" />
+        <button type="button" onClick={() => { hiddenRef.current = false; setSearchHidden(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+          aria-label="ابحث" className="tap-44 w-9 h-9 shrink-0 rounded-lg grid place-items-center text-gray-700">
+          <Search size={19} />
+        </button>
+        <a href={waLink("مرحباً، عايز أستفسر عن سعر")} target="_blank" rel="noopener noreferrer" aria-label="كلمنا على واتساب"
+          className="w-9 h-9 shrink-0 rounded-lg grid place-items-center text-white" style={{ background: "#25D366" }}>
+          <MessageCircle size={17} />
+        </a>
+        <a href={telLink} aria-label={`اتصل بنا على ${SITE.phoneLocal}`}
+          className="w-9 h-9 shrink-0 rounded-lg grid place-items-center text-white" style={{ background: "var(--forest)" }}>
+          <Phone size={17} />
+        </a>
+        <CartIcon />
+        <button className="tap-44 w-9 h-9 rounded-lg text-gray-700 grid place-items-center" onClick={() => setOpen((o) => !o)} aria-label="القائمة">
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </div>
+
+      {/* ===== الديسكتوب: زي ما هو بالظبط ===== */}
+      <div className="hidden md:flex container mx-auto px-4 min-h-16 items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3 shrink-0" onClick={goHome}>
           <Logo size={44} />
           <span className="leading-tight">
             <span className="block text-lg font-extrabold whitespace-nowrap" style={{ color: "var(--forest)" }}>{SITE.name}</span>
-            <span className="hidden sm:block text-[12.5px] text-gray-500 whitespace-nowrap">{SITE.tagline}</span>
+            <span className="block text-[12.5px] text-gray-500 whitespace-nowrap">{SITE.tagline}</span>
           </span>
         </Link>
 
@@ -118,20 +187,6 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
 
         <SearchBox />
 
-        {/* الموبايل: الاتصال والواتساب في نفس سطر البحث — اللي عايز سعر بيدوس ويكلم على طول.
-            السطر الأول مفيهوش مساحة للزرارين مع اللوجو والسلة على شاشة ٣٩٠، فمكانهم هنا؛
-            ومن md وطالع بيختفوا عشان الهيدر المكتبي يفضل زي ما هو. */}
-        <a href={telLink} aria-label={`اتصل بنا على ${SITE.phoneLocal}`} title={`اتصل بنا على ${SITE.phoneLocal}`}
-          className="order-last md:hidden inline-flex items-center justify-center h-11 w-11 shrink-0 rounded-xl text-white transition-opacity hover:opacity-90"
-          style={{ background: "var(--forest)" }}>
-          <Phone size={18} />
-        </a>
-        <a href={waLink("مرحباً، عايز أستفسر عن سعر")} target="_blank" rel="noopener noreferrer" aria-label="كلمنا على واتساب" title="كلمنا على واتساب"
-          className="order-last md:hidden inline-flex items-center justify-center h-11 w-11 shrink-0 rounded-xl text-white transition-opacity hover:opacity-90"
-          style={{ background: "#25D366" }}>
-          <MessageCircle size={18} />
-        </a>
-
         <div className="flex items-center gap-3 shrink-0">
           <a href={telLink} className="hidden 2xl:flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-800 bg-[color:var(--stone)] border border-[color:var(--line)] hover:bg-gray-100 rounded-xl px-3.5 py-2 transition-colors" dir="ltr">
             <Phone size={16} /> {SITE.phoneLocal}
@@ -143,8 +198,23 @@ export default function Navbar({ adminSlot, showBridal, categories = [] }: { adm
           </button>
         </div>
       </div>
-
     </nav>
+
+    {/* ===== صف البحث على الموبايل: لاصق تحت الهيدر، بيطلع لفوق مع النزول وبيرجع مع الطلوع.
+        مكانه في الصفحة ثابت (الهامش السالب بيطابق ارتفاعه)، فمحتوى الصفحة مش بيتزحزح لما يختفي،
+        ومفيش شريط فاضي: الصف بيغطي أول الصفحة وبيبقى شفاف لما يختفي. ===== */}
+    <div
+      ref={srowRef}
+      className={`md:hidden sticky z-40 px-4 overflow-hidden ${searchHidden ? "bg-transparent pointer-events-none" : "nav-glass border-b border-[color:var(--line)]"}`}
+      style={{ top: navH, marginBottom: -srowH }}
+      aria-hidden={searchHidden}
+    >
+      <div className={`h-full transition-[transform,opacity] duration-200 ease-out ${searchHidden ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}`}>
+        <div className="py-1.5">
+          <SearchBox />
+        </div>
+      </div>
+    </div>
 
       {open && (
         <div className="rise xl:hidden fixed inset-x-0 bottom-0 z-50 bg-white border-t border-[color:var(--line)] shadow-lg px-4 py-3 flex flex-col overflow-y-auto"

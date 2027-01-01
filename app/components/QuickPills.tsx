@@ -42,7 +42,7 @@ export default function QuickPills({ label, pills }: { label: string; pills: Pil
   const slide = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: "smooth" });
 
   // ارتفاع 44px على الأقل للشريحة، وفاصل 12px عشان الصباع ميجيبش شريحتين
-  const base = "shrink-0 inline-flex items-center min-h-11 px-4 py-2.5 rounded-full text-[13px] font-semibold border transition-colors active:scale-[0.98]";
+  const base = "chip-m shrink-0 inline-flex items-center min-h-11 px-4 rounded-full text-[13px] font-semibold border transition-colors active:scale-[0.98]";
   const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-[color:var(--line)] flex items-center justify-center text-gray-700 hover:bg-gray-50 relative after:content-[''] after:absolute after:left-1/2 after:top-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-11 after:w-11";
 
   return (

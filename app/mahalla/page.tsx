@@ -110,7 +110,7 @@ export default async function MahallaPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: MAHALLA_LD }} />
 
       <section className="hero-weave rise rounded-3xl px-6 py-10 md:px-12 md:py-14 text-white mb-8">
-        <h1 className="text-3xl md:text-4xl font-extrabold mb-3 leading-tight">مفروشات المحلة الكبرى بسعر المصنع، جملة للتجار وأصحاب المحلات</h1>
+        <h1 className="page-h1 text-3xl md:text-4xl font-extrabold mb-3 leading-tight">مفروشات المحلة الكبرى بسعر المصنع، جملة للتجار وأصحاب المحلات</h1>
         <p className="text-white/80 text-lg leading-relaxed">
           مصنع الصفا للمفروشات، مصنع وتجارة جملة في المحلة الكبرى، محافظة الغربية. عندنا {total} منتج في 13 قسم: فوط وبشاكير وبرانس، وأطقم سرير ومفارش، وكوفرتات ولحاف وبطاطين ودفايات. أسعار الأقسام من 95 إلى 3,290 ج.م. بنبيع جملة وقطاعي، وبنشحن لكل محافظات مصر. العنوان: شارع قسم ثالث، المحلة. التليفون: 01132877010.
         </p>

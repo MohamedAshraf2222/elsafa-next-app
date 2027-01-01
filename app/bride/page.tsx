@@ -198,7 +198,7 @@ export default function BridePage() {
     <div className="max-w-5xl mx-auto">
       <section className="hero-weave rise rounded-3xl px-6 py-12 md:px-12 md:py-14 text-white mb-10">
         <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold mb-4" style={{ background: "var(--brass)" }}><Gift size={16} /> تجهيز العروسة</span>
-        <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-3">عروض جهاز العروسة</h1>
+        <h1 className="page-h1 text-3xl md:text-5xl font-extrabold leading-tight mb-3">عروض جهاز العروسة</h1>
         <p className="text-white/80 text-lg max-w-2xl leading-relaxed">باقات جاهزة من مفروشات مصنع الصفا لتجهيز العروسة، بسعر المصنع، وشحن لكل المحافظات. اضغط على صورة أي منتج تكبّرها وتشوف ألوانه.</p>
       </section>
 

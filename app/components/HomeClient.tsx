@@ -108,8 +108,8 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
   return (
     <div>
-      {/* ===== الهيرو على الموبايل: صورة حقيقية من صور الموقع + تدرج فوقها، والزرارين برّا الصورة تحتها ===== */}
-      <div className="sm:hidden mb-4">
+      {/* ===== الموبايل: بانر واحد هادي، والأزرار جوه الصورة ===== */}
+      <div className="sm:hidden mb-3">
         <div className="-mx-4 relative overflow-hidden text-white">
           {heroSrc && (
             <img
@@ -125,57 +125,27 @@ export default function HomeClient({ products, bundles }: { products: Product[];
             />
           )}
           {/* تدرج غامق فوق الصورة عشان الكلام يفضل مقروء على أي صورة */}
-          <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.5) 45%, rgba(0,0,0,.18) 100%)" }} />
-          <div className="relative px-4 pt-3 pb-4 min-h-[212px] flex flex-col">
-            <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-black/35 border border-white/25 px-2.5 py-1 text-[12.5px] font-semibold">
-              <MapPin size={13} /> {SITE.address}
+          <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,30,23,.95) 8%, rgba(0,30,23,.6) 50%, rgba(0,30,23,.16) 100%)" }} />
+          <div className="relative px-4 pt-3.5 pb-3.5 min-h-[204px] flex flex-col justify-end">
+            {/* مكان المصنع بقى سطر في البانر مش شيب طاير فوق الصورة */}
+            <p className="t-eyebrow inline-flex items-center gap-1" style={{ color: "#d9c9a6" }}>
+              <MapPin size={11} /> {SITE.address}
             </p>
-            <div className="mt-auto pt-7">
-              <p className="text-[12.5px] font-semibold text-white/85">من المصنع للتاجر مباشرة</p>
-              <h1 className="mt-1 max-w-[260px] text-[27px] font-extrabold leading-[1.2]">مفروشات جملة بسعر المصنع من مصنع الصفا للمفروشات</h1>
-              <p className="mt-1.5 text-[12.5px] font-semibold text-white/80 tabular-nums">
-                {allProducts.length} منتج · شحن لكل المحافظات
-              </p>
+            <h1 className="mt-1 text-[18px] font-extrabold leading-[1.45]">مفروشات بسعر المصنع وتوصيل لكل المحافظات</h1>
+            <p className="mt-1 text-[11px] font-semibold text-white/80 tabular-nums">
+              {allProducts.length} منتج في {categoryList.length} قسم · أونلاين أو واتساب
+            </p>
+            <div className="mt-2.5 flex items-center gap-2">
+              <button onClick={() => pickCategory(null)} className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-[11.5px] font-extrabold text-white" style={{ background: "var(--brass)" }}>
+                <LayoutGrid size={14} /> تصفح المنتجات
+              </button>
+              <a href={waLink("مرحباً، أريد الاستفسار عن أسعار الجملة")} target="_blank" rel="noopener noreferrer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/55 px-3 text-[11.5px] font-bold text-white">
+                <MessageCircle size={14} /> واتساب
+              </a>
             </div>
           </div>
         </div>
-        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-          <button onClick={() => pickCategory(null)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-[13.5px] font-bold transition-colors hover:bg-gray-100" style={{ color: "var(--forest)" }}>
-            <ArrowLeft size={17} /> تصفح المنتجات
-          </button>
-          <a href={waLink("مرحباً، أريد الاستفسار عن أسعار الجملة")} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13.5px] font-bold transition-colors hover:brightness-95" style={{ background: "#FFEFD6", color: "#5D4200" }}>
-            <MessageCircle size={17} /> اطلب عبر واتساب
-          </a>
-        </div>
-
-        {/* الأكثر طلباً: شريط صغير جوه بلوك الهيرو، عشان أول منتج بسعره يبان في أول شاشة
-            من غير سكرول. القسم الكامل تحت بيفضل للكمبيوتر بس (مفيش عنوان مكرر على الموبايل). */}
-        {featured.length > 0 && (
-          <div className="mt-3">
-            <div className="mb-2 flex items-end justify-between">
-              <h2 className="text-[15px] font-extrabold text-gray-900">الأكثر طلباً</h2>
-              <Link href="/products" className="text-[12.5px] font-bold" style={{ color: "var(--forest)" }}>كل المنتجات ←</Link>
-            </div>
-            <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1">
-              {featured.slice(0, 6).map((p, i) => (
-                <Link key={p.id} href={`/product/${p.id}`} className="shop-card w-[46%] shrink-0 snap-start overflow-hidden">
-                  <div className="relative aspect-square bg-gray-100">
-                    {p.images?.[0] && (
-                      <SmartImg src={imgSrc(p.images[0])} alt={titleOf(p.description)} sizes="(max-width: 639px) 45vw, 180px" quality={90} priority={i < 2} className="h-full w-full object-cover" />
-                    )}
-                  </div>
-                  <div className="p-2">
-                    <p className="line-clamp-2 text-[12px] font-bold leading-snug text-gray-900">{titleOf(p.description)}</p>
-                    <p className="mt-1 price-card price-card-sm whitespace-nowrap">
-                      {p._price > 0 ? <>{p._price.toLocaleString("en-US")} <span className="cur">ج.م</span></> : PRICE_ON_REQUEST}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ===== الهيرو من 640px وطالع: زي ما هو بالظبط ===== */}
@@ -254,9 +224,13 @@ export default function HomeClient({ products, bundles }: { products: Product[];
 
       {/* تصفح حسب القسم — أول حاجة بعد الهيرو */}
       <section id="categories" className="mb-4 sm:mb-10 scroll-mt-24">
-        <Reveal className="mb-3 sm:mb-5">
-          <h2 className="text-[20px] sm:text-[22px] font-extrabold text-gray-900">تصفح حسب القسم</h2>
-          <p className="text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
+        <Reveal className="mb-2.5 flex items-end justify-between gap-3 sm:mb-5 sm:block">
+          <div>
+            <p className="t-eyebrow sm:hidden">الأقسام</p>
+            <h2 className="t-h2m mt-0.5 sm:text-[22px]">تصفح حسب القسم</h2>
+            <p className="hidden sm:block text-sm text-gray-500">اختر القسم للوصول المباشر لتشكيلة الجملة</p>
+          </div>
+          <Link href="/products" className="shrink-0 text-[11.5px] font-bold sm:hidden" style={{ color: "var(--brass-ink)" }}>كل الأقسام ←</Link>
         </Reveal>
         {/* الموبايل: شبكة ٤ في الصف ثابتة. من 640px وطالع: الصف الأفقي زي ما هو بالظبط */}
         <div className="sm:hidden">
@@ -267,25 +241,31 @@ export default function HomeClient({ products, bundles }: { products: Product[];
         </div>
       </section>
 
-      {/* العروض — بعد الأقسام وعلى طول قبل الأكثر طلباً */}
-      <section className="mb-4 sm:mb-10">
-        <BundleCarousel slides={slides} />
-      </section>
 
-      {/* الأكثر طلباً — بعد العروض. على الموبايل الشريط اللي فوق بيغطيه، فالقسم ده للكمبيوتر */}
-      <section className="hidden sm:block mb-4 sm:mb-10">
-        <div className="flex items-end justify-between gap-3 mb-3">
+      <div className="flex flex-col">
+      {/* العروض — على الموبايل بعد المنتجات، وعلى الكمبيوتر قبلها زي ما هو */}
+      <div className="order-2 sm:order-1">
+        <section className="mb-4 sm:mb-10">
+          <BundleCarousel slides={slides} />
+        </section>
+      </div>
+
+      {/* الأكثر طلباً — على الموبايل شبكة ٣ في الصف بكروت صغيرة، والكمبيوتر ٤ كروت زي ما هو */}
+      <section className="order-1 sm:order-2 mb-4 sm:mb-10">
+        <div className="mb-2.5 flex items-end justify-between gap-3 sm:mb-3">
           <div>
-            <h2 className="text-[19px] sm:text-[22px] font-extrabold text-gray-900">الأكثر طلباً</h2>
+            <p className="t-eyebrow sm:hidden">الأكثر طلباً</p>
+            <h2 className="t-h2m mt-0.5">
+              <span className="sm:hidden">اللي الناس بتطلبه أكتر</span>
+              <span className="hidden sm:inline">الأكثر طلباً</span>
+            </h2>
             <p className="hidden sm:block text-sm text-gray-500">أسعار المصنع مباشرة، وأضف للسلة من هنا</p>
           </div>
-          <Link href="/products" className="shrink-0 font-bold text-sm hover:underline" style={{ color: "var(--forest)" }}>كل المنتجات ←</Link>
+          <Link href="/products" className="shrink-0 text-[11.5px] font-bold sm:text-sm hover:underline" style={{ color: "var(--forest)" }}>كل المنتجات ←</Link>
         </div>
-        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 sm:hidden">
+        <div className="grid grid-cols-3 gap-2 sm:hidden">
           {featured.slice(0, 6).map((p, i) => (
-            <div key={p.id} className="w-[47%] shrink-0 snap-start">
-              <ProductCard product={p} index={i} added={addedId === p.id} onAdd={handleAdd} variant="home" />
-            </div>
+            <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} variant="home" />
           ))}
         </div>
         <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
@@ -294,13 +274,14 @@ export default function HomeClient({ products, bundles }: { products: Product[];
           ))}
         </div>
       </section>
+      </div>
 
       {/* الموبايل: كروت المميزات في صف رفيع بيتسحب */}
       <section className="lg:hidden mb-4">
-        <Reveal as="section" stagger className="flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1">
+        <Reveal as="section" stagger className="grid grid-cols-2 gap-2">
           {trust.map((t, i) => (
             <article key={t.title}
-              className="rise shrink-0 snap-start min-w-[44%] bg-white border border-[color:var(--line)] rounded-xl p-2.5 flex flex-col gap-1.5"
+              className="rise bg-white border border-[color:var(--line)] rounded-xl p-2.5 flex flex-col gap-1.5"
               style={{ "--i": i } as React.CSSProperties}>
               <span className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center" style={{ background: "var(--stone)", color: "var(--forest)" }}><t.icon size={18} /></span>
               <div className="leading-snug">
@@ -315,20 +296,20 @@ export default function HomeClient({ products, bundles }: { products: Product[];
       <div className="flex flex-col">
           {/* أقسام: تخفيضات / الأكثر مبيعاً / تصفيات / وصل حديثاً (الفاضي مبيظهرش) */}
           {sections.map((c, ci) => (
-            <section key={c.key} className="mb-6 sm:mb-10">
+            <section key={c.key} className="mb-4 sm:mb-10">
               <Reveal className="flex items-end justify-between gap-4 mb-3 sm:mb-5">
-                <div className="flex items-center gap-3">
-                  <span className="w-1.5 h-10 rounded-full" style={{ background: c.color }} />
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <span className="hidden sm:block w-1.5 h-10 rounded-full" style={{ background: c.color }} />
                   <div>
-                    <h2 className="text-[22px] font-extrabold" style={{ color: c.color }}>{c.title}</h2>
+                    <h2 className="t-h2m sm:text-[22px]" style={{ color: c.color }}>{c.title}</h2>
                     <p className="hidden sm:block text-sm text-gray-500">{c.blurb}</p>
                   </div>
                 </div>
-                <button onClick={() => pickCollection(c.key)} className="font-bold text-sm hover:underline shrink-0 min-h-11 inline-flex items-center" style={{ color: "var(--forest)" }}>
+                <button onClick={() => pickCollection(c.key)} className="text-[11.5px] font-bold hover:underline shrink-0 min-h-11 inline-flex items-center sm:text-sm" style={{ color: "var(--forest)" }}>
                   عرض الكل ({c.items.length})
                 </button>
               </Reveal>
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
+              <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-6 items-stretch">
                 {c.items.slice(0, 4).map((p, i) => (
                   <ProductCard key={p.id} product={p} index={i} added={addedId === p.id} onAdd={handleAdd} variant="home" />
                 ))}

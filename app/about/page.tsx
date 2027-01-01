@@ -16,7 +16,7 @@ export default function AboutPage() {
   return (
     <div className="max-w-5xl mx-auto">
       <section className="hero-weave rise rounded-3xl px-6 py-12 md:px-12 md:py-16 text-white mb-12">
-        <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-4">{SITE.name} للمفروشات</h1>
+        <h1 className="page-h1 text-3xl md:text-5xl font-extrabold leading-tight mb-4">{SITE.name} للمفروشات</h1>
         <p className="text-white/80 text-lg max-w-2xl leading-relaxed">
           مصنع مفروشات وتجارة جملة في {SITE.address}. بنصنّع ونبيع للتجار وأصحاب المحلات، وبنشحن لكل محافظات مصر.
         </p>

@@ -45,14 +45,14 @@ function Row({ hit, onPick }: { hit: SearchHit; onPick: () => void }) {
   return (
     <div className="search-row flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-[color:var(--stone)] transition-colors">
       <Link href={`/product/${hit.id}`} onClick={onPick} className="flex items-center gap-3 min-w-0 flex-1">
-        <span className="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gray-100">
+        <span className="s-thumb w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gray-100">
           {hit.img ? <img src={hit.img} alt="" loading="lazy" className="w-full h-full object-cover" /> : null}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-bold leading-snug line-clamp-2">{hit.name}</span>
-          <span className="block text-[12.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
+          <span className="s-name block text-[13.5px] font-bold leading-snug line-clamp-2">{hit.name}</span>
+          <span className="s-meta block text-[12.5px] text-gray-500 font-semibold">كود {hit.code} · {hit.cat}</span>
         </span>
-        <span className="shrink-0 text-[14px] font-extrabold tabular-nums" data-price style={{ color: "var(--forest)" }}>
+        <span className="s-price shrink-0 text-[14px] font-extrabold tabular-nums" data-price style={{ color: "var(--forest)" }}>
           {canAdd ? `${price.toLocaleString("en-US")} ج.م` : PRICE_ON_REQUEST}
         </span>
       </Link>
@@ -63,7 +63,7 @@ function Row({ hit, onPick }: { hit: SearchHit; onPick: () => void }) {
             setAdded(true);
             setTimeout(() => setAdded(false), 1200);
           }}
-          className="shrink-0 h-11 w-11 flex items-center justify-center rounded-lg text-white transition-colors"
+          className="s-add shrink-0 h-11 w-11 flex items-center justify-center rounded-lg text-white transition-colors"
           style={{ background: added ? "var(--brass)" : "var(--forest)" }}>
           {added ? <Check size={16} /> : <ShoppingBag size={16} />}
         </button>

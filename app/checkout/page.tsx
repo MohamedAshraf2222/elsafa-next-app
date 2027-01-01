@@ -72,7 +72,7 @@ export default function CheckoutPage() {
   if (cart.length === 0 && !placed) {
     return (
       <div className="rise text-center py-20">
-        <h2 className="text-2xl font-bold text-gray-700 mb-4">السلة فارغة</h2>
+        <h2 className="sec-title text-2xl font-bold text-gray-700 mb-4">السلة فارغة</h2>
         <Link href="/" className="btn-primary btn-md inline-flex items-center gap-2"><ArrowRight size={20} /> تصفح المنتجات</Link>
       </div>
     );
@@ -222,7 +222,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="max-w-5xl mx-auto pb-24 md:pb-0">
-      <h1 className="rise text-2xl md:text-3xl font-extrabold text-gray-800 mb-6">إتمام الطلب</h1>
+      <h1 className="page-h1 rise text-2xl md:text-3xl font-extrabold text-gray-800 mb-6">إتمام الطلب</h1>
 
       <div className="grid md:grid-cols-5 gap-6 items-start">
         <form id="checkout-form" onSubmit={submit} noValidate className="rise shop-card p-6 md:col-span-3 space-y-4 order-2 md:order-1">

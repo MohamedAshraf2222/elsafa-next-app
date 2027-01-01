@@ -48,7 +48,7 @@ export default function ShippingPage() {
   return (
     <div className="max-w-5xl mx-auto">
       <section className="hero-weave rise rounded-3xl px-6 py-10 md:px-12 md:py-14 text-white mb-8">
-        <h1 className="text-3xl md:text-4xl font-extrabold mb-3">الشحن والتوصيل</h1>
+        <h1 className="page-h1 text-3xl md:text-4xl font-extrabold mb-3">الشحن والتوصيل</h1>
         <p className="text-white/80 text-lg leading-relaxed max-w-2xl">
           بنشحن من المحلة الكبرى لكل محافظات مصر. سعر الشحن ثابت لكل منطقة، وبتظهر لك تلقائي في صفحة الطلب، ومفيش أي مبلغ بيتضاف من غير ما تشوفه.
         </p>

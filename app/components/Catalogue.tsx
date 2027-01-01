@@ -249,8 +249,8 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
     <div ref={topRef} className="scroll-mt-[7.5rem]">
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-extrabold text-gray-900">{title}</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="page-h1 text-[24px] font-extrabold text-gray-900">{title}</h1>
+          <p className="page-sub text-sm text-gray-500">
             {results.length.toLocaleString("en-US")} منتج
             {totalPages > 1 && <> · صفحة {current} من {totalPages}</>}
             {hasFilter && <> · <button onClick={clearAll} className="font-bold hover:underline" style={{ color: "var(--brass-ink)" }}>مسح الفلاتر</button></>}
@@ -306,10 +306,10 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
       {/* تضييق سريع: أكتر الأقسام اللي فيها نتايج، بدل التمرير في مئات المنتجات */}
       {q && results.length > 12 && topCats.length > 1 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="text-[12.5px] font-semibold text-gray-500">ضيِّق البحث:</span>
+          <span className="fchip-lbl text-[12.5px] font-semibold text-gray-500">ضيِّق البحث:</span>
           {topCats.map((c) => (
             <button key={c.name} onClick={() => setFilter({ cat: c.name })} aria-pressed={cat === c.name}
-              className={`inline-flex items-center min-h-11 rounded-full border px-3 py-1.5 text-[12.5px] font-bold transition-colors ${cat === c.name ? "border-transparent text-white" : "border-[color:var(--line)] bg-white text-gray-700 hover:border-[color:var(--forest)]"}`}
+              className={`fchip inline-flex items-center min-h-11 rounded-full border px-3 py-1.5 text-[12.5px] font-bold transition-colors ${cat === c.name ? "border-transparent text-white" : "border-[color:var(--line)] bg-white text-gray-700 hover:border-[color:var(--forest)]"}`}
               style={cat === c.name ? { background: "var(--forest)" } : undefined}>
               {c.name} <span className="tabular-nums opacity-70">({c.count.toLocaleString("en-US")})</span>
             </button>
@@ -374,7 +374,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
             <nav aria-label="تصفح الصفحات" className="mt-9 flex items-center justify-center gap-1.5 flex-wrap">
               <a href={hrefFor(params, current - 1)} rel="prev" aria-disabled={current === 1}
                 onClick={(e) => { e.preventDefault(); if (current > 1) goToPage(current - 1); }}
-                className={`inline-flex items-center gap-1 min-h-11 rounded-xl border px-3.5 py-2 text-[13px] font-bold transition-colors ${current === 1 ? "border-[color:var(--line)] text-gray-300 pointer-events-none" : "border-[color:var(--line)] text-gray-700 hover:border-[color:var(--forest)] hover:text-[color:var(--forest)]"}`}>
+                className={`pbtn inline-flex items-center gap-1 min-h-11 rounded-xl border px-3.5 py-2 text-[13px] font-bold transition-colors ${current === 1 ? "border-[color:var(--line)] text-gray-300 pointer-events-none" : "border-[color:var(--line)] text-gray-700 hover:border-[color:var(--forest)] hover:text-[color:var(--forest)]"}`}>
                 <ChevronRight size={16} /> السابق
               </a>
 
@@ -384,7 +384,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
                 ) : (
                   <a key={n} href={hrefFor(params, n)} aria-current={n === current ? "page" : undefined}
                     onClick={(e) => { e.preventDefault(); goToPage(n); }}
-                    className={`inline-flex items-center justify-center min-w-11 h-11 rounded-xl border text-[13px] font-extrabold tabular-nums transition-colors ${n === current ? "text-white border-transparent" : "border-[color:var(--line)] text-gray-700 hover:border-[color:var(--forest)] hover:text-[color:var(--forest)]"}`}
+                    className={`pbtn inline-flex items-center justify-center min-w-11 h-11 rounded-xl border text-[13px] font-extrabold tabular-nums transition-colors ${n === current ? "text-white border-transparent" : "border-[color:var(--line)] text-gray-700 hover:border-[color:var(--forest)] hover:text-[color:var(--forest)]"}`}
                     style={n === current ? { background: "var(--forest)" } : undefined}>
                     {n}
                   </a>
@@ -393,7 +393,7 @@ export default function Catalogue({ products, initial }: { products: Product[]; 
 
               <a href={hrefFor(params, current + 1)} rel="next" aria-disabled={current === totalPages}
                 onClick={(e) => { e.preventDefault(); if (current < totalPages) goToPage(current + 1); }}
-                className={`inline-flex items-center gap-1 min-h-11 rounded-xl border px-3.5 py-2 text-[13px] font-bold transition-colors ${current === totalPages ? "border-[color:var(--line)] text-gray-300 pointer-events-none" : "border-[color:var(--line)] text-gray-700 hover:border-[color:var(--forest)] hover:text-[color:var(--forest)]"}`}>
+                className={`pbtn inline-flex items-center gap-1 min-h-11 rounded-xl border px-3.5 py-2 text-[13px] font-bold transition-colors ${current === totalPages ? "border-[color:var(--line)] text-gray-300 pointer-events-none" : "border-[color:var(--line)] text-gray-700 hover:border-[color:var(--forest)] hover:text-[color:var(--forest)]"}`}>
                 التالي <ChevronLeft size={16} />
               </a>
             </nav>

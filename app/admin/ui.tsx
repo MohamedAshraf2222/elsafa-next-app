@@ -15,7 +15,7 @@ export function PageHeader({ title, sub, actions, back = true }: { title: string
           </Link>
         )}
         <div>
-          <h1 className="text-[22px] font-extrabold leading-8 text-gray-800">{title}</h1>
+          <h1 className="line-clamp-2 text-[18px] font-extrabold leading-7 text-gray-800">{title}</h1>
           {sub && <p className="mt-0.5 max-w-2xl text-[13px] leading-6 text-gray-500">{sub}</p>}
         </div>
       </div>

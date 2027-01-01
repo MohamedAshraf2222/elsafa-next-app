@@ -331,3 +331,92 @@ main.container { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); 
     padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* ===== مقياس الموقع (نظام واحد لكل الصفحات) =====
+   أي صفحة جديدة بتاخد من هنا بدل ما تخترع مقاسات. الموبايل أولاً، والديسكتوب بيوسّع بـ sm/lg. */
+:root {
+  --fs-eyebrow: 10px;      /* التسمية الصغيرة فوق عنوان القسم */
+  --fs-h1-m: 18px;         /* عنوان أول شاشة على الموبايل */
+  --fs-h2-m: 15px;         /* عنوان قسم على الموبايل */
+  --fs-h3-m: 13px;
+  --fs-body-m: 12px;
+  --fs-meta-m: 10.5px;
+  --fs-card-title-m: 11px; /* اسم المنتج في كارت ٣ في الصف */
+  --fs-price-m: 12px;
+  --sec-gap-m: 16px;       /* المسافة بين السكاشن على الموبايل */
+  --card-radius: 11px;
+  --r-sm: 8px;
+  --r-md: 12px;
+}
+
+/* التسمية النحاسية الصغيرة اللي بتسبق عنوان كل قسم */
+.t-eyebrow { display:block; font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: .06em; color: var(--brass-ink); line-height: 1.4; }
+
+/* عنوان قسم على الموبايل */
+.t-h2m { font-size: var(--fs-h2-m); font-weight: 800; letter-spacing: -.01em; line-height: 1.35; color: var(--ink); }
+
+/* سعر الكارت المختصر (٣ في الصف) — موبايل بس، من 640px بيرجع لحجمه العادي */
+@media (max-width: 639px) { .price-card-xs { font-size: var(--fs-price-m); } }
+
+/* مسافة السكاشن على الموبايل */
+.sec-m { margin-bottom: var(--sec-gap-m); }
+
+/* زرار الإضافة في كارت ٣ في الصف: أيقونة 26px على الموبايل بس.
+   من غير القاعدة دي min-height بتاع .btn-sm-card (44px) بيكبّر الزرار ويكسر الكارت. */
+@media (max-width: 639px) {
+  .btn-icon-card { height: 26px; min-height: 26px; width: 26px; min-width: 26px; padding: 0; border-radius: 8px; }
+}
+
+@media (min-width: 640px) {
+  .t-h2m { font-size: 22px; }
+  .t-eyebrow { font-size: 11px; }
+}
+
+/* ===== المرحلة ٢: مقاس واحد مشترك لكل الصفحات (موبايل بس) =====
+   كل اللي تحت ده جوه @media (max-width: 639px) — الديسكتوب مش بيتأثر بحرف. */
+@media (max-width: 639px) {
+  /* أزرار */
+  .btn-sm, .btn-md { min-height: 38px; padding: .45rem .9rem; font-size: 12.5px; border-radius: 10px; }
+  .btn-lg { min-height: 42px; padding: .6rem 1.1rem; font-size: 13px; border-radius: 11px; }
+
+  /* شرائح التصفح السريع */
+  /* !important لأن Tailwind بيحط min-h-11 على نفس العنصر، والـutility بيغلب */
+  .chip-m { min-height: 34px !important; padding: .25rem .75rem; font-size: 12px; }
+
+  /* صف عنوان القسم: العنوان + «عرض الكل» */
+  .sec-head { margin-bottom: 8px; }
+  .sec-title { font-size: var(--fs-h2-m) !important; font-weight: 800; line-height: 1.35; }
+  .sec-more { font-size: 11.5px; }
+
+  /* نتايج البحث */
+  .search-row { padding: .3rem .35rem; border-radius: 9px; }
+  .search-row .s-thumb { width: 42px; height: 42px; border-radius: 9px; }
+  .search-row .s-name { font-size: 12px; line-height: 1.35; }
+  .search-row .s-meta { font-size: 10.5px; }
+  .search-row .s-price { font-size: 12px; }
+  .search-row .s-add { height: 34px; width: 34px; border-radius: 9px; }
+
+  /* كروت الأقسام */
+  /* !important لأن h-44 موجودة على نفس العنصر للديسكتوب */
+  .cat-tile-m { height: 132px !important; border-radius: 12px; }
+
+  /* شريط سفلي لاصق (السلة / إتمام الشراء) */
+  .bar-m { padding: .55rem .75rem; }
+}
+
+/* ===== المرحلة ٣: صفحات الكتالوج (موبايل بس) ===== */
+@media (max-width: 639px) {
+  .page-h1 { font-size: var(--fs-h1-m); line-height: 1.4; }
+  .page-sub { font-size: 12px; }
+  /* شرائح تضييق البحث */
+  .fchip { min-height: 34px !important; padding: .2rem .6rem !important; font-size: 11.5px !important; }
+  .fchip-lbl { font-size: 11px; }
+  /* أزرار الترقيم */
+  .pbtn { min-height: 34px !important; height: 34px; min-width: 34px; padding: 0 .55rem !important; font-size: 12px !important; }
+}
+
+/* card title: integer line-height so line-clamp cuts at a whole line (mobile only) */
+@media (max-width: 639px) {
+  .card-title-sm { line-height: 15px !important; }
+}

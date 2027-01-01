@@ -100,7 +100,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     return (
       <div className="max-w-2xl mx-auto text-center py-16">
         <span className="inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold mb-4" style={{ background: "#FFEFD6", color: "#5D4200" }}>غير متاح للبيع دلوقتي</span>
-        <h1 className="pdp-title text-2xl font-extrabold text-gray-800 mb-3">{productTitle(product.description)}</h1>
+        <h1 className="pdp-title page-h1 text-2xl font-extrabold text-gray-800 mb-3">{productTitle(product.description)}</h1>
         <p className="text-gray-600 leading-relaxed mb-6">المنتج ده مش متاح للطلب حالياً. كلمنا ونقولك إمتى يرجع، أو شوف باقي القسم.</p>
         <div className="flex flex-wrap justify-center gap-3">
           <a href={waLink(`أستفسر عن: ${productTitle(product.description)} (كود ${product.id})`)} target="_blank" rel="noopener noreferrer" className="btn-accent btn-md inline-flex items-center gap-2">اسأل عنه على واتساب</a>

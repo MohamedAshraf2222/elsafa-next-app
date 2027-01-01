@@ -161,7 +161,7 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
           </div>
         );
       })()}
-      <h1 className="order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي{SHORT_H1.has(cat.slug) ? " بسعر المصنع" : ""}{SHORTEST_H1.has(cat.slug) ? "" : " من مصنع الصفا"}{SHORT_H1.has(cat.slug) ? "" : " بالمحلة الكبرى"}</h1>
+      <h1 className="page-h1 order-2 md:order-none text-[28px] lg:text-[36px] font-extrabold mb-3">{cat.label} جملة وقطاعي{SHORT_H1.has(cat.slug) ? " بسعر المصنع" : ""}{SHORTEST_H1.has(cat.slug) ? "" : " من مصنع الصفا"}{SHORT_H1.has(cat.slug) ? "" : " بالمحلة الكبرى"}</h1>
       <p className="order-4 md:order-none text-gray-700 leading-loose max-w-3xl mb-2">
         {cat.intro} عندنا {cat.count} منتج في القسم{Number.isFinite(cat.min) ? `، وأسعارهم من ${cat.min.toLocaleString("en-US")} إلى ${cat.max.toLocaleString("en-US")} ج.م` : ""}. المصنع في {SITE.address.split("،")[0]} وبنشحن لكل محافظات مصر.
       </p>
@@ -189,7 +189,7 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
           كل رقم هنا (وزن، سعر، موديل) محسوب من كتالوج القسم نفسه: 43 منتج، من 460 لـ 2400 ج.م. */}
       {cat.slug === "بطانيه" && (
         <section className="mt-10 max-w-3xl">
-          <h2 className="text-xl font-extrabold mb-3">بطاطين جملة من المصنع — دليل الوزن والسعر</h2>
+          <h2 className="sec-title text-xl font-extrabold mb-3">بطاطين جملة من المصنع — دليل الوزن والسعر</h2>
           <p className="text-gray-700 leading-loose mb-4">
             عندنا {cat.count} موديل بطانية في القسم، أسعارها من {cat.min.toLocaleString("en-US")} إلى {cat.max.toLocaleString("en-US")} ج.م.
             البطانية بتتحدد بالوزن قبل أي حاجة: الوزن هو اللي بيقول البطانية دي تنفع لشتا المحلة ولا لبيت في القاهرة، وهل تنفع للعرايس ولا للاستخدام اليومي.
@@ -234,7 +234,7 @@ async function Content({ params, searchParams }: { params: Promise<{ name: strin
       <CategoryGuide slug={cat.slug} label={cat.label} count={cat.count} min={cat.min} max={cat.max} />
 
       <section className="mt-12">
-        <h2 className="text-xl font-extrabold mb-3">أقسام تانية</h2>
+        <h2 className="sec-title text-xl font-extrabold mb-3">أقسام تانية</h2>
         <div className="flex flex-wrap gap-2">
           {cats.filter((c) => c.slug !== cat.slug).map((c) => <Link key={c.slug} href={`/category/${c.slug}`} className="px-4 py-2 rounded-full border border-[color:var(--line)] bg-white hover:shadow-sm text-sm font-semibold">{c.label} ({c.count})</Link>)}
         </div>
